@@ -64,7 +64,8 @@ export default function ProductForm() {
     if (editMode) {
       checkProduct(parseInt(editMode));
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editMode]);
   const { execute, status } = useAction(createProduct, {
     onSuccess(data) {
       if (data.data?.success) {
@@ -78,11 +79,11 @@ export default function ProductForm() {
       }
     },
     onExecute() {
+      toast.dismiss();
       if (editMode) {
-        toast.loading("Updating product", { duration: 1 });
-      }
-      if (!editMode) {
-        toast.loading("Creating product", { duration: 1 });
+        toast.loading("Updating product…");
+      } else {
+        toast.loading("Creating product…");
       }
     },
   });
@@ -161,9 +162,7 @@ export default function ProductForm() {
                           }
                           if (price < 0) {
                             form.resetField("price");
-                            toast.error(
-                              "Price must be a positive number number"
-                            );
+                            toast.error("Price must be a positive number");
                             return;
                           }
                           const newPrice = new Intl.NumberFormat(

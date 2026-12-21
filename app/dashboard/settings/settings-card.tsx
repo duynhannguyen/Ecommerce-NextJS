@@ -83,6 +83,7 @@ export default function SettingsCard(session: SettingsForm) {
                   <FormControl>
                     <Input
                       placeholder="John Doe"
+                      autoComplete="name"
                       disabled={status === "executing"}
                       {...field}
                     />
@@ -121,7 +122,7 @@ export default function SettingsCard(session: SettingsForm) {
                       content={{
                         button({ ready }) {
                           if (ready) return <div> Change Avatar </div>;
-                          return <div> Uploading... </div>;
+                          return <div> Uploading… </div>;
                         },
                       }}
                       onUploadBegin={() => {
@@ -155,7 +156,9 @@ export default function SettingsCard(session: SettingsForm) {
                   <FormLabel>Password</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="*******"
+                      type="password"
+                      autoComplete="current-password"
+                      placeholder="********"
                       disabled={
                         status === "executing" ||
                         session.session.user.isOAuth === true
@@ -176,7 +179,9 @@ export default function SettingsCard(session: SettingsForm) {
                   <FormLabel>New Password</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="*******"
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="********"
                       disabled={
                         status === "executing" ||
                         session.session.user.isOAuth === true

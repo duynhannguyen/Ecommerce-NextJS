@@ -24,19 +24,8 @@ const UserButton = ({ user }: Session) => {
   const [checked, setChecked] = useState(false);
   const router = useRouter();
   useEffect(() => {
-    setSwitchState();
-  }, []);
-  const setSwitchState = () => {
-    switch (theme) {
-      case "dark":
-        return setChecked(true);
-
-      case "light":
-        return setChecked(false);
-      default:
-        return setChecked(false);
-    }
-  };
+    setChecked(theme === "dark");
+  }, [theme]);
   if (user)
     return (
       <div>
@@ -65,13 +54,12 @@ const UserButton = ({ user }: Session) => {
             <div className="mb-4 p-4 flex flex-col gap-1 items-center rounded-lg  bg-primary/10">
               {user.image && (
                 <Image
-                  className="rounded-full  "
+                  className="rounded-full"
                   src={user.image}
                   alt={user.name!}
                   width={36}
                   height={36}
-                  sizes="(max-width: 40px) 100vw, (max-width: 40) 50vw, 33vw"
-                  priority={true}
+                  sizes="36px"
                 />
               )}
               <p className=" font-bold text-xs"> {user.name} </p>
@@ -111,15 +99,15 @@ const UserButton = ({ user }: Session) => {
                 >
                   <div className="relative flex mr-3 ">
                     <Sun
-                      className=" absolute  group-hover:text-yellow-600 group-hover:rotate-180 dark:scale-0 drak: -rotate-90 transition-all duration-300 ease-in-out "
+                      className="absolute transition-all duration-300 ease-in-out group-hover:rotate-180 group-hover:text-yellow-600 dark:-rotate-90 dark:scale-0"
                       size={15}
                     />
                     <Moon
-                      className="group-hover:text-blue-400 transition-all duration-300 ease-in-out dark:scale-100 scale-0 "
+                      className="scale-0 transition-all duration-300 ease-in-out group-hover:text-blue-400 dark:scale-100"
                       size={15}
                     />
                   </div>
-                  <p className="dark:text-blue-400 text-secondary-foreground/75  text-yellow-400   ">
+                  <p className="text-secondary-foreground/80 dark:text-blue-400">
                     {theme[0].toUpperCase() + theme?.slice(1)} Mode
                   </p>{" "}
                   <Switch

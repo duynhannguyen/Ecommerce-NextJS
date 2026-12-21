@@ -25,7 +25,7 @@ const AuthCard = ({
   showSocials,
 }: CardWrapperProps) => {
   return (
-    <Card>
+    <Card className="mx-auto my-8 w-full max-w-md">
       <CardHeader>
         <CardTitle>{cardTitle}</CardTitle>
       </CardHeader>

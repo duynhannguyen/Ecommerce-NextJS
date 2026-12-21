@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Button } from "@/components/ui/button";
 
 const ErrorPage = ({
   error,
@@ -12,11 +13,16 @@ const ErrorPage = ({
   useEffect(() => {
     console.error(error);
   }, [error]);
+
   return (
-    <div className="flex justify-center items-center flex-col text-lg w-full min-h-56 ">
-      <h2> Some thing went worng {error.message}</h2>
-      <h3></h3>
-      <button onClick={() => reset()}> Try again </button>
+    <div className="flex min-h-56 w-full flex-col items-center justify-center gap-4 px-4 py-12 text-center">
+      <h2 className="text-xl font-semibold">Something went wrong</h2>
+      <p className="max-w-md text-sm text-muted-foreground">
+        We couldn&apos;t load this page. Please try again in a moment.
+      </p>
+      <Button type="button" onClick={() => reset()}>
+        Try again
+      </Button>
     </div>
   );
 };

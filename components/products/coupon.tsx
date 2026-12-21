@@ -15,60 +15,61 @@ export default function Coupon({
 }: {
   couponList?: ProductWithCode[];
 }) {
-  const [isCoppy, setIsCoppy] = useState("");
-  const onCoppyClipCode = (code: string) => {
-    setIsCoppy(code);
+  const [copiedCode, setCopiedCode] = useState("");
+
+  const onCopyClipCode = (code: string) => {
+    setCopiedCode(code);
     navigator.clipboard.writeText(code);
     setTimeout(() => {
-      setIsCoppy("");
+      setCopiedCode("");
     }, 3000);
   };
 
+  if (!couponList || couponList.length === 0) {
+    return null;
+  }
+
   return (
-    <div>
-      <div className="my-2">
-        {" "}
-        {couponList?.length === 0
-          ? "This product have no coupons 😓"
-          : "This product have coupons 🎉"}{" "}
-      </div>
-      {couponList && (
-        <Carousel
-          opts={{
-            align: "end",
-          }}
-          className="w-full max-w-xl "
-        >
-          <CarouselContent>
-            {couponList.map((code) => (
-              <CarouselItem
-                key={code.discountCodeId}
-                className=" sm:basis-1/3 md:basis-1/3 lg:basis-1/3"
-              >
-                <div className="p-1">
-                  <Card>
-                    <CardContent className="flex gap-2  items-center justify-center p-1 ">
-                      <span className="text-sm font-semibold">
-                        {code.codeOnProduct.code}
-                      </span>
-                      <span
-                        className="cursor-pointer text-gray-400 hover:text-white"
-                        onClick={() => onCoppyClipCode(code.codeOnProduct.code)}
-                      >
-                        {isCoppy === code.codeOnProduct.code ? (
-                          <ClipboardCheck className="font-semibold" size={14} />
-                        ) : (
-                          <Clipboard className="font-semibold" size={14} />
-                        )}
-                      </span>
-                    </CardContent>
-                  </Card>
-                </div>
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-        </Carousel>
-      )}
+    <div className="my-4">
+      <p className="mb-2 text-sm font-medium text-foreground">
+        Available coupons
+      </p>
+      <Carousel opts={{ align: "start" }} className="w-full max-w-xl">
+        <CarouselContent>
+          {couponList.map((code) => (
+            <CarouselItem
+              key={code.discountCodeId}
+              className="basis-1/2 sm:basis-1/3"
+            >
+              <div className="p-1">
+                <Card>
+                  <CardContent className="flex items-center justify-between gap-2 px-3 py-2">
+                    <span className="truncate text-sm font-semibold">
+                      {code.codeOnProduct.code}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Copy coupon code ${code.codeOnProduct.code}`}
+                      className="rounded-sm p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      onClick={() => onCopyClipCode(code.codeOnProduct.code)}
+                    >
+                      {copiedCode === code.codeOnProduct.code ? (
+                        <ClipboardCheck
+                          aria-hidden="true"
+                          className="text-primary"
+                          size={14}
+                        />
+                      ) : (
+                        <Clipboard aria-hidden="true" size={14} />
+                      )}
+                    </button>
+                  </CardContent>
+                </Card>
+              </div>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+      </Carousel>
     </div>
   );
 }

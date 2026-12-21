@@ -5,37 +5,36 @@ import Link from "next/link";
 import { LogIn } from "lucide-react";
 import Logo from "./logo";
 import CartDrawer from "../cart/cart-drawer";
+
 const Nav = async () => {
   const session = await auth();
   return (
     <header className="py-2">
-      <nav>
-        <ul className="flex justify-between items-center md:gap-8 gap-4 ">
-          <li className="flex  flex-1 ">
+      <nav aria-label="Main navigation">
+        <ul className="flex items-center justify-between gap-4 md:gap-8">
+          <li className="flex flex-1">
             <Link
-              className="h-28 w-28  "
-              href={"/"}
-              title="logo"
-              aria-label="sprout and scrible logo"
+              className="inline-flex h-16 w-16 items-center md:h-20 md:w-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md"
+              href="/"
+              aria-label="Shop&Go home"
             >
-              <Logo />{" "}
+              <Logo />
             </Link>
           </li>
-          <li className=" relative flex justify-center items-center hover:bg-muted">
+          <li className="relative flex items-center justify-center">
             <CartDrawer />
           </li>
           {!session ? (
-            <li className="flex items-center justify-items-center">
+            <li className="flex items-center justify-center">
               <Button asChild className="flex gap-2">
-                <Link href={"/auth/login"}>
-                  {" "}
-                  <LogIn size={16} /> <span>Login</span>
+                <Link href="/auth/login">
+                  <LogIn aria-hidden="true" size={16} /> <span>Login</span>
                 </Link>
               </Button>
             </li>
           ) : (
-            <li className="flex items-center justify-items-center">
-              <UserButton user={session?.user} expires={session.expires} />
+            <li className="flex items-center justify-center">
+              <UserButton user={session.user} expires={session.expires} />
             </li>
           )}
         </ul>

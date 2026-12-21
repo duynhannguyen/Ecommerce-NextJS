@@ -4,32 +4,49 @@ import { ReviewsWithUser } from "@/lib/infer-type";
 import { motion } from "framer-motion";
 import { Card } from "../ui/card";
 import Image from "next/image";
-import { formatDistance, subDays } from "date-fns";
+import { formatDistance } from "date-fns";
 import Stars from "./stars";
+import { useEffect, useState } from "react";
+
 export default function Review({ reviews }: { reviews: ReviewsWithUser[] }) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   return (
-    <motion.div className=" flex flex-col gap-4">
+    <motion.div className="flex flex-col gap-4">
       {reviews.length === 0 && (
-        <p className="py-2 font-medium">No reviews yet</p>
+        <p className="py-2 font-medium text-muted-foreground">No reviews yet</p>
       )}
       {reviews.map((review) => (
         <Card key={review.id} className="p-4">
-          <div className="flex gap-2 items-center">
-            <Image
-              className="rounded-full"
-              width={32}
-              height={32}
-              alt={review.user.name!}
-              src={review.user.image!}
-            />
+          <div className="flex items-center gap-2">
+            {review.user.image ? (
+              <Image
+                className="h-8 w-8 rounded-full object-cover"
+                width={32}
+                height={32}
+                alt={review.user.name ?? "Reviewer"}
+                src={review.user.image}
+              />
+            ) : (
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary">
+                {(review.user.name ?? "U").charAt(0).toUpperCase()}
+              </div>
+            )}
             <div>
               <p className="text-sm font-bold">{review.user.name}</p>
-              <div className=" flex items-center gap-2 ">
+              <div className="flex items-center gap-2">
                 <Stars rating={review.rating} />
-                <p className="text-muted-foreground text-xs font-bold ">
-                  {" "}
-                  {formatDistance(subDays(review.created!, 0), new Date())}{" "}
-                </p>
+                {mounted && review.created ? (
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {formatDistance(new Date(review.created), new Date(), {
+                      addSuffix: true,
+                    })}
+                  </p>
+                ) : null}
               </div>
             </div>
           </div>

@@ -45,7 +45,7 @@ export default async function Page() {
   const user = await auth();
 
   if (!user) {
-    redirect("/login");
+    redirect("/auth/login");
   }
 
   const userOrders = await db.query.orders.findMany({
@@ -53,7 +53,6 @@ export default async function Page() {
     with: {
       orderProduct: {
         with: {
-          orders: true,
           product: true,
           productVariants: {
             with: { variantsImages: true },
@@ -89,10 +88,22 @@ export default async function Page() {
             </TableRow>
           </TableHeader>
           <TableBody>
+            {userOrders.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={6}
+                  className="py-10 text-center text-muted-foreground"
+                >
+                  You have no orders yet.
+                </TableCell>
+              </TableRow>
+            ) : null}
             {userOrders.map((order) => (
               <TableRow key={order.id}>
-                <TableCell>{order.id}</TableCell>
-                <TableCell>{formatPrice(order.total)} </TableCell>
+                <TableCell className="tabular-nums">{order.id}</TableCell>
+                <TableCell className="tabular-nums">
+                  {formatPrice(order.total)}
+                </TableCell>
                 <TableCell>
                   <Badge
                     className={
@@ -118,8 +129,8 @@ export default async function Page() {
                   <Dialog>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant={"ghost"}>
-                          <MoreHorizontal size={16} />
+                        <Button variant="ghost" size="icon" aria-label={`Actions for order ${order.id}`}>
+                          <MoreHorizontal aria-hidden="true" size={16} />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent className="rounded-md">
@@ -138,7 +149,7 @@ export default async function Page() {
                               className="w-full"
                             >
                               <Link href={order.receiptURL} target="_blank">
-                                Download Reciept
+                                Download Receipt
                               </Link>
                             </Button>
                           ) : null}

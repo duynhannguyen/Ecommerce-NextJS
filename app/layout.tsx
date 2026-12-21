@@ -4,7 +4,6 @@ import "./globals.css";
 import Nav from "@/components/navigation/nav";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "sonner";
-import appLogo from "@/public/app-logo.svg";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -16,7 +15,6 @@ export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
-  userProfile: React.ReactNode;
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>

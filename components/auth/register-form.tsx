@@ -97,27 +97,22 @@ const RegisterForm = () => {
                     <Input
                       placeholder="********"
                       type="password"
-                      autoComplete="current-password"
+                      autoComplete="new-password"
                       {...field}
                     />
                   </FormControl>
-                  {/* <FormDescription>
-                        This is your public display name.
-                      </FormDescription> */}
                   <FormMessage />
                 </FormItem>
               )}
             />
             <FormSuccess message={success} />
             <FormError message={error} />
-            <Button size={"sm"} variant={"link"} asChild>
-              <Link href={"/auth/reset"}> Forgot your password </Link>
-            </Button>
           </div>
           <Button
             type="submit"
+            disabled={status === "executing"}
             className={cn(
-              "w-full",
+              "mt-4 w-full",
               status === "executing" ? "animate-pulse" : ""
             )}
           >

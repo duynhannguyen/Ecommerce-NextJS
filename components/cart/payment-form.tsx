@@ -143,14 +143,14 @@ export default function PaymentForm({ totalPrice }: { totalPrice: number }) {
     const { amount, type, allProduct } = discount;
     const newDiscountAmount = formatType(type, amount);
     if (allProduct) {
-      const newDiscountPriceAllProduct = cart.reduce((acc, item) => {
-        if (type === "Percented") {
-          return acc + item.price * item.variant.quantity * newDiscountAmount;
-        }
-        return acc + item.price * item.variant.quantity;
-      }, 0);
-      const fixedPrice = newDiscountPriceAllProduct - amount;
-      return fixedPrice;
+      const subtotal = cart.reduce(
+        (acc, item) => acc + item.price * item.variant.quantity,
+        0
+      );
+      if (type === "Percented") {
+        return Math.max(0, Math.round(subtotal * newDiscountAmount));
+      }
+      return Math.max(0, subtotal - amount);
     }
     if (!allProduct) {
       const newDiscountPriceForProduct = discount.allowedProductsInCart.reduce(

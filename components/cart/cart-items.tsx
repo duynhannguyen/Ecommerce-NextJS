@@ -5,7 +5,6 @@ import { useMemo } from "react";
 import {
   Table,
   TableBody,
-  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -14,35 +13,31 @@ import {
 import { formatPrice } from "@/lib/format-price";
 import Image from "next/image";
 import { MinusCircle, PlusCircle } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
-import { createId } from "@paralleldrive/cuid2";
+import { motion } from "framer-motion";
 import Lottie from "lottie-react";
 import emptyBox from "@/public/empty-box.json";
 import { Button } from "../ui/button";
+
 export default function CartItems() {
   const { cart, addToCart, removeFromCart, setCheckoutProgress } =
     useCartStore();
+
   const totalPrice = useMemo(() => {
     return cart.reduce((acc, item) => {
-      return acc + item.price! * item.variant.quantity;
+      return acc + item.price * item.variant.quantity;
     }, 0);
   }, [cart]);
-  const priceInLetters = useMemo(() => {
-    const newPrice = new Intl.NumberFormat("vi", {}).format(totalPrice);
-    return [...newPrice.toString()].map((letter) => {
-      return { letter, id: createId() };
-    });
-  }, [totalPrice]);
+
   return (
-    <motion.div className="flex flex-col items-center  ">
+    <motion.div className="flex flex-col items-center">
       {cart.length === 0 && (
-        <div className=" flex flex-col w-full items-center">
+        <div className="flex w-full flex-col items-center">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.3, duration: 0.5 }}
+            transition={{ duration: 0.3 }}
           >
-            <h2 className="text-2xl text-muted-foreground text-center ">
+            <h2 className="text-center text-2xl text-muted-foreground">
               Your cart is empty
             </h2>
             <Lottie className="h-64" animationData={emptyBox} />
@@ -50,37 +45,38 @@ export default function CartItems() {
         </div>
       )}
       {cart.length > 0 && (
-        <div className="max-h-80 overflow-y-auto">
-          <Table className="max-w-2xl mx-auto  ">
+        <div className="max-h-80 w-full max-w-2xl overflow-y-auto">
+          <Table>
             <TableHeader>
               <TableRow>
-                <TableCell>Product</TableCell>
-                <TableCell>Price</TableCell>
-                <TableCell>Image</TableCell>
-                <TableCell>Quantity</TableCell>
+                <TableHead>Product</TableHead>
+                <TableHead>Price</TableHead>
+                <TableHead>Image</TableHead>
+                <TableHead className="text-center">Quantity</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {cart.map((item) => (
-                <TableRow key={item.id + crypto.randomUUID()}>
-                  <TableCell>{item.name}</TableCell>
-                  <TableCell>{formatPrice(item.price)}</TableCell>
+                <TableRow key={item.variant.variantId}>
+                  <TableCell className="font-medium">{item.name}</TableCell>
+                  <TableCell className="tabular-nums">
+                    {formatPrice(item.price)}
+                  </TableCell>
                   <TableCell>
-                    <div>
-                      <Image
-                        className="rounded-md"
-                        width={48}
-                        height={48}
-                        src={item.image}
-                        alt={item.name}
-                        priority
-                      />
-                    </div>
+                    <Image
+                      className="h-12 w-12 rounded-md object-cover"
+                      width={48}
+                      height={48}
+                      src={item.image}
+                      alt={item.name}
+                    />
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-center gap-2">
-                      <MinusCircle
-                        className="cursor-pointer hover:text-muted-foreground duration-300 transition-colors"
+                      <button
+                        type="button"
+                        aria-label={`Decrease quantity of ${item.name}`}
+                        className="rounded-full p-1 text-foreground transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         onClick={() => {
                           removeFromCart({
                             ...item,
@@ -90,13 +86,16 @@ export default function CartItems() {
                             },
                           });
                         }}
-                        size={14}
-                      />
-                      <p className="font-bold text-base">
+                      >
+                        <MinusCircle aria-hidden="true" size={16} />
+                      </button>
+                      <span className="min-w-6 text-center text-base font-bold tabular-nums">
                         {item.variant.quantity}
-                      </p>
-                      <PlusCircle
-                        className="cursor-pointer hover:text-muted-foreground duration-300 transition-colors"
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Increase quantity of ${item.name}`}
+                        className="rounded-full p-1 text-foreground transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         onClick={() => {
                           addToCart({
                             ...item,
@@ -106,8 +105,9 @@ export default function CartItems() {
                             },
                           });
                         }}
-                        size={14}
-                      />
+                      >
+                        <PlusCircle aria-hidden="true" size={16} />
+                      </button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -116,30 +116,13 @@ export default function CartItems() {
           </Table>
         </div>
       )}
-      <motion.div className="flex items-center justify-center relative overflow-hidden my-4 ">
-        <span className="flex ">
-          Total:
-          <AnimatePresence mode="popLayout">
-            {priceInLetters.map((letter, index) => (
-              <motion.div key={letter.id}>
-                <motion.span
-                  className="text-base inline-block  "
-                  initial={{ y: 20 }}
-                  animate={{ y: 0 }}
-                  exit={{ y: -20 }}
-                  transition={{ delay: index * 0.1 }}
-                >
-                  {letter.letter}
-                </motion.span>
-              </motion.div>
-            ))}
-          </AnimatePresence>
-          &#8363;
-        </span>
-      </motion.div>
+      <div className="my-4 flex items-center justify-center gap-2 text-base font-semibold tabular-nums">
+        <span>Total:</span>
+        <span>{formatPrice(totalPrice)}</span>
+      </div>
       <Button
         onClick={() => setCheckoutProgress("payment-page")}
-        className="w-full max-w-md "
+        className="w-full max-w-md"
         disabled={cart.length === 0}
       >
         Check out

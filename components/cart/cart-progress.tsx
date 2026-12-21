@@ -4,69 +4,66 @@ import { Check, CreditCard, ShoppingCart } from "lucide-react";
 
 export default function CartProgress() {
   const { checkoutProgress } = useCartStore();
+  const progress =
+    checkoutProgress === "cart-page"
+      ? 0
+      : checkoutProgress === "payment-page"
+      ? 0.5
+      : 1;
 
   return (
-    <div className="flex items-center justify-center pb-6 ">
-      <div className="w-64 h-3 bg-muted relative rounded-md ">
-        <div className="absolute w-full h-full top-0 left-0 flex items-center justify-between  ">
+    <div className="flex items-center justify-center pb-6">
+      <div className="relative h-3 w-64 rounded-md bg-muted">
+        <div className="absolute left-0 top-0 flex h-full w-full items-center justify-between">
           <motion.span
-            className="absolute bg-primary h-full ease-in-out rounded-r-md rounded-l-md  top-0 left-0 z-10  "
-            initial={{ width: 0 }}
-            animate={{
-              width:
-                checkoutProgress === "cart-page"
-                  ? "0%"
-                  : checkoutProgress === "payment-page"
-                  ? "50%"
-                  : "100%",
-            }}
+            className="absolute left-0 top-0 z-10 h-full w-full origin-left rounded-md bg-primary"
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: progress }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
           />
           <motion.div
-            initial={{
-              scale: 0,
-            }}
-            animate={{
-              scale: 1,
-            }}
-            transition={{
-              delay: 0.3,
-            }}
-            className="bg-primary p-2 rounded-full z-20 "
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: 0.1 }}
+            className="z-20 rounded-full bg-primary p-2"
           >
-            <ShoppingCart className="text-white" size={14} />
+            <ShoppingCart
+              aria-hidden="true"
+              className="text-primary-foreground"
+              size={14}
+            />
           </motion.div>
           <motion.div
-            initial={{
-              scale: 0,
-            }}
+            initial={{ scale: 0 }}
             animate={{
               scale:
-                checkoutProgress === "payment-page"
-                  ? 1
-                  : 0 || checkoutProgress === "confirmation-page"
+                checkoutProgress === "payment-page" ||
+                checkoutProgress === "confirmation-page"
                   ? 1
                   : 0,
             }}
-            transition={{
-              delay: 0.3,
-            }}
-            className="bg-primary p-2 rounded-full z-20 "
+            transition={{ delay: 0.1 }}
+            className="z-20 rounded-full bg-primary p-2"
           >
-            <CreditCard className="text-white" size={14} />
+            <CreditCard
+              aria-hidden="true"
+              className="text-primary-foreground"
+              size={14}
+            />
           </motion.div>
           <motion.div
-            initial={{
-              scale: 0,
-            }}
+            initial={{ scale: 0 }}
             animate={{
               scale: checkoutProgress === "confirmation-page" ? 1 : 0,
             }}
-            transition={{
-              delay: 0.3,
-            }}
-            className="bg-primary p-2 rounded-full z-20 "
+            transition={{ delay: 0.1 }}
+            className="z-20 rounded-full bg-primary p-2"
           >
-            <Check className="text-white" size={14} />
+            <Check
+              aria-hidden="true"
+              className="text-primary-foreground"
+              size={14}
+            />
           </motion.div>
         </div>
       </div>

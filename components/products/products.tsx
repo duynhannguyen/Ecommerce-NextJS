@@ -6,12 +6,12 @@ import Link from "next/link";
 import { Badge } from "../ui/badge";
 import { formatPrice } from "@/lib/format-price";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo } from "react";
-import { useCartStore } from "@/lib/client-store";
+import { useMemo } from "react";
 
 type ProductType = {
   variants: VariantsWithProduct[];
 };
+
 export const Products = ({ variants }: ProductType) => {
   const params = useSearchParams();
   const paramTag = params.get("tag");
@@ -23,39 +23,70 @@ export const Products = ({ variants }: ProductType) => {
       );
     }
     return variants;
-  }, [paramTag]);
-  return (
-    <main className=" grid sm:grid-cols-1 md:grid-cols-2 gap-12 lg:grid-cols-3  ">
-      {filterByTag.map((variant) => (
-        <Link
-          className="py-2 w-full h-[600px] flex flex-col gap-3 "
-          key={variant.id}
-          href={`/products/${variant.id}?id=${variant.id}&productId=${variant.productId}&price=${variant.product.price}&title=${variant.product.title}&type=${variant.productType}&image=${variant.variantsImages[0]?.url}`}
-        >
-          <Image
-            className=" rounded-md w-full h-4/5 object-fill overflow-y-hidden  "
-            src={variant?.variantsImages[0]?.url}
-            width={350}
-            height={350}
-            alt={variant.product.title}
-            loading="lazy"
-          />
+  }, [paramTag, variants]);
 
-          <div className=" h-1/5 flex  justify-between">
-            <div className=" font-medium">
-              <h2> {variant.product.title} </h2>
-              <p className=" text-sm text-muted-foreground">
-                {variant.productType}
-              </p>
+  if (filterByTag.length === 0) {
+    return (
+      <section className="py-16 text-center text-muted-foreground">
+        No products found for this category.
+      </section>
+    );
+  }
+
+  return (
+    <section className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-12">
+      {filterByTag.map((variant, index) => {
+        const imageUrl = variant.variantsImages[0]?.url;
+        const query = new URLSearchParams({
+          id: String(variant.id),
+          productId: String(variant.productId),
+          price: String(variant.product.price),
+          title: variant.product.title,
+          type: variant.productType,
+          image: imageUrl ?? "",
+        }).toString();
+
+        return (
+          <Link
+            className="group flex w-full flex-col gap-3 rounded-lg py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            key={variant.id}
+            href={`/products/${variant.id}?${query}`}
+          >
+            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md bg-muted">
+              {imageUrl ? (
+                <Image
+                  className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                  src={imageUrl}
+                  fill
+                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  alt={variant.product.title}
+                  priority={index < 3}
+                  loading={index < 3 ? "eager" : "lazy"}
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
+                  No image
+                </div>
+              )}
             </div>
-            <div>
-              <Badge className="text-sm  " variant={"secondary"}>
+
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 font-medium">
+                <h2 className="truncate">{variant.product.title}</h2>
+                <p className="truncate text-sm text-muted-foreground">
+                  {variant.productType}
+                </p>
+              </div>
+              <Badge
+                className="shrink-0 text-sm tabular-nums"
+                variant="secondary"
+              >
                 {formatPrice(variant.product.price)}
               </Badge>
             </div>
-          </div>
-        </Link>
-      ))}
-    </main>
+          </Link>
+        );
+      })}
+    </section>
   );
 };

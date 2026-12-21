@@ -11,6 +11,7 @@ export default function ProductPick({
   price,
   productId,
   image,
+  defaultType,
 }: {
   id: number;
   color: string;
@@ -19,23 +20,32 @@ export default function ProductPick({
   price: number;
   productId: number;
   image: string;
+  defaultType?: string;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const selectedColor = searchParams.get("type" || productType);
+  const selectedColor = searchParams.get("type") ?? defaultType ?? productType;
+  const isSelected = selectedColor === productType;
+  const query = new URLSearchParams({
+    id: String(id),
+    productId: String(productId),
+    price: String(price),
+    title,
+    type: productType,
+    image: image ?? "",
+  }).toString();
+
   return (
-    <div
+    <button
+      type="button"
+      aria-label={`Select color ${productType}`}
+      aria-pressed={isSelected}
       style={{ background: color }}
       className={cn(
-        "w-8 h-8 rounded-full cursor-pointer transition-all duration-300 ease-in-out hover:opacity-75  ",
-        selectedColor === productType ? "opacity-100" : "opacity-50"
+        "h-8 w-8 rounded-full border border-border transition-opacity duration-200 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        isSelected ? "opacity-100 ring-2 ring-primary ring-offset-2" : "opacity-60"
       )}
-      onClick={() =>
-        router.push(
-          `/products/${id}?id=${id}&productId=${productId}&price=${price}&title=${title}&type=${productType}&image=${image}`,
-          { scroll: false }
-        )
-      }
-    ></div>
+      onClick={() => router.push(`/products/${id}?${query}`, { scroll: false })}
+    />
   );
 }
