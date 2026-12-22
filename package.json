@@ -11,7 +11,8 @@
     "start": "next start",
     "lint": "next lint",
     "db:generate": "npx drizzle-kit generate --config=drizzle.config.ts ",
-    "db:migrate": "npx drizzle-kit migrate --config=drizzle.config.ts "
+    "db:migrate": "npx drizzle-kit migrate --config=drizzle.config.ts ",
+    "test": "vitest run"
   },
   "dependencies": {
     "@algolia/autocomplete-js": "^1.17.4",
@@ -57,7 +58,7 @@
     "input-otp": "^1.2.4",
     "lottie-react": "^2.4.0",
     "lucide-react": "^0.400.0",
-    "next": "14.2.4",
+    "next": "14.2.35",
     "next-auth": "^5.0.0-beta.19",
     "next-cloudinary": "^6.6.2",
     "next-safe-action": "^7.4.3",
@@ -70,6 +71,7 @@
     "react-instantsearch-nextjs": "^0.3.10",
     "recharts": "^2.12.7",
     "resend": "^3.4.0",
+    "server-only": "^0.0.1",
     "sonner": "^1.5.0",
     "stripe": "^16.8.0",
     "tailwind-merge": "^2.4.0",
@@ -80,14 +82,16 @@
     "zustand": "^4.5.5"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^20.14.9",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "drizzle-kit": "^0.22.8",
     "eslint": "^8.57.0",
-    "eslint-config-next": "14.2.4",
+    "eslint-config-next": "14.2.35",
     "postcss": "^8.4.39",
     "tailwindcss": "^3.4.4",
-    "typescript": "^5.5.3"
+    "typescript": "^5.5.3",
+    "vitest": "^5.1.2"
   }
 }

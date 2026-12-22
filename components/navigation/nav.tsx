@@ -4,6 +4,7 @@ import { Button } from "../ui/button";
 import Link from "next/link";
 import { LogIn } from "lucide-react";
 import Logo from "./logo";
+import { SITE } from "@/lib/site";
 import CartDrawer from "../cart/cart-drawer";
 
 const Nav = async () => {
@@ -14,9 +15,9 @@ const Nav = async () => {
         <ul className="flex items-center justify-between gap-4 md:gap-8">
           <li className="flex flex-1">
             <Link
-              className="inline-flex h-16 w-16 items-center md:h-20 md:w-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md"
+              className="inline-flex h-16 items-center md:h-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md"
               href="/"
-              aria-label="Shop&Go home"
+              aria-label={`${SITE.shortName}, về trang chủ`}
             >
               <Logo />
             </Link>

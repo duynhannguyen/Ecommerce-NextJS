@@ -1,51 +1,50 @@
 "use server";
-import getBaseURL from "@/lib/base-url";
+import { getEmailFrom, getSiteUrl, SITE } from "@/lib/site";
 import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_APIKEY);
-const domain = getBaseURL();
-export const sendPasswordResetEmail = async (email: string, token: string) => {
-  const confirmLink = `${domain}/auth/new-password?token=${token}`;
-  const { data, error } = await resend.emails.send({
-    from: "onboarding@resend.dev",
-    to: email,
-    subject: "Buyme - Reset Password Email",
-    html: `<p>Click to <a href='${confirmLink}'>reset your password </a>  </p>`,
+
+// Not exported: every export of a "use server" file is a public action.
+const send = async (to: string, subject: string, html: string) => {
+  const { error } = await resend.emails.send({
+    from: getEmailFrom(),
+    to,
+    subject: `${subject} | ${SITE.shortName}`,
+    html,
   });
 
   if (error) {
-    return console.log(error);
+    // Never log the html: it holds the token.
+    console.error("Email not sent:", error.name, error.message);
+    return { ok: false };
   }
-  if (data) return data;
+  return { ok: true };
+};
+
+export const sendPasswordResetEmail = async (email: string, token: string) => {
+  const confirmLink = `${getSiteUrl()}/auth/new-password?token=${token}`;
+  return send(
+    email,
+    "Đặt lại mật khẩu",
+    `<p>Bấm vào đây để <a href='${confirmLink}'>đặt lại mật khẩu</a>.</p>`
+  );
 };
 
 export const sendTwoFactorTokenEmail = async (email: string, token: string) => {
-  const { data, error } = await resend.emails.send({
-    from: "twofactortoken@shopandgo.online",
-    to: email,
-    subject: "Shopandgo - Your 2 Factor Token",
-    html: `<p>Your Confirmation Code: ${token} </p>`,
-  });
-
-  if (error) {
-    return console.log(error);
-  }
-  if (data) return data;
+  return send(
+    email,
+    "Mã đăng nhập của bạn",
+    `<p>Mã đăng nhập của bạn: ${token}</p>`
+  );
 };
 
 const sendVerificationEmail = async (email: string, token: string) => {
-  const confirmLink = `${domain}/auth/new-verification?email=${email}`;
-  const { data, error } = await resend.emails.send({
-    from: "verificationemail@shopandgo.online",
-    to: email,
-    subject: "Shopandgo - Confirmation Email",
-    html: `<p>Click to <a href='${confirmLink}'>confirm your email </a>  </p>`,
-  });
-
-  if (error) {
-    return console.log(error);
-  }
-  if (data) return data;
+  const confirmLink = `${getSiteUrl()}/auth/new-verification?email=${email}`;
+  return send(
+    email,
+    "Xác nhận email",
+    `<p>Bấm vào đây để <a href='${confirmLink}'>xác nhận email của bạn</a>.</p>`
+  );
 };
 
 export default sendVerificationEmail;
