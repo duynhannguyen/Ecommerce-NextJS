@@ -71,14 +71,15 @@ function priceLine(
   quantity: number,
   variant: QuoteVariant | undefined
 ): QuoteLine {
+  // A hidden item looks like an unknown one: a guest must not learn about it.
   if (!variant || variant.hidden) {
     return {
       variantId,
-      productId: variant?.productId ?? 0,
-      title: variant?.title ?? "",
-      variantName: variant?.variantName ?? "",
-      image: variant?.image ?? null,
-      color: variant?.color ?? "",
+      productId: 0,
+      title: "",
+      variantName: "",
+      image: null,
+      color: "",
       quantity,
       unitPrice: 0,
       listPrice: 0,

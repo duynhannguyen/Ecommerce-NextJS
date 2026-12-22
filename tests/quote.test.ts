@@ -275,3 +275,30 @@ test.each([
   expect(quote.discount).toBe(0);
   expect(quote.canCheckout).toBe(false);
 });
+
+test("dòng NOT_FOUND không được tính là khớp mã", () => {
+  const hidden = variant(3, 90000, { hidden: true });
+  const quote = q(
+    [
+      [so, 1],
+      [hidden, 1],
+    ],
+    code("Percented", 10, [hidden.productId])
+  );
+  expect(quote.coupon).toBeNull();
+  expect(quote.couponError).toBe("Mã này không áp dụng cho món nào trong giỏ");
+});
+
+test("món ẩn trả về y như món không có thật", () => {
+  const hidden = variant(3, 90000, { hidden: true, image: "bi-mat.jpg" });
+  const quote = computeQuote({
+    lines: [
+      { variantId: 3, quantity: 1 },
+      { variantId: 404, quantity: 1 },
+    ],
+    variants: [hidden],
+    coupon: null,
+  });
+  const [unlisted, unknown] = quote.lines;
+  expect(unlisted).toEqual({ ...unknown, variantId: 3 });
+});

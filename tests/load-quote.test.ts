@@ -330,3 +330,23 @@ test("action: lấy userId từ phiên đăng nhập, không từ input", async 
   const own = await getCartQuote({ lines: sachLine() });
   expect(own?.data?.success.lines[0].error).toBeNull();
 });
+
+test.each(["paid", "expired", "cancelled"])(
+  "đơn %s không trả lại lượt mã",
+  async (status) => {
+    const order = await holdSach({ status, couponHeld: true });
+    await t.db
+      .insert(discountCodeOrder)
+      .values({ orderId: order.id, discountCodeId: shop.couponId });
+    await setCoupon({ limit: 1, uses: 1 });
+    const result = await quote({ couponCode: "GIAM10", userId: "u1" });
+    expect(result.couponError).toBe(NOT_USABLE);
+  }
+);
+
+test("variantId lớn hơn int32 bị schema từ chối", () => {
+  const parse = (variantId: number) =>
+    CartLinesSchema.safeParse([{ variantId, quantity: 1 }]).success;
+  expect(parse(2147483647)).toBe(true);
+  expect(parse(2147483648)).toBe(false);
+});
