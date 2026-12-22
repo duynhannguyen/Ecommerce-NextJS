@@ -18,7 +18,7 @@ export const DashBoardNav = ({
             <motion.li key={links.path} whileTap={{ scale: 0.95 }}>
               <Link
                 className={cn(
-                  "flex gap-1 flex-col items-center relative ",
+                  "flex gap-1 flex-col items-center relative whitespace-nowrap",
                   pathName === links.path && "text-primary"
                 )}
                 href={links.path}

@@ -44,3 +44,22 @@ export function normalizeStatus(raw: string): OrderStatus {
     ORDER_STATUSES.find((status) => status === raw) ?? "awaiting_payment"
   );
 }
+
+/**
+ * What the owner of an order sees. A waiting order can stay in the database
+ * after its hold ended: it is expired for the customer.
+ */
+export function customerOrderState(
+  raw: string,
+  expiresAt: Date | null,
+  now: Date
+): { status: OrderStatus; canPay: boolean } {
+  const status = normalizeStatus(raw);
+  // The raw value: an old "pending" order cannot be paid again.
+  if (raw !== "awaiting_payment" || !expiresAt) {
+    return { status, canPay: false };
+  }
+  return expiresAt > now
+    ? { status, canPay: true }
+    : { status: "expired", canPay: false };
+}

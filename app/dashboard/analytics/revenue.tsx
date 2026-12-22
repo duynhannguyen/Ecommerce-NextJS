@@ -7,7 +7,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { TotalOrders } from "@/lib/infer-type";
 import { cn } from "@/lib/utils";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
@@ -17,22 +16,13 @@ import { formatPrice } from "@/lib/format-price";
 import { monthlyChart } from "./monthly-chart";
 
 export default function Revenue({
-  totalOrders,
+  chartItems,
 }: {
-  totalOrders: TotalOrders[];
+  chartItems: { date: Date; revenue: number }[];
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const filter = searchParams.get("filter") || "week";
-
-  const chartItems = useMemo(
-    () =>
-      totalOrders.map((order) => ({
-        date: order.orders.created!,
-        revenue: order.orders.total,
-      })),
-    [totalOrders]
-  );
 
   const activeChart = useMemo(() => {
     if (filter === "month") {

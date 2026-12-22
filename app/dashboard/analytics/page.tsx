@@ -5,53 +5,43 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { db } from "@/server";
+import { listRecentSales, listRevenue } from "@/server/orders/revenue";
 import { requireAdmin } from "@/server/require-admin";
-import { orderProduct } from "@/server/schema";
-import { desc } from "drizzle-orm";
 import Sales from "./sales";
 import Revenue from "./revenue";
 
 export const revalidate = 0;
 
+/** The longest chart shows four weeks. */
+const CHART_DAYS = 31;
+
 export default async function Analytics() {
   await requireAdmin();
-  const totalOrders = await db.query.orderProduct.findMany({
-    orderBy: [desc(orderProduct.id)],
-    limit: 10,
-    with: {
-      orders: {
-        with: { user: true },
-      },
-      product: true,
-      productVariants: {
-        with: {
-          variantsImages: true,
-        },
-      },
-    },
-  });
+  const since = new Date(Date.now() - CHART_DAYS * 24 * 60 * 60_000);
+  const [sales, revenue] = await Promise.all([
+    listRecentSales(db),
+    listRevenue(db, since),
+  ]);
 
-  if (totalOrders.length === 0) {
-    return (
-      <Card>
-        <CardTitle>No orders</CardTitle>
-      </Card>
-    );
-  }
-
-  if (totalOrders) {
+  if (sales.length === 0 && revenue.length === 0) {
     return (
       <Card className="p-6">
-        <CardTitle> Your Analytics</CardTitle>
-        <CardDescription className="my-4">
-          {" "}
-          Check your sales, new customers and more{" "}
-        </CardDescription>
-        <CardContent>
-          <Sales totalOrders={totalOrders} />
-          <Revenue totalOrders={totalOrders} />
-        </CardContent>
+        <CardTitle>Chưa có đơn hàng nào được thanh toán.</CardTitle>
       </Card>
     );
   }
+
+  return (
+    <Card className="p-6">
+      <CardTitle> Your Analytics</CardTitle>
+      <CardDescription className="my-4">
+        {" "}
+        Check your sales, new customers and more{" "}
+      </CardDescription>
+      <CardContent>
+        <Sales sales={sales} />
+        <Revenue chartItems={revenue} />
+      </CardContent>
+    </Card>
+  );
 }

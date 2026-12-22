@@ -2,6 +2,7 @@ import { DashBoardNav } from "@/components/navigation/dashboard-nav";
 import { auth } from "@/server/auth";
 import {
   BarChart,
+  ClipboardList,
   Package,
   PenSquare,
   Settings,
@@ -18,27 +19,32 @@ const DashBoardLayout = async ({ children }: { children: React.ReactNode }) => {
     session?.user.role === "admin"
       ? [
           {
-            label: "Analytics",
+            label: "Quản lý đơn",
+            path: "/dashboard/manage-orders",
+            icon: <ClipboardList size={16} />,
+          },
+          {
+            label: "Thống kê",
             path: "/dashboard/analytics",
             icon: <BarChart size={16} />,
           },
           {
-            label: "Create",
+            label: "Thêm sản phẩm",
             path: "/dashboard/add-product",
             icon: <PenSquare size={16} />,
           },
           {
-            label: "Products",
+            label: "Sản phẩm",
             path: "/dashboard/products",
             icon: <Package size={16} />,
           },
           {
-            label: "Coupons",
+            label: "Mã giảm giá",
             path: "/dashboard/coupon",
             icon: <Ticket size={16} />,
           },
           {
-            label: "Discount",
+            label: "Tạo mã",
             path: "/dashboard/coupon/create-coupon",
             icon: <TicketPlus size={16} />,
           },
@@ -47,12 +53,12 @@ const DashBoardLayout = async ({ children }: { children: React.ReactNode }) => {
 
   const userLinks = [
     {
-      label: "Orders",
+      label: "Đơn của tôi",
       path: "/dashboard/orders",
       icon: <Truck size={16} />,
     },
     {
-      label: "Settings",
+      label: "Cài đặt",
       path: "/dashboard/settings",
       icon: <Settings size={16} />,
     },
