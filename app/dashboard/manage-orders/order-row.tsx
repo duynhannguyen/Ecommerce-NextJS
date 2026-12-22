@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,8 +12,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { GENERIC_ERROR } from "@/lib/generic-error";
 import { adminNextStatuses, type OrderStatus } from "@/lib/order-status";
+import { runWithToast } from "@/lib/run-with-toast";
 import { setOrderStatus } from "@/server/actions/set-order-status";
 
 type NextStatus = "shipping" | "completed" | "cancelled";
@@ -38,24 +37,9 @@ export default function OrderActions({
   const next = adminNextStatuses(status) as NextStatus[];
   if (next.length === 0) return null;
 
-  // Calls the action directly: it can remove the row from the filter, and the
-  // callbacks of useAction would then not run.
   const change = async (to: NextStatus) => {
     setPending(true);
-    const id = toast.loading("Đang lưu...");
-    try {
-      const result = await setOrderStatus({ orderId, to });
-      if (result?.data?.success) {
-        toast.success(result.data.success, { id });
-      } else {
-        toast.error(
-          result?.data?.error ?? result?.serverError ?? GENERIC_ERROR,
-          { id }
-        );
-      }
-    } catch {
-      toast.error(GENERIC_ERROR, { id });
-    }
+    await runWithToast("Đang lưu...", () => setOrderStatus({ orderId, to }));
     setPending(false);
   };
 

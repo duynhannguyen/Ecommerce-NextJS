@@ -16,11 +16,12 @@ export type CartState = {
   /** 0 removes the line. */
   setQuantity(variantId: number, quantity: number): void;
   remove(variantId: number): void;
+  replace(lines: CartLineInput[]): void;
   clear(): void;
 };
 
 /** The server refuses the whole cart for one bad line, so drop those here. */
-function cleanLines(entries: unknown[]): CartLineInput[] {
+export function cleanLines(entries: unknown[]): CartLineInput[] {
   const quantities = new Map<number, number>();
   for (const entry of entries) {
     const { variantId, quantity } = (entry ?? {}) as Partial<CartLineInput>;
@@ -77,6 +78,7 @@ export const useCartStore = create<CartState>()(
         set((state) => ({
           lines: state.lines.filter((line) => line.variantId !== variantId),
         })),
+      replace: (lines) => set({ lines: cleanLines(lines) }),
       clear: () => set({ lines: [] }),
     }),
     {

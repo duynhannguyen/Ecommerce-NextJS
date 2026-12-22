@@ -89,6 +89,7 @@ test("10 dòng bán gần nhất, chỉ của đơn đã trả, không lộ dòn
   expect(sales[0]).toEqual({
     id: expect.any(Number),
     orderId: newer,
+    variantId: shop.variants.but,
     customer: { name: "An", image: null },
     title: "Bút",
     variantName: "Đen",

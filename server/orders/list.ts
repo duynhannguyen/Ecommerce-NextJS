@@ -23,6 +23,7 @@ export const lineQuery = {
   columns: {
     id: true,
     orderId: true,
+    productVariantId: true,
     quantity: true,
     unitPrice: true,
     title: true,
@@ -46,6 +47,7 @@ export const lineQuery = {
 
 type LineRow = {
   id: number;
+  productVariantId: number;
   quantity: number;
   unitPrice: number | null;
   title: string | null;
@@ -58,6 +60,7 @@ type LineRow = {
 /** What was bought: the saved snapshot first. Never the current price. */
 export const toOrderLine = (row: LineRow) => ({
   id: row.id,
+  variantId: row.productVariantId,
   title: row.title ?? row.product.title,
   variantName: row.variantName ?? row.productVariants.productType,
   image: row.image ?? row.productVariants.variantsImages[0]?.url ?? null,

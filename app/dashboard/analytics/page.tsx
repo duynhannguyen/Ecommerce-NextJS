@@ -33,14 +33,13 @@ export default async function Analytics() {
 
   return (
     <Card className="p-6">
-      <CardTitle> Your Analytics</CardTitle>
+      <CardTitle>Thống kê</CardTitle>
       <CardDescription className="my-4">
-        {" "}
-        Check your sales, new customers and more{" "}
+        Xem doanh thu và các món mới bán
       </CardDescription>
       <CardContent>
         <Sales sales={sales} />
-        <Revenue chartItems={revenue} />
+        <Revenue chartItems={revenue} now={new Date()} />
       </CardContent>
     </Card>
   );

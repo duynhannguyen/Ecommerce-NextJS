@@ -103,3 +103,15 @@ describe("thay đổi giỏ", () => {
     expect(store().lines).toHaveLength(50);
   });
 });
+
+test("replace thay cả giỏ và làm sạch dòng", () => {
+  store().add(1, 1);
+  store().replace([
+    { variantId: 2, quantity: 1 },
+    { variantId: 2, quantity: 200 },
+    { variantId: 3, quantity: 0 },
+  ]);
+
+  expect(store().lines).toEqual([{ variantId: 2, quantity: 99 }]);
+  expect(stored().state.lines).toEqual([{ variantId: 2, quantity: 99 }]);
+});

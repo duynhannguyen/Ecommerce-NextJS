@@ -15,6 +15,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Each PGlite test applies every migration: slow when files run together.
+    testTimeout: 20_000,
     include: ["tests/**/*.test.ts"],
   },
 });

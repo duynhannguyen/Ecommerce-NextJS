@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import OrderLines from "@/components/orders/order-lines";
+import ResumePayment from "@/components/orders/resume-payment";
 import StatusBadge from "@/components/orders/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -91,14 +92,16 @@ export default async function Page() {
                           </Button>
                         )}
                         {canPay && (
-                          <Button asChild size="sm">
-                            <Link
-                              href="/thanh-toan"
-                              aria-label={`Thanh toán tiếp đơn #${order.id}`}
-                            >
-                              Thanh toán tiếp
-                            </Link>
-                          </Button>
+                          <ResumePayment
+                            orderId={order.id}
+                            coupon={order.coupon}
+                            lines={order.lines.map(
+                              ({ variantId, quantity }) => ({
+                                variantId,
+                                quantity,
+                              })
+                            )}
+                          />
                         )}
                       </div>
                     </footer>

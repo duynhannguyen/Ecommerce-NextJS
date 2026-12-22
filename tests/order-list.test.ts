@@ -148,6 +148,7 @@ test("đơn cũ không có unitPrice thì null, không lấy giá hiện tại",
       unitPrice: null,
       title: "Bút",
       variantName: "Đen",
+      variantId: shop.variants.but,
       image: null,
       quantity: 2,
     }),
@@ -254,5 +255,6 @@ test("đơn chờ còn hạn thì được thanh toán tiếp", () => {
 test("giờ luôn theo Việt Nam", () => {
   const text = formatDateTime(new Date("2026-01-01T20:30:00Z"));
   expect(text).toContain("03:30");
-  expect(text).toMatch(/0?2.*(01|thg 1).*2026/);
+  // 2 January: already the next day in Vietnam.
+  expect(text).toMatch(/(^|\D)2 thg 1, 2026/);
 });

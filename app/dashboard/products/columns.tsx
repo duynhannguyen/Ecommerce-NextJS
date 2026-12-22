@@ -11,10 +11,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import Image from "next/image";
-import { GENERIC_ERROR } from "@/lib/generic-error";
+import { runWithToast } from "@/lib/run-with-toast";
 import { deleteProduct } from "@/server/actions/delete-product";
 import { setHidden } from "@/server/actions/set-hidden";
-import { toast } from "sonner";
 import Link from "next/link";
 import { ProductVariantsImagesTags } from "@/lib/infer-type";
 import { Badge } from "@/components/ui/badge";
@@ -30,33 +29,6 @@ type ProductColumn = {
   variants: ProductVariantsImagesTags[];
   hidden: boolean;
   id: number;
-};
-
-type ActionResult = {
-  data?: { success?: string; error?: string };
-  serverError?: string;
-};
-
-// Calls the action directly: it can remove the row, and the callbacks of
-// useAction would then not run, so the loading message would stay.
-const runWithToast = async (
-  loading: string,
-  action: () => Promise<ActionResult | undefined>
-) => {
-  const id = toast.loading(loading);
-  try {
-    const result = await action();
-    if (result?.data?.success) {
-      toast.success(result.data.success, { id });
-      return;
-    }
-    toast.error(
-      result?.data?.error ?? result?.serverError ?? GENERIC_ERROR,
-      { id }
-    );
-  } catch {
-    toast.error(GENERIC_ERROR, { id });
-  }
 };
 
 const toggleHidden = (

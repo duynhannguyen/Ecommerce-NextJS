@@ -10,15 +10,17 @@ import {
 import { cn } from "@/lib/utils";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
-import { weeklyChart } from "./weekly-chart";
+import { monthlyChart, weeklyChart, type ChartItem } from "./chart-data";
 import { Bar, BarChart, ResponsiveContainer, Tooltip } from "recharts";
 import { formatPrice } from "@/lib/format-price";
-import { monthlyChart } from "./monthly-chart";
 
 export default function Revenue({
   chartItems,
+  now,
 }: {
-  chartItems: { date: Date; revenue: number }[];
+  chartItems: ChartItem[];
+  /** From the server, so that server and browser render the same totals. */
+  now: Date;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -26,10 +28,10 @@ export default function Revenue({
 
   const activeChart = useMemo(() => {
     if (filter === "month") {
-      return monthlyChart(chartItems);
+      return monthlyChart(chartItems, now);
     }
-    return weeklyChart(chartItems);
-  }, [chartItems, filter]);
+    return weeklyChart(chartItems, now);
+  }, [chartItems, filter, now]);
 
   const activeRevenue = useMemo(() => {
     return formatPrice(
@@ -41,9 +43,9 @@ export default function Revenue({
     <Card className="h-full flex-1 shrink-0">
       <CardHeader>
         <CardTitle className="tabular-nums">
-          Your Revenue: {activeRevenue}
+          Doanh thu: {activeRevenue}
         </CardTitle>
-        <CardDescription>Here is your recent revenue</CardDescription>
+        <CardDescription>Doanh thu gần đây của shop</CardDescription>
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -60,7 +62,7 @@ export default function Revenue({
               })
             }
           >
-            This week
+            7 ngày qua
           </button>
           <button
             type="button"
@@ -77,7 +79,7 @@ export default function Revenue({
               })
             }
           >
-            This month
+            4 tuần qua
           </button>
         </div>
       </CardHeader>
@@ -93,9 +95,9 @@ export default function Revenue({
                       key={item.payload.date}
                     >
                       <p className="tabular-nums">
-                        Revenue: {formatPrice(+item.value!)}
+                        Doanh thu: {formatPrice(+item.value!)}
                       </p>
-                      <p>Date: {item.payload.date}</p>
+                      <p>Thời gian: {item.payload.date}</p>
                     </div>
                   ))}
                 </div>

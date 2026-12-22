@@ -23,20 +23,19 @@ import { formatPrice } from "@/lib/format-price";
 export default function Sales({ sales }: { sales: Sale[] }) {
   return (
     <Card className="p-6 mb-7">
-      <CardTitle>New Sales</CardTitle>
+      <CardTitle>Đơn mới bán</CardTitle>
       <CardDescription className="my-4">
-        {" "}
-        Here your recent sales{" "}
+        Các món vừa bán gần đây
       </CardDescription>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Customer</TableHead>
-              <TableHead>Item</TableHead>
-              <TableHead>Price</TableHead>
-              <TableHead>Quantity</TableHead>
-              <TableHead>Image</TableHead>
+              <TableHead>Khách hàng</TableHead>
+              <TableHead>Món</TableHead>
+              <TableHead>Giá</TableHead>
+              <TableHead>Số lượng</TableHead>
+              <TableHead>Ảnh</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -62,10 +61,12 @@ export default function Sales({ sales }: { sales: Sale[] }) {
                         src={placeholderUser}
                         width={25}
                         height={25}
-                        alt="user not found"
+                        alt=""
                         className="rounded-full"
                       />
-                      <p className="text-xs font-medium">Unregistered user</p>
+                      <p className="text-xs font-medium">
+                        {sale.customer.name ?? "Khách chưa đặt tên"}
+                      </p>
                     </div>
                   )}
                 </TableCell>
