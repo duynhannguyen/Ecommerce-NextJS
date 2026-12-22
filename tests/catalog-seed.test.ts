@@ -80,6 +80,10 @@ describe("seedCatalog", () => {
         [49, "Kĩ Năng"],
         [49, "ki nang"],
         [49, "  "],
+        [50, "tieu thuyet"],
+        [50, "tiểu thuyết"],
+        [50, "má"],
+        [50, "mã"],
         [54, "bút "],
         [54, "văn phòng phẩm"],
         [55, "bút"],
@@ -184,12 +188,17 @@ describe("seedCatalog", () => {
     expect(after.tags).toEqual([
       [49, "Vãn Tình"],
       [49, "kĩ năng"],
+      // The spelling with accents stays, and two accents are two words.
+      [50, "tiểu thuyết"],
+      [50, "má"],
+      [50, "mã"],
       [54, "bút"],
       [54, "văn phòng phẩm"],
       [55, "bút"],
       [55, "Tâm lí"],
     ]);
-    expect(output()).toContain('"Kĩ Năng"');
+    expect(output()).toContain('"Kĩ Năng" (trùng với "kĩ năng")');
+    expect(output()).toContain('"tieu thuyet" (trùng với "tiểu thuyết")');
 
     lines = [];
     expect(await run(true)).toEqual({ planned: 0, changed: 0 });

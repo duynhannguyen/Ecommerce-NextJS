@@ -38,22 +38,43 @@ const FACTS = ["author", "publisher", "brand"] as const;
 /** One write of the plan. It returns the rows that it changed. */
 type Write = () => Promise<unknown[]>;
 
+type TagRow = { id: number; variantId: number; tag: string };
+
 /**
- * Trims each tag, and finds the ones that only repeat an earlier tag of the
- * same variant.
+ * The tag to keep if the two say the same, else null. "ki nang" repeats
+ * "kĩ năng", but "má" does not repeat "mã": two accents are two words.
  */
-function planTags(rows: { id: number; variantId: number; tag: string }[]) {
-  const seen = new Set<string>();
-  const removed: typeof rows = [];
-  const renamed: ((typeof rows)[number] & { to: string })[] = [];
+function betterTag(first: string, second: string): string | null {
+  const [a, b] = [first.toLowerCase(), second.toLowerCase()];
+  if (a === b) return first;
+  if (stripAccents(a) === b) return first;
+  if (stripAccents(b) === a) return second;
+  return null;
+}
+
+/** Trims each tag, and finds the ones that repeat a tag of the same variant. */
+function planTags(rows: TagRow[]) {
+  const kept: (TagRow & { to: string })[] = [];
+  const removed: (TagRow & { keeps: string | null })[] = [];
   for (const row of rows) {
     const to = row.tag.normalize("NFC").replace(/\s+/g, " ").trim();
-    const key = `${row.variantId} ${stripAccents(to).toLowerCase()}`;
-    if (!to || seen.has(key)) removed.push(row);
-    else if (to !== row.tag) renamed.push({ ...row, to });
-    seen.add(key);
+    if (!to) {
+      removed.push({ ...row, keeps: null });
+      continue;
+    }
+    const twin = kept.findIndex(
+      (tag) =>
+        tag.variantId === row.variantId && betterTag(tag.to, to) !== null,
+    );
+    if (twin === -1) kept.push({ ...row, to });
+    else if (betterTag(kept[twin].to, to) === kept[twin].to) {
+      removed.push({ ...row, keeps: kept[twin].to });
+    } else {
+      removed.push({ ...kept[twin], keeps: to });
+      kept[twin] = { ...row, to };
+    }
   }
-  return { removed, renamed };
+  return { removed, renamed: kept.filter((tag) => tag.to !== tag.tag) };
 }
 
 /**
@@ -143,8 +164,9 @@ export async function seedCatalog(
   // JSON.stringify shows the tabs and spaces that go away.
   const { removed, renamed } = planTags(tags);
   print("");
-  for (const { variantId, tag } of removed) {
-    print(`Xóa tag trùng hoặc rỗng của phân loại ${variantId}: ${JSON.stringify(tag)}`);
+  for (const { variantId, tag, keeps } of removed) {
+    const why = keeps === null ? "rỗng" : `trùng với ${JSON.stringify(keeps)}`;
+    print(`Xóa tag của phân loại ${variantId}: ${JSON.stringify(tag)} (${why})`);
   }
   for (const { variantId, tag, to } of renamed) {
     print(`Sửa tag của phân loại ${variantId}: ${JSON.stringify(tag)} → ${JSON.stringify(to)}`);
