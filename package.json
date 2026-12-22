@@ -48,6 +48,7 @@
     "@tiptap/starter-kit": "^2.5.4",
     "@types/bcrypt": "^5.0.2",
     "@uploadthing/react": "^6.7.2",
+    "@vercel/functions": "2.2.13",
     "algoliasearch": "^4.24.0",
     "axios": "^1.7.2",
     "bcrypt": "^5.1.1",

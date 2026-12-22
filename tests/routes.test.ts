@@ -21,6 +21,8 @@ vi.mock("@/server/orders/settle", async (original) => {
   const actual = await original<typeof import("@/server/orders/settle")>();
   return { settlePayment: vi.fn(actual.settlePayment) };
 });
+const waitUntil = vi.hoisted(() => vi.fn());
+vi.mock("@vercel/functions", () => ({ waitUntil }));
 vi.mock("@/server/orders/release", async (original) => {
   const actual = await original<typeof import("@/server/orders/release")>();
   return {
@@ -393,6 +395,8 @@ test("tồn kho trả lời sau 3 giây khi nhả đơn bị treo", async () => 
 
   expect(await res.json()).toEqual({ stock: { [shop.variants.but]: 10 } });
   expect(Date.now() - started).toBeGreaterThanOrEqual(2900);
+  // Vercel keeps the function alive until the release ends.
+  expect(waitUntil).toHaveBeenLastCalledWith(expect.any(Promise));
   // A late failure is handled: Vitest fails the run on an unhandled rejection.
   fail(new Error("late"));
   await new Promise((resolve) => setTimeout(resolve, 20));

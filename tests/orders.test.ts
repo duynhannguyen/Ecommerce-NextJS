@@ -1125,7 +1125,12 @@ describe("email nhận biên lai", () => {
   test("stripePort ghi receipt_email và đặt timeout", async () => {
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_not_a_real_key");
     await stripePort.setReceiptEmail("pi_1", email);
-    expect(sdk.update).toHaveBeenCalledWith("pi_1", { receipt_email: email });
+    expect(sdk.update).toHaveBeenCalledWith(
+      "pi_1",
+      { receipt_email: email },
+      // Optional for the payment, so the customer waits for one short try.
+      { timeout: 3000, maxNetworkRetries: 0 }
+    );
     expect(sdkOptions[0]).toMatchObject({ timeout: 8000 });
     vi.unstubAllEnvs();
   });

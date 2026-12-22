@@ -61,7 +61,12 @@ export const stripePort: StripePort = {
   },
 
   async setReceiptEmail(id, email) {
-    await stripe().paymentIntents.update(id, { receipt_email: email });
+    // The customer waits for this and can pay without it: one short try.
+    await stripe().paymentIntents.update(
+      id,
+      { receipt_email: email },
+      { timeout: 3000, maxNetworkRetries: 0 }
+    );
   },
 
   async get(id) {

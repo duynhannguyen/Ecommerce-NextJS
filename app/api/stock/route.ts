@@ -1,3 +1,4 @@
+import { waitUntil } from "@vercel/functions";
 import { and, eq, inArray } from "drizzle-orm";
 import { type NextRequest } from "next/server";
 import { parseId } from "@/lib/parse-id";
@@ -30,6 +31,9 @@ async function releaseWithin(ms: number) {
     // Old holds only make the numbers too low: still answer.
     console.error("Could not release expired orders", errorKind(error));
   });
+  // Vercel freezes a function after its answer. A release frozen inside a
+  // transaction would keep its row locks and block other customers.
+  waitUntil(release);
   await Promise.race([
     release,
     new Promise((resolve) => (timer = setTimeout(resolve, ms))),

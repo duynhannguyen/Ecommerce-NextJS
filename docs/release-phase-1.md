@@ -49,7 +49,21 @@ Chọn lúc vắng khách: từ lúc migrate đến lúc bản mới chạy, cod
 
 - [ ] Deploy ngay sau đó: merge `feat/shop-redesign` vào `main` (Vercel tự deploy). Ghi lại giờ bắt đầu và giờ deploy xong.
 
-## 5. Xóa data cache của Vercel
+## 5. Khóa code cũ và dọn dấu vết
+
+Mỗi bản deploy cũ trên Vercel có link riêng và vẫn dùng database thật. Code cũ cho người lạ lấy mã đặt lại mật khẩu và gọi chức năng quản lý, nên phải khóa các link đó.
+
+- [ ] Trên Vercel (Settings > Deployment Protection), bật bảo vệ cho các link deploy, hoặc xóa hết các bản deploy cũ (Deployments > ... > Delete).
+- [ ] Mở thử link của một bản cũ trong cửa sổ ẩn danh: phải bị chặn.
+- [ ] Xóa các mã đã phát trước đó, chạy trong Neon SQL Editor:
+
+  ```sql
+  delete from "passwordResetToken";
+  delete from "email_tokens";
+  delete from "twoFactorTokens";
+  ```
+
+### Xóa data cache của Vercel
 
 - [ ] Sau khi deploy xong (Settings > Data Cache > Purge Everything), hoặc:
 
@@ -97,8 +111,12 @@ Vẫn trong cửa sổ PowerShell đã đặt `MIGRATE_URL`.
 - [ ] Ở trang quản lý đơn hàng, kiểm tra từng đơn "Đã thanh toán" không có địa chỉ.
 - [ ] Đơn nào đã giao xong thì chuyển sang "Đang giao" rồi "Hoàn thành".
 
-## 9. Đổi mật khẩu của người đánh giá
+## 9. Đổi mật khẩu
 
+Bản cũ gửi mã băm mật khẩu của người đánh giá và người mua ra trình duyệt.
+
+- [ ] Đổi mật khẩu của mọi tài khoản admin trước.
+- [ ] Nhờ mọi tài khoản có mật khẩu đổi mật khẩu, nhất là người đánh giá bên dưới.
 - [ ] Tìm người đã đánh giá sản phẩm 25 và 26:
 
   ```sql
@@ -118,6 +136,7 @@ Vẫn trong cửa sổ PowerShell đã đặt `MIGRATE_URL`.
 
 ## Nếu phải lùi lại
 
+- **Cẩn thận:** code cũ mở lại các lỗ hổng ở bước 5. Chỉ lùi khi khẩn cấp, trong thời gian ngắn. Nếu đã phát hành `fix/security-hotfix`, hãy lùi về bản đó, không lùi xa hơn.
 - Lùi code trên Vercel (Deployments > bản trước > Promote) vẫn chạy được, vì migration chỉ thêm cột, index và đổi khóa ngoại.
 - Code cũ không biết giữ hàng và không biết các trạng thái đơn mới, nên ưu tiên sửa tiếp trên bản mới.
 - Chỉ khôi phục database từ nhánh sao lưu khi dữ liệu bị hỏng: các đơn tạo sau lúc sao lưu sẽ mất.
