@@ -29,6 +29,7 @@ const createVariant = adminAction
         color,
         editMode,
         id,
+        label,
         productId,
         productType,
         stock,
@@ -43,6 +44,7 @@ const createVariant = adminAction
 
             .set({
               color,
+              label,
               productType,
               updated: new Date(),
             })
@@ -79,7 +81,7 @@ const createVariant = adminAction
           });
           await touchProduct(db, editVariant[0].productId);
           await revalidateProduct(db, editVariant[0].productId);
-          return { success: `Edited ${productType}` };
+          return { success: `Đã lưu phân loại ${productType}.` };
         }
 
         if (!editMode) {
@@ -87,6 +89,7 @@ const createVariant = adminAction
             .insert(productVariants)
             .values({
               color,
+              label,
               productType,
               productId,
               // Only a new variant takes this: the table edits stock later,
@@ -127,10 +130,10 @@ const createVariant = adminAction
           }
           await touchProduct(db, newVariant[0].productId);
           await revalidateProduct(db, newVariant[0].productId);
-          return { success: `Added ${productType}` };
+          return { success: `Đã thêm phân loại ${productType}.` };
         }
       } catch (error) {
-        return { error: "Failed to create variant" };
+        return { error: "Chưa lưu được phân loại. Bạn thử lại nhé." };
       }
     }
   );

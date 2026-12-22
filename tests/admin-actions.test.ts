@@ -7,6 +7,7 @@ import { setHidden } from "@/server/actions/set-hidden";
 import { setStock } from "@/server/actions/set-stock";
 import type { Db } from "@/server/db-types";
 import {
+  category,
   discountCode,
   discountCodeOrder,
   discountCodeProduct,
@@ -169,7 +170,10 @@ describe("đánh giá", () => {
 });
 
 describe("createProduct", () => {
-  const input = { title: "Sổ to", descriptions: "Một quyển sổ to, giấy dày, bìa cứng, đủ dùng cả năm", price: "50000" };
+  const input = { title: "Sổ to", descriptions: "Một quyển sổ to, giấy dày, bìa cứng, đủ dùng cả năm", price: "50000", categoryId: 1 };
+  beforeEach(async () => {
+    await t.db.insert(category).values({ name: "Sổ", slug: "so", color: "pink" });
+  });
 
   test("lỗi database không lộ ra ngoài", async () => {
     const res = await createProduct({ ...input, title: "Sổ\u0000 to" });
@@ -195,6 +199,7 @@ describe("product.updated", () => {
       (row) => row.updated!.getTime() > old.getTime(),
     );
   beforeEach(async () => {
+    await t.db.insert(category).values({ name: "Sổ", slug: "so", color: "pink" });
     await t.db.update(Product).set({ updated: old });
   });
 
@@ -204,6 +209,7 @@ describe("product.updated", () => {
       title: "Sổ to",
       descriptions: "Một quyển sổ to, giấy dày, bìa cứng, đủ dùng cả năm",
       price: "50000",
+      categoryId: 1,
     });
     expect(await dated()).toEqual([true, false, false]);
 

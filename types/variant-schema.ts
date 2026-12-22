@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { optionalText } from "./optional-text";
 
 const stockValue = z
   .number()
@@ -36,18 +37,19 @@ export const VariantSchema = z.object({
   stock: StockInputSchema.optional(),
   productType: z
     .string()
-    .min(3, { message: "Product type must be at least 3 characters long" }),
+    .min(3, { message: "Tên phân loại cần ít nhất 3 ký tự." }),
+  label: optionalText(60),
   color: z
     .string()
-    .min(3, { message: "Color must be at least 3 characters long" }),
+    .min(3, { message: "Bạn chọn một màu." }),
   tag: z
     .array(z.string())
-    .min(1, { message: " You must be provide at least one tag" }),
+    .min(1, { message: "Bạn thêm ít nhất một tag." }),
   variantImages: z
     .array(
       z.object({
         url: z.string().refine((url) => url.search("blob:") !== 0, {
-          message: "Please wait for the image to upload",
+          message: "Bạn đợi ảnh tải lên xong nhé.",
         }),
         size: z.number(),
         key: z.string().optional(),
@@ -55,5 +57,5 @@ export const VariantSchema = z.object({
         name: z.string(),
       })
     )
-    .min(1, { message: "You must provide at least one image" }),
+    .min(1, { message: "Bạn thêm ít nhất một ảnh." }),
 });

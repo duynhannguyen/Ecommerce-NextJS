@@ -29,6 +29,16 @@ export const ourFileRouter = {
       return { userId: session.user.id };
     })
     .onUploadComplete(async () => {}),
+
+  categoryUploader: f({ image: { maxFileSize: "2MB", maxFileCount: 1 } })
+    .middleware(async () => {
+      const session = await auth();
+      if (session?.user?.role !== "admin") {
+        throw new UploadThingError("Unauthorized");
+      }
+      return { userId: session.user.id };
+    })
+    .onUploadComplete(async () => {}),
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof ourFileRouter;

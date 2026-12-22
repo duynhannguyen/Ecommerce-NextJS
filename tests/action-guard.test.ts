@@ -16,8 +16,8 @@ const filesContaining = (text: string) =>
 const useServer = /^\s*["']use server["']/m;
 
 const PUBLIC = ["email-signin", "email-register", "password-reset", "new-password", "verify-email", "get-cart-quote"];
-const ADMIN = ["create-product", "create-variant", "delete-product", "delete-variant", "add-discount-code", "delete-code", "toggle-active-code", "set-stock", "set-hidden", "set-order-status"];
-const ADMIN_PAGES = ["analytics", "products", "coupon", "coupon/create-coupon", "add-product", "manage-orders"];
+const ADMIN = ["create-product", "create-variant", "delete-product", "delete-variant", "add-discount-code", "delete-code", "toggle-active-code", "set-stock", "set-hidden", "set-order-status", "save-category", "delete-category", "reorder-categories"];
+const ADMIN_PAGES = ["analytics", "products", "coupon", "coupon/create-coupon", "add-product", "manage-orders", "categories"];
 
 test("chỉ safe-action.ts tạo client", () =>
   expect(filesContaining("createSafeActionClient")).toEqual(["server/safe-action.ts"]));

@@ -1,0 +1,122 @@
+"use client";
+
+import { ArrowDown, ArrowUp, Pencil, Trash } from "lucide-react";
+import Image from "next/image";
+import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { runWithToast } from "@/lib/run-with-toast";
+import { deleteCategory } from "@/server/actions/delete-category";
+import { reorderCategories } from "@/server/actions/reorder-categories";
+import CategoryForm, { type CategoryRow } from "./category-form";
+
+type Row = CategoryRow & { products: number };
+
+export default function CategoryList({ categories }: { categories: Row[] }) {
+  const [editingId, setEditingId] = useState<number | null>(null);
+  // A new key empties the form after a category was created.
+  const [created, setCreated] = useState(0);
+  const [pending, startTransition] = useTransition();
+  const editing = categories.find((row) => row.id === editingId);
+
+  const move = (id: number, direction: "up" | "down") =>
+    startTransition(() =>
+      runWithToast("Đang lưu...", () => reorderCategories({ id, direction }))
+    );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Danh mục</CardTitle>
+          <CardDescription>
+            Thứ tự ở đây là thứ tự khách thấy. Chỉ xóa được danh mục không còn
+            sản phẩm.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {categories.length === 0 && <p>Chưa có danh mục nào.</p>}
+          <ol className="flex flex-col divide-y">
+            {categories.map((row, index) => (
+              <li key={row.id} className="flex items-center gap-3 py-2">
+                {row.image && (
+                  <Image
+                    src={row.image}
+                    alt=""
+                    width={40}
+                    height={40}
+                    className="h-10 w-10 rounded-md object-cover"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{row.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    /danh-muc/{row.slug} · {row.products} sản phẩm
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-8 w-8 p-0"
+                  aria-label={`Đưa danh mục ${row.name} lên`}
+                  disabled={pending || index === 0}
+                  onClick={() => move(row.id, "up")}
+                >
+                  <ArrowUp aria-hidden="true" className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-8 w-8 p-0"
+                  aria-label={`Đưa danh mục ${row.name} xuống`}
+                  disabled={pending || index === categories.length - 1}
+                  onClick={() => move(row.id, "down")}
+                >
+                  <ArrowDown aria-hidden="true" className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-8 w-8 p-0"
+                  aria-label={`Sửa danh mục ${row.name}`}
+                  onClick={() => setEditingId(row.id)}
+                >
+                  <Pencil aria-hidden="true" className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-8 w-8 p-0"
+                  aria-label={`Xóa danh mục ${row.name}`}
+                  onClick={() =>
+                    runWithToast("Đang xóa danh mục...", () =>
+                      deleteCategory({ id: row.id })
+                    )
+                  }
+                >
+                  <Trash aria-hidden="true" className="h-4 w-4" />
+                </Button>
+              </li>
+            ))}
+          </ol>
+        </CardContent>
+      </Card>
+
+      <CategoryForm
+        key={editing ? editing.id : `new-${created}`}
+        category={editing}
+        onSaved={() => {
+          if (editing) setEditingId(null);
+          else setCreated((value) => value + 1);
+        }}
+        onCancel={() => setEditingId(null)}
+      />
+    </div>
+  );
+}

@@ -14,6 +14,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
+import { CATEGORY_COLORS } from "../lib/category-colors";
 export const RoleEnum = pgEnum("roles", ["user", "admin"]);
 export const DiscountType = pgEnum("discountType", ["Percented", "Fixed"]);
 export const posts = pgTable("post", {
@@ -138,13 +139,7 @@ export const twoFactorTokens = pgTable(
   })
 );
 
-export const CATEGORY_COLORS = [
-  "butter",
-  "pink",
-  "mint",
-  "sky",
-  "yellow",
-] as const;
+export { CATEGORY_COLORS };
 
 export const category = pgTable("category", {
   id: serial("id").primaryKey(),

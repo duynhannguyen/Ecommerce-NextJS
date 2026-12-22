@@ -6,6 +6,7 @@ import {
   Package,
   PenSquare,
   Settings,
+  Shapes,
   Ticket,
   TicketPlus,
   Truck,
@@ -37,6 +38,11 @@ const DashBoardLayout = async ({ children }: { children: React.ReactNode }) => {
             label: "Sản phẩm",
             path: "/dashboard/products",
             icon: <Package size={16} />,
+          },
+          {
+            label: "Danh mục",
+            path: "/dashboard/categories",
+            icon: <Shapes size={16} />,
           },
           {
             label: "Mã giảm giá",

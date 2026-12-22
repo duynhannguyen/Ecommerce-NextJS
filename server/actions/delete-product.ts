@@ -10,7 +10,7 @@ import {
   hasOrders,
   isForeignKeyError,
 } from "../catalog/guards";
-import { revalidateVariantPages, variantIdsOf } from "../catalog/revalidate";
+import { productPages, revalidateProductPages } from "../catalog/revalidate";
 
 const deleteProduct = adminAction
   .schema(
@@ -23,12 +23,12 @@ const deleteProduct = adminAction
       if (await hasOrders(db, { productId: id })) {
         return { error: HAS_ORDERS_ERROR };
       }
-      const variantIds = await variantIdsOf(db, id);
+      const pages = await productPages(db, id);
       const data = await db
         .delete(Product)
         .where(eq(Product.id, id))
         .returning();
-      revalidateVariantPages(variantIds);
+      revalidateProductPages(pages);
       return { success: `Đã xóa sản phẩm ${data[0].title}.` };
     } catch (error) {
       if (isForeignKeyError(error)) return { error: HAS_ORDERS_ERROR };

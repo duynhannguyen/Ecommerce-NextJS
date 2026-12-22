@@ -1,7 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import type { Db } from "../db-types";
-import { orderProduct } from "../schema";
+import { Product, orderProduct } from "../schema";
 
 export const HAS_ORDERS_ERROR =
   "Mục này đã có đơn hàng nên không xóa được. Bạn có thể ẩn nó.";
@@ -29,3 +29,15 @@ export async function hasOrders(
  */
 export const isForeignKeyError = (error: unknown) =>
   ["23503", "23001"].includes((error as { code?: string } | null)?.code ?? "");
+
+export const CATEGORY_HAS_PRODUCTS_ERROR =
+  "Danh mục còn sản phẩm nên chưa xóa được.";
+
+export async function categoryHasProducts(db: Db, categoryId: number) {
+  const rows = await db
+    .select({ id: Product.id })
+    .from(Product)
+    .where(eq(Product.categoryId, categoryId))
+    .limit(1);
+  return rows.length > 0;
+}
