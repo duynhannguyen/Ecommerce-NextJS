@@ -20,7 +20,9 @@ import { createTestDb } from "./helpers/db";
 import { fakeStripe } from "./helpers/fake-stripe";
 import { seedShop } from "./helpers/seed";
 
+const sdkOptions = vi.hoisted(() => [] as unknown[]);
 const sdk = vi.hoisted(() => ({
+  update: vi.fn(),
   create: vi.fn(),
   retrieve: vi.fn(),
   cancel: vi.fn(),
@@ -28,6 +30,9 @@ const sdk = vi.hoisted(() => ({
 vi.mock("stripe", () => ({
   default: class {
     paymentIntents = sdk;
+    constructor(_key: string, options: unknown) {
+      sdkOptions.push(options);
+    }
   },
 }));
 
@@ -1075,5 +1080,53 @@ describe("stripePort", () => {
     sdk.retrieve.mockResolvedValue({ status: "requires_payment_method" });
 
     await expect(stripePort.cancel("pi_1")).rejects.toThrow("network");
+  });
+});
+
+describe("email nhận biên lai", () => {
+  const email = "u1@example.com";
+  const emailOf = (orderId: number) => stripe.receiptEmails.get(`pi_${orderId}`);
+
+  test("đơn mới dùng email của người mua", async () => {
+    const { orderId } = await placed({ email });
+    expect(emailOf(orderId)).toBe(email);
+  });
+
+  test("đơn đang chờ mở lại thì dùng email mới nhất", async () => {
+    await placed({ email });
+    const { orderId } = await placed({ email: "moi@example.com" });
+    expect(emailOf(orderId)).toBe("moi@example.com");
+    expect(await allOrders()).toHaveLength(1);
+  });
+
+  test("tạo PaymentIntent lại cho đơn đang chờ: cùng khóa, email mới", async () => {
+    // The first request is still in Stripe when the second one comes.
+    let second: Awaited<ReturnType<typeof place>> | undefined;
+    stripe.hooks.create = async () => {
+      second = await place({ email: "moi@example.com" });
+    };
+    const first = await placed({ email });
+    expect(second).toMatchObject({ ok: true, orderId: first.orderId });
+    expect(stripe.intents.size).toBe(1);
+  });
+
+  test("không có email thì không gửi gì cho Stripe", async () => {
+    await placed({ email: "" });
+    await placed();
+    expect(stripe.receiptEmails.size).toBe(0);
+  });
+
+  test("Stripe không nhận email thì vẫn thanh toán được", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    stripe.failures.setReceiptEmail = 1;
+    expect(await place({ email })).toMatchObject({ ok: true });
+  });
+
+  test("stripePort ghi receipt_email và đặt timeout", async () => {
+    vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_not_a_real_key");
+    await stripePort.setReceiptEmail("pi_1", email);
+    expect(sdk.update).toHaveBeenCalledWith("pi_1", { receipt_email: email });
+    expect(sdkOptions[0]).toMatchObject({ timeout: 8000 });
+    vi.unstubAllEnvs();
   });
 });

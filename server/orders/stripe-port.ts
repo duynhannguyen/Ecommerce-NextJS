@@ -8,6 +8,11 @@ export interface StripePort {
     orderId: number;
     idempotencyKey: string;
   }): Promise<{ id: string; clientSecret: string }>;
+  /**
+   * Apart from create: that call must get the same parameters for one
+   * idempotency key, and the email of a customer can change.
+   */
+  setReceiptEmail(id: string, email: string): Promise<void>;
   /** Null if Stripe has no such PaymentIntent, as after a change of keys. */
   get(id: string): Promise<{
     id: string;
@@ -29,6 +34,7 @@ function stripe() {
     apiVersion: "2024-06-20",
     // Also retries the conflict of two calls with one idempotency key.
     maxNetworkRetries: 2,
+    timeout: 8000,
   });
   return client;
 }
@@ -52,6 +58,10 @@ export const stripePort: StripePort = {
       { idempotencyKey }
     );
     return { id: intent.id, clientSecret: intent.client_secret! };
+  },
+
+  async setReceiptEmail(id, email) {
+    await stripe().paymentIntents.update(id, { receipt_email: email });
   },
 
   async get(id) {

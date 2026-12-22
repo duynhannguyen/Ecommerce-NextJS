@@ -6,14 +6,13 @@ import {
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel";
-import { ProductWithCode } from "@/lib/infer-type";
 import { Clipboard, ClipboardCheck } from "lucide-react";
 import { useState } from "react";
 
 export default function Coupon({
   couponList,
 }: {
-  couponList?: ProductWithCode[];
+  couponList?: { id: string; code: string }[];
 }) {
   const [copiedCode, setCopiedCode] = useState("");
 
@@ -38,22 +37,22 @@ export default function Coupon({
         <CarouselContent>
           {couponList.map((code) => (
             <CarouselItem
-              key={code.discountCodeId}
+              key={code.id}
               className="basis-1/2 sm:basis-1/3"
             >
               <div className="p-1">
                 <Card>
                   <CardContent className="flex items-center justify-between gap-2 px-3 py-2">
                     <span className="truncate text-sm font-semibold">
-                      {code.codeOnProduct.code}
+                      {code.code}
                     </span>
                     <button
                       type="button"
-                      aria-label={`Copy coupon code ${code.codeOnProduct.code}`}
+                      aria-label={`Copy coupon code ${code.code}`}
                       className="rounded-sm p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      onClick={() => onCopyClipCode(code.codeOnProduct.code)}
+                      onClick={() => onCopyClipCode(code.code)}
                     >
-                      {copiedCode === code.codeOnProduct.code ? (
+                      {copiedCode === code.code ? (
                         <ClipboardCheck
                           aria-hidden="true"
                           className="text-primary"

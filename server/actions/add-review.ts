@@ -4,38 +4,34 @@ import { ReviewSchema } from "@/types/reviews-schema";
 import { userAction } from "../safe-action";
 import { db } from "..";
 import { and, eq } from "drizzle-orm";
-import { reviews } from "../schema";
-import { revalidateTag } from "next/cache";
+import { Product, reviews } from "../schema";
+import { revalidateProduct } from "../catalog/revalidate";
 
 export const addReviews = userAction
   .schema(ReviewSchema)
   .action(async ({ parsedInput: { comments, rating, productId }, ctx }) => {
-    try {
-      const exitstingReview = await db.query.reviews.findFirst({
-        where: and(
-          eq(reviews.userId, ctx.userId),
-          eq(reviews.productId, productId)
-        ),
-      });
-
-      if (exitstingReview) {
-        return { error: "You already reviewd this product" };
-      }
-
-      const newReview = await db
-        .insert(reviews)
-        .values({
-          userId: ctx.userId,
-          productId,
-          comments,
-          rating,
-        })
-        .returning();
-
-      revalidateTag(`/dashboard/${productId}`);
-
-      return { success: newReview[0] };
-    } catch (error) {
-      return { error: JSON.stringify(error) };
+    const product = await db.query.Product.findFirst({
+      where: eq(Product.id, productId),
+      columns: { hidden: true },
+    });
+    if (!product || product.hidden) {
+      return { error: "Sản phẩm này không còn nữa." };
     }
+
+    const exitstingReview = await db.query.reviews.findFirst({
+      where: and(
+        eq(reviews.userId, ctx.userId),
+        eq(reviews.productId, productId)
+      ),
+    });
+    if (exitstingReview) {
+      return { error: "Bạn đã đánh giá sản phẩm này rồi." };
+    }
+
+    await db
+      .insert(reviews)
+      .values({ userId: ctx.userId, productId, comments, rating });
+    await revalidateProduct(db, productId);
+
+    return { success: "Cảm ơn bạn đã đánh giá." };
   });

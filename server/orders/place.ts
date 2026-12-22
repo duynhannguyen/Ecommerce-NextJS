@@ -37,6 +37,8 @@ type PlaceInput = {
   couponCode: string | null;
   shipping: Shipping;
   expectedTotal: number;
+  /** Where Stripe sends the receipt. */
+  email?: string;
 };
 
 /** Few, because each release is a Stripe call that the customer waits for. */
@@ -219,6 +221,21 @@ async function attachPayment(
   return failed(PAYMENT_UNREACHABLE);
 }
 
+/** A missing receipt must not stop the payment. */
+async function sendReceiptTo(
+  d: OrderDeps,
+  orderId: number,
+  paymentIntentId: string,
+  email: string | undefined
+) {
+  if (!email) return;
+  try {
+    await d.stripe.setReceiptEmail(paymentIntentId, email);
+  } catch (error) {
+    logFailure("Could not set the receipt email", orderId, error);
+  }
+}
+
 /**
  * Creates the PaymentIntent of an order. If that fails, only the request that
  * created the order releases it: another one may be paying for it.
@@ -226,7 +243,8 @@ async function attachPayment(
 async function startPayment(
   d: OrderDeps,
   order: { id: number; amount: number; expiresAt: Date },
-  createdHere: boolean
+  createdHere: boolean,
+  email: string | undefined
 ): Promise<PlaceResult> {
   const { id: orderId, amount, expiresAt } = order;
   let intent: { id: string; clientSecret: string };
@@ -248,7 +266,9 @@ async function startPayment(
     }
     return failed(PAYMENT_UNREACHABLE);
   }
-  return attachPayment(d, orderId, amount, intent);
+  const result = await attachPayment(d, orderId, amount, intent);
+  if (result.ok) await sendReceiptTo(d, orderId, intent.id, email);
+  return result;
 }
 
 /**
@@ -257,13 +277,14 @@ async function startPayment(
  */
 async function resume(
   d: OrderDeps,
-  order: WaitingOrder
+  order: WaitingOrder,
+  email: string | undefined
 ): Promise<PlaceResult | null> {
   const { id: orderId, paymentIntentId } = order;
   const amount = order.amount!;
   if (!paymentIntentId) {
     const expiresAt = order.expiresAt!;
-    return startPayment(d, { id: orderId, amount, expiresAt }, false);
+    return startPayment(d, { id: orderId, amount, expiresAt }, false, email);
   }
 
   try {
@@ -275,6 +296,7 @@ async function resume(
       return alreadyPaid(orderId, true);
     }
     if (!intent.clientSecret) return failed(PAYMENT_UNREACHABLE);
+    await sendReceiptTo(d, orderId, paymentIntentId, email);
     return { ok: true, orderId, amount, clientSecret: intent.clientSecret };
   } catch (error) {
     logFailure("Could not read a PaymentIntent", orderId, error);
@@ -341,7 +363,7 @@ async function attempt(
   fingerprint: string,
   canRetry: boolean
 ): Promise<PlaceResult> {
-  const { userId, lines, couponCode, expectedTotal } = input;
+  const { userId, lines, couponCode, expectedTotal, email } = input;
   const waiting = await findWaitingOrder(d, userId);
   // Read after the waiting order: a payment between the two reads is seen here.
   const paid = await findJustPaid(d, userId, fingerprint);
@@ -356,7 +378,7 @@ async function attempt(
     waiting.expiresAt !== null &&
     waiting.expiresAt > d.now()
   ) {
-    const resumed = await resume(d, waiting);
+    const resumed = await resume(d, waiting, email);
     if (resumed) return resumed;
   }
 
@@ -394,7 +416,8 @@ async function attempt(
     throw error;
   }
 
-  return startPayment(d, { ...created, amount: quote.total }, true);
+  const order = { ...created, amount: quote.total };
+  return startPayment(d, order, true, email);
 }
 
 /** Creates an order and holds its stock, before the customer pays. */

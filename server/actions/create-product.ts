@@ -5,7 +5,7 @@ import { adminAction } from "../safe-action";
 import { db } from "..";
 import { eq } from "drizzle-orm";
 import { Product } from "../schema";
-import { revalidatePath } from "next/cache";
+import { revalidateProduct } from "../catalog/revalidate";
 
 export const createProduct = adminAction
   .schema(ProductSchema)
@@ -16,37 +16,21 @@ export const createProduct = adminAction
       return { error: "Invalid Price" };
     }
 
-    try {
-      if (id) {
-        const currentProduct = await db.query.Product.findFirst({
-          where: eq(Product.id, id),
-        });
-        if (!currentProduct) return { error: "Product not found!" };
-        const updateProduct = await db
-          .update(Product)
-          .set({ description: descriptions, title, price: Numberprice })
-          .where(eq(Product.id, id))
-          .returning();
-        revalidatePath("/dashboard/products");
-        return {
-          success: `Product ${updateProduct[0].title} has been updated `,
-        };
-      }
-      if (!id) {
-        const newProduct = await db
-          .insert(Product)
-          .values({
-            title,
-            description: descriptions,
-            price: Numberprice,
-          })
-          .returning();
-        revalidatePath("/dashboard/products");
-        return {
-          success: `Product ${newProduct[0].title} has been created `,
-        };
-      }
-    } catch (error) {
-      return { error: JSON.stringify(error) };
+    if (id) {
+      const [updated] = await db
+        .update(Product)
+        .set({ description: descriptions, title, price: Numberprice })
+        .where(eq(Product.id, id))
+        .returning();
+      if (!updated) return { error: "Product not found!" };
+      await revalidateProduct(db, id);
+      return { success: `Product ${updated.title} has been updated ` };
     }
+
+    const [created] = await db
+      .insert(Product)
+      .values({ title, description: descriptions, price: Numberprice })
+      .returning();
+    await revalidateProduct(db, created.id);
+    return { success: `Product ${created.title} has been created ` };
   });

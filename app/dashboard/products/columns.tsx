@@ -22,11 +22,13 @@ import { ProductVariant } from "./product-variants";
 import { formatPrice } from "@/lib/format-price";
 import { StockCell } from "./stock-cell";
 
+type VariantWithHeld = ProductVariantsImagesTags & { held: number };
+
 type ProductColumn = {
   title: string;
   price: number;
   image: string;
-  variants: ProductVariantsImagesTags[];
+  variants: VariantWithHeld[];
   hidden: boolean;
   id: number;
 };
@@ -38,7 +40,7 @@ const toggleHidden = (
 ) =>
   runWithToast("Đang lưu...", () => setHidden({ kind, id, hidden }));
 
-const VariantRow = ({ variant }: { variant: ProductVariantsImagesTags }) => {
+const VariantRow = ({ variant }: { variant: VariantWithHeld }) => {
   const name = variant.productType;
   const label = `${variant.hidden ? "Hiện" : "Ẩn"} phân loại ${name}`;
   return (
@@ -64,6 +66,11 @@ const VariantRow = ({ variant }: { variant: ProductVariantsImagesTags }) => {
         </button>
       </ProductVariant>
       <StockCell variantId={variant.id} name={name} stock={variant.stock} />
+      {variant.held > 0 && (
+        <span className="whitespace-nowrap text-xs text-muted-foreground">
+          Đang giữ {variant.held}
+        </span>
+      )}
       <Button
         type="button"
         variant="ghost"

@@ -79,7 +79,8 @@ export function DataTable<TData extends { id: number }, TValue>({
         <CardHeader>
           <CardTitle>Sản phẩm của bạn</CardTitle>
           <CardDescription>
-            Sửa, ẩn, xóa sản phẩm và cập nhật tồn kho.
+            Sửa, ẩn, xóa sản phẩm và cập nhật tồn kho. Số còn bán được, không tính
+            hàng đang giữ.
           </CardDescription>
         </CardHeader>
         <CardContent>

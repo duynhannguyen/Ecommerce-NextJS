@@ -1,6 +1,6 @@
 "use server";
 
-import { SettingSchema } from "@/types/settings-shema";
+import { AvatarUrlSchema, SettingSchema } from "@/types/settings-shema";
 import { userAction } from "../safe-action";
 import { auth } from "../auth";
 import { db } from "..";
@@ -25,6 +25,14 @@ export const settings = userAction
       values.isTwoFactorEnabled = undefined;
     }
 
+    const image =
+      values.image && values.image !== existingUser.image
+        ? values.image
+        : undefined;
+    if (image && !AvatarUrlSchema.safeParse(image).success) {
+      return { error: "Ảnh đại diện không hợp lệ. Bạn tải ảnh lên lại nhé." };
+    }
+
     // Stays undefined (not written) unless the old password matched.
     let passwordHash: string | undefined;
     if (values.password && values.newPassword) {
@@ -45,7 +53,7 @@ export const settings = userAction
         twoFactorEnabled: values.isTwoFactorEnabled,
         name: values.name,
         password: passwordHash,
-        image: values.image,
+        image,
       })
       .where(eq(users.id, existingUser.id));
     revalidatePath("/dashboard/settings");

@@ -10,7 +10,7 @@ import {
   variantsTags,
 } from "../schema";
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidateProduct } from "../catalog/revalidate";
 import algoliasearch from "algoliasearch";
 
 const client = algoliasearch(
@@ -76,7 +76,7 @@ export const createVariant = adminAction
             productType: editVariant[0].productType,
             variantImages: newImg[0].url,
           });
-          revalidatePath("/dashboard/products");
+          await revalidateProduct(db, editVariant[0].productId);
           return { success: `Edited ${productType}` };
         }
 
@@ -123,7 +123,7 @@ export const createVariant = adminAction
               variantImages: newImg[0].url,
             });
           }
-          revalidatePath("/dashboard/products");
+          await revalidateProduct(db, newVariant[0].productId);
           return { success: `Added ${productType}` };
         }
       } catch (error) {

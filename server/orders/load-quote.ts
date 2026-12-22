@@ -7,6 +7,7 @@ import {
   type QuoteCoupon,
   type QuoteVariant,
 } from "@/lib/pricing/quote";
+import { isCouponUsable } from "@/lib/pricing/coupon";
 import type { Db } from "../db-types";
 import {
   discountCode,
@@ -109,11 +110,7 @@ async function loadCoupon(
   if (!found) return null;
 
   const uses = (found.uses ?? 0) - (hold.couponIds.has(found.id) ? 1 : 0);
-  const usable =
-    found.isActive &&
-    (found.expiresAt === null || found.expiresAt >= now) &&
-    (found.limit === null || uses < found.limit);
-  if (!usable) return null;
+  if (!isCouponUsable({ ...found, uses }, now)) return null;
 
   const products = found.allProducts
     ? []

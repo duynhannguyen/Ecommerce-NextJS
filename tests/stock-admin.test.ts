@@ -1,9 +1,10 @@
 import { eq } from "drizzle-orm";
-import { isValidElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import Home from "@/app/page";
 import ProductPage from "@/app/products/[slug]/page";
 import AddCart from "@/components/cart/add-cart";
+import Coupon from "@/components/products/coupon";
+import Reviews from "@/components/reviews/review";
 import { ProductShowCase } from "@/components/products/product-showcase";
 import { Products } from "@/components/products/products";
 import { matchesStockFilter, maxToAdd, parseStockFilter } from "@/lib/stock";
@@ -13,13 +14,22 @@ import { deleteVariant } from "@/server/actions/delete-variant";
 import { setHidden } from "@/server/actions/set-hidden";
 import { setStock } from "@/server/actions/set-stock";
 import { hasOrders } from "@/server/catalog/guards";
-import { orderProduct, orders, Product, productVariants } from "@/server/schema";
+import { heldByVariant } from "@/server/catalog/held";
+import {
+  discountCode,
+  discountCodeProduct,
+  orderProduct,
+  orders,
+  Product,
+  productVariants,
+} from "@/server/schema";
 import {
   SetHiddenSchema,
   SetStockSchema,
   VariantSchema,
 } from "@/types/variant-schema";
 import { createTestDb } from "./helpers/db";
+import { propsOf } from "./helpers/props";
 import { seedShop } from "./helpers/seed";
 
 const holder = vi.hoisted(() => ({ db: undefined as any }));
@@ -381,18 +391,6 @@ describe("createVariant", () => {
   });
 });
 
-/** The props of the first element of this type in a rendered tree. */
-function propsOf(node: ReactNode, type: unknown): any {
-  if (Array.isArray(node)) {
-    for (const child of node) {
-      const found = propsOf(child, type);
-      if (found) return found;
-    }
-  }
-  if (!isValidElement<{ children?: ReactNode }>(node)) return undefined;
-  return node.type === type ? node.props : propsOf(node.props.children, type);
-}
-
 describe("trang bán hàng bỏ qua mục ẩn", () => {
   const hide = async () => {
     await t.db
@@ -432,4 +430,93 @@ describe("trang bán hàng bỏ qua mục ẩn", () => {
     ).toEqual([shop.variants.soUntracked]);
     expect(propsOf(page, AddCart).variantId).toBe(shop.variants.soUntracked);
   });
+});
+
+test("đang giữ: cộng hàng của đơn chờ thanh toán và đơn đã thanh toán", async () => {
+  const hold = async (userId: string, status: string, reserved: number) => {
+    const [order] = await t.db
+      .insert(orders)
+      .values({ userId, total: 1, status })
+      .returning();
+    await t.db.insert(orderProduct).values({
+      orderId: order.id,
+      productId: shop.products.but,
+      productVariantId: shop.variants.but,
+      quantity: reserved,
+      reservedQuantity: reserved,
+    });
+  };
+  await hold("u1", "awaiting_payment", 2);
+  await hold("u2", "paid", 3);
+  await hold("u1", "cancelled", 5);
+  await hold("u2", "shipping", 7);
+  await sell(shop.products.so, shop.variants.soLimited);
+
+  expect(await heldByVariant(t.db)).toEqual(new Map([[shop.variants.but, 5]]));
+});
+
+describe("trang sản phẩm", () => {
+  const open = (slug: string) => ProductPage({ params: { slug } });
+
+  test.each(["0", "-1", "1.5", "1e3", "0x1", "abc", "2147483648", "9".repeat(30)])(
+    "địa chỉ %s → 404",
+    async (slug) => {
+      await expect(open(slug)).rejects.toMatchObject({
+        digest: "NEXT_NOT_FOUND",
+      });
+    }
+  );
+
+  test("chỉ hiện mã dùng được, và chỉ gửi id với code", async () => {
+    const past = new Date("2000-01-01");
+    const codes = await t.db
+      .insert(discountCode)
+      .values(
+        [
+          { code: "DUNGDUOC" },
+          { code: "CONLUOT", limit: 2, uses: null },
+          { code: "DATAT", isActive: false },
+          { code: "HETHAN", expiresAt: past },
+          { code: "HETLUOT", limit: 1, uses: 1 },
+        ].map((values) => ({
+          discountAmount: 10,
+          discountType: "Percented" as const,
+          ...values,
+        }))
+      )
+      .returning();
+    await t.db.insert(discountCodeProduct).values(
+      codes.map(({ id }) => ({ discountCodeId: id, productId: shop.products.so }))
+    );
+
+    const page = await open(String(shop.variants.soLimited));
+    const { couponList } = propsOf(page, Coupon);
+
+    expect(couponList.sort((a: any, b: any) => a.code.localeCompare(b.code))).toEqual(
+      [codes[1], codes[0]].map(({ id, code }) => ({ id, code }))
+    );
+    expect(propsOf(page, Reviews)).toEqual({ productId: shop.products.so });
+  });
+});
+
+test("tạo và sửa phân loại làm mới mọi trang của sản phẩm", async () => {
+  const input = {
+    color: "#111111",
+    productType: "Vàng",
+    tag: ["sổ"],
+    variantImages: [{ url: "https://x.test/a.jpg", size: 1, name: "a" }],
+    productId: shop.products.so,
+    stock: null,
+  };
+  const pages = [
+    "/",
+    `/products/${shop.variants.soLimited}`,
+    `/products/${shop.variants.soUntracked}`,
+  ];
+  await createVariant({ ...input, editMode: false });
+  expect(revalidated()).toEqual(expect.arrayContaining(pages));
+
+  revalidatePath.mockClear();
+  await createVariant({ ...input, editMode: true, id: shop.variants.soLimited });
+  expect(revalidated()).toEqual(expect.arrayContaining(pages));
 });

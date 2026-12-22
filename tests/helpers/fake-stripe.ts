@@ -1,7 +1,7 @@
 import type { StripePort } from "@/server/orders/stripe-port";
 
 type Intent = NonNullable<Awaited<ReturnType<StripePort["get"]>>>;
-type Method = "create" | "get" | "cancel";
+type Method = "create" | "get" | "cancel" | "setReceiptEmail";
 
 /**
  * In-memory Stripe. It remembers the status of every PaymentIntent. Hooks run
@@ -14,6 +14,7 @@ export function fakeStripe() {
   // How many of the next calls fail.
   const failures: Partial<Record<Method, number>> = {};
   const keys = new Map<string, string>();
+  const receiptEmails = new Map<string, string>();
 
   /** A hook runs once per arming. */
   async function enter(method: Method) {
@@ -57,6 +58,11 @@ export function fakeStripe() {
       await enter("create");
       return { id, clientSecret: `${id}_secret` };
     },
+    async setReceiptEmail(id, email) {
+      await enter("setReceiptEmail");
+      find(id);
+      receiptEmails.set(id, email);
+    },
     async get(id) {
       await enter("get");
       const intent = intents.get(id);
@@ -77,6 +83,7 @@ export function fakeStripe() {
     ...port,
     intents,
     keys,
+    receiptEmails,
     hooks,
     failures,
     setStatus(id: string, status: string) {

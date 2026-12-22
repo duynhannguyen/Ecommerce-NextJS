@@ -7,6 +7,8 @@ import Reviews from "@/components/reviews/review";
 import Stars from "@/components/reviews/stars";
 import { Separator } from "@/components/ui/separator";
 import { formatPrice } from "@/lib/format-price";
+import { parseId } from "@/lib/parse-id";
+import { isCouponUsable } from "@/lib/pricing/coupon";
 import { getReviewAvarage } from "@/lib/review-avarage";
 import { pageDb } from "@/server";
 import { productVariants } from "@/server/schema";
@@ -31,8 +33,8 @@ export async function generateStaticParams() {
 }
 
 export default async function Page({ params }: { params: { slug: string } }) {
-  const variantId = Number(params.slug);
-  if (Number.isNaN(variantId)) {
+  const variantId = parseId(params.slug);
+  if (variantId === null) {
     notFound();
   }
 
@@ -64,16 +66,12 @@ export default async function Page({ params }: { params: { slug: string } }) {
     notFound();
   }
 
-  const availableCode = variant.product.productOnCode.filter((code) => {
-    const { codeOnProduct } = code;
-    return (
-      (codeOnProduct.expiresAt === null ||
-        codeOnProduct.expiresAt > new Date()) &&
-      (codeOnProduct.limit === null ||
-        (codeOnProduct.uses !== null &&
-          codeOnProduct.limit > codeOnProduct.uses))
-    );
-  });
+  // These rows go to the browser: only what the list shows.
+  const now = new Date();
+  const availableCode = variant.product.productOnCode
+    .map(({ codeOnProduct }) => codeOnProduct)
+    .filter((coupon) => isCouponUsable(coupon, now))
+    .map(({ id, code }) => ({ id, code }));
 
   const reviewAvg = getReviewAvarage(
     variant.product.reviews.map((rating) => rating.rating)

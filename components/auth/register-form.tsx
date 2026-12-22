@@ -17,6 +17,7 @@ import { Button } from "../ui/button";
 import Link from "next/link";
 
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { RegisterSchema } from "@/types/register-schema";
@@ -36,6 +37,9 @@ const RegisterForm = () => {
   const [success, setSuccess] = useState("");
 
   const { execute, status } = useAction(EmailRegister, {
+    onError({ error }) {
+      setError(error.serverError ?? GENERIC_ERROR);
+    },
     onSuccess(data) {
       if (data.data?.error) setError(data.data.error);
       if (data.data?.success) setSuccess(data.data.success);

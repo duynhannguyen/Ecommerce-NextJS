@@ -4,7 +4,7 @@ import { RegisterSchema } from "@/types/register-schema";
 import { publicAction } from "../safe-action";
 import { db } from "..";
 import { users } from "../schema";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import bcrypt from "bcrypt";
 import { createEmailToken } from "../auth-tokens";
 import sendVerificationEmail from "./email";
@@ -31,10 +31,17 @@ export const EmailRegister = publicAction
     if (exitstingUser) {
       // Nobody proved they own this email yet, so an older password must not
       // survive: somebody else could have set it.
-      await db
+      // The owner can verify the account while the hash runs.
+      const updated = await db
         .update(users)
         .set({ name, password: hashedPassword })
-        .where(eq(users.id, exitstingUser.id));
+        .where(
+          and(eq(users.id, exitstingUser.id), isNull(users.emailVerified))
+        )
+        .returning({ id: users.id });
+      if (updated.length === 0) {
+        return { error: "Email này đã được dùng." };
+      }
     } else {
       await db.insert(users).values({ email, name, password: hashedPassword });
     }

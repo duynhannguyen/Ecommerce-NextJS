@@ -308,3 +308,12 @@ test("mã mọi sản phẩm không khớp giỏ chỉ có món ẩn", () => {
   expect(quote.coupon).toBeNull();
   expect(quote.couponError).toBe("Mã này không áp dụng cho món nào trong giỏ");
 });
+
+test("đơn trên 99.999.999 ₫ thì không thanh toán được", () => {
+  const limit = variant(3, 99_999_999);
+  expect(q([[limit, 1]])).toMatchObject({ canCheckout: true });
+  expect(q([[limit, 1], [so, 1]])).toMatchObject({
+    canCheckout: false,
+    blockReason: "Đơn tối đa là 99.999.999 ₫. Bạn chia thành nhiều đơn nhé.",
+  });
+});

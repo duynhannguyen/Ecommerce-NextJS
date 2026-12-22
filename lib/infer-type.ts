@@ -38,14 +38,8 @@ export type VariantsWithProduct = InferResultType<
   "productVariants",
   { variantsImages: true; variantsTags: true; product: true }
 >;
-export type ReviewsWithUser = InferResultType<
-  "reviews",
-  { user: { columns: { name: true; image: true } } }
->;
-export type ProductWithCode = InferResultType<
-  "discountCodeProduct",
-  {
-    codeOnProduct: true;
-  }
+export type ReviewsWithUser = Pick<
+  InferResultType<"reviews", { user: { columns: { name: true; image: true } } }>,
+  "id" | "rating" | "comments" | "created" | "user"
 >;
 export type discountCode = InferResultType<"discountCode">;

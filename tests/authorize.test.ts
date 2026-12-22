@@ -87,3 +87,29 @@ test("mã 2 bước sai thì mã đã gửi không còn dùng được", async (
   expect(await authorize({ code: "000000" })).toBeNull();
   expect(await authorize({ code })).toBeNull();
 });
+
+const jwt = (sub: string) =>
+  state.config.callbacks.jwt({ token: { sub, role: "admin" } });
+
+test("tài khoản đã xóa thì phiên đăng nhập kết thúc", async () => {
+  expect(await jwt("khong-con")).toBeNull();
+});
+
+test("đọc database lỗi thì giữ phiên, không đăng xuất mọi người", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  state.db = {
+    query: {
+      users: {
+        findFirst: async () => {
+          throw new Error("network");
+        },
+      },
+    },
+  };
+  try {
+    expect(await jwt("u1")).toEqual({ sub: "u1", role: "admin" });
+  } finally {
+    state.db = db;
+    vi.restoreAllMocks();
+  }
+});

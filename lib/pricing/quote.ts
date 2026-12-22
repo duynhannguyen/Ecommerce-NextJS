@@ -1,5 +1,7 @@
 export const MIN_ORDER = 15000;
 export const MAX_QUANTITY = 99;
+/** Stripe takes no larger VND amount. */
+export const MAX_ORDER = 99_999_999;
 
 export type CartLineInput = { variantId: number; quantity: number };
 
@@ -168,6 +170,9 @@ export function computeQuote(input: {
       "Có món trong giỏ chưa mua được, bạn kiểm tra lại giỏ hàng nhé";
   } else if (total < MIN_ORDER) {
     blockReason = "Đơn tối thiểu là 15.000 ₫";
+  } else if (total > MAX_ORDER) {
+    blockReason =
+      "Đơn tối đa là 99.999.999 ₫. Bạn chia thành nhiều đơn nhé.";
   }
 
   return {

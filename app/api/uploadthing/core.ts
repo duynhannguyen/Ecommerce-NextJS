@@ -28,9 +28,7 @@ export const ourFileRouter = {
       }
       return { userId: session.user.id };
     })
-    .onUploadComplete(async ({ metadata, file }) => {
-      console.log(file);
-    }),
+    .onUploadComplete(async () => {}),
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof ourFileRouter;

@@ -1,6 +1,20 @@
 import { z } from "zod";
+import { IMAGE_HOSTS } from "@/lib/image-hosts.mjs";
 
 const BOTH_PASSWORDS = "Bạn cần nhập cả mật khẩu cũ và mật khẩu mới.";
+
+/**
+ * For a new avatar only. SettingSchema takes any text, because the form also
+ * sends the old value, which must not block the other settings.
+ */
+export const AvatarUrlSchema = z
+  .string()
+  .max(500)
+  .refine((value) => {
+    if (!URL.canParse(value)) return false;
+    const { protocol, hostname } = new URL(value);
+    return protocol === "https:" && IMAGE_HOSTS.includes(hostname);
+  });
 
 // No email here: changing it would skip verification.
 export const SettingSchema = z

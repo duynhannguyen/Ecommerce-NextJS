@@ -26,6 +26,7 @@ import { Button } from "../ui/button";
 import Link from "next/link";
 import { emailSignIn } from "@/server/actions/email-signin";
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import FormError from "./form-error";
@@ -49,6 +50,9 @@ const LoginForm = ({
   const [success, setSuccess] = useState("");
   const [showTwoFactor, setShowTwoFactor] = useState(false);
   const { execute, status } = useAction(emailSignIn, {
+    onError({ error }) {
+      setError(error.serverError ?? GENERIC_ERROR);
+    },
     onSuccess(data) {
       if (data.data?.error) {
         setError(data.data.error);
@@ -168,6 +172,7 @@ const LoginForm = ({
           </div>
           <Button
             type="submit"
+            disabled={status === "executing"}
             className={cn(
               "w-full",
               status === "executing" ? "animate-pulse" : ""

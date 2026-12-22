@@ -39,5 +39,5 @@ test("đánh giá chỉ gửi tên và ảnh của người viết ra trình duy
 
   expect(page).toContain("Lan");
   expect(page).toContain("Giấy đẹp");
-  expect(page).not.toMatch(/\$2b\$|lan@x\.test|password|twoFactor/);
+  expect(page).not.toMatch(/\$2b\$|lan@x\.test|password|twoFactor|userId|"u1"/);
 });

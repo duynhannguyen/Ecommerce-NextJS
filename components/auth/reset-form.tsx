@@ -17,6 +17,7 @@ import * as z from "zod";
 import { Button } from "../ui/button";
 import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import FormError from "./form-error";
@@ -35,6 +36,9 @@ const ResetForm = () => {
   const [success, setSuccess] = useState("");
 
   const { execute, status } = useAction(passwordReset, {
+    onError({ error }) {
+      setError(error.serverError ?? GENERIC_ERROR);
+    },
     onSuccess(data) {
       if (data.data?.error) {
         setError(data.data.error);

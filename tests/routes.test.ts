@@ -380,3 +380,24 @@ describe("GET /api/stock", () => {
     });
   });
 });
+
+test("tồn kho trả lời sau 3 giây khi nhả đơn bị treo", async () => {
+  let fail!: (error: Error) => void;
+  vi.mocked(releaseExpiredOrders).mockReturnValueOnce(
+    new Promise<number>((_, reject) => (fail = reject))
+  );
+  const started = Date.now();
+  const res = await stockRoute.GET(
+    new NextRequest(`http://shop.test/api/stock?variants=${shop.variants.but}`)
+  );
+
+  expect(await res.json()).toEqual({ stock: { [shop.variants.but]: 10 } });
+  expect(Date.now() - started).toBeGreaterThanOrEqual(2900);
+  // A late failure is handled: Vitest fails the run on an unhandled rejection.
+  fail(new Error("late"));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(errors).toHaveBeenCalledWith(
+    "Could not release expired orders",
+    expect.anything()
+  );
+});

@@ -12,6 +12,7 @@ export const placeOrder = userAction
     const result = await holdOrder(orderDeps, {
       ...parsedInput,
       userId: ctx.userId,
+      email: ctx.email,
     });
     if (result.ok) {
       const { orderId, clientSecret, amount } = result;

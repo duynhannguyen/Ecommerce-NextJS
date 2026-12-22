@@ -4,6 +4,7 @@ export const discountCodeSchema = z
   .object({
     couponCode: z
       .string()
+      .trim()
       .min(3, { message: "Coupon code must be at least 3 characters" }),
     discountType: z.enum(["Percented", "Fixed"]).default("Percented"),
     discountAmount: z.coerce

@@ -340,3 +340,48 @@ test("đăng nhập 2 bước cũng giữ callbackUrl", async () => {
     redirectTo: "/thanh-toan",
   });
 });
+
+test("đăng ký không đè mật khẩu khi tài khoản được xác minh trong lúc băm", async () => {
+  await addUser({ emailVerified: null });
+  vi.spyOn(bcrypt, "hash").mockImplementationOnce((async () => {
+    await db.update(users).set({ emailVerified: new Date() });
+    return "hash-moi";
+  }) as never);
+
+  expect((await EmailRegister(register))?.data).toEqual({
+    error: "Email này đã được dùng.",
+  });
+  expect((await findUser()).password).toBe(hash);
+  expect(mail.verify).not.toHaveBeenCalled();
+  expect(await db.select().from(emailTokens)).toEqual([]);
+});
+
+// Avatar
+const BAD_IMAGE = "Ảnh đại diện không hợp lệ. Bạn tải ảnh lên lại nhé.";
+
+test.each([
+  "http://utfs.io/f/a.png",
+  "https://evil.example/a.png",
+  "https://utfs.io.evil.example/a.png",
+  "javascript:alert(1)",
+  "khong-phai-url",
+  `https://utfs.io/f/${"a".repeat(500)}`,
+])("settings từ chối ảnh %s", async (image) => {
+  await addUser();
+  expect((await settings({ image }))?.data).toEqual({ error: BAD_IMAGE });
+  expect((await findUser()).image).toBeNull();
+});
+
+test("settings nhận ảnh https trên host được phép", async () => {
+  await addUser();
+  await settings({ image: "https://utfs.io/f/a.png" });
+  expect((await findUser()).image).toBe("https://utfs.io/f/a.png");
+});
+
+test("ảnh cũ ở host khác không chặn việc lưu cài đặt khác", async () => {
+  const image = "http://old.example/a.png";
+  await addUser({ image });
+  const res = await settings({ name: "Tên mới", image });
+  expect(res?.data?.success).toBeTruthy();
+  expect(await findUser()).toMatchObject({ name: "Tên mới", image });
+});

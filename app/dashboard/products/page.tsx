@@ -1,4 +1,5 @@
 import { db } from "@/server";
+import { heldByVariant } from "@/server/catalog/held";
 import { requireAdmin } from "@/server/require-admin";
 import placeholder from "@/public/placeholder_small.jpg";
 import { DataTable } from "./data-table";
@@ -24,6 +25,7 @@ const Products = async ({
   });
 
   if (!products) throw new Error("No products found");
+  const held = await heldByVariant(db);
   const dataTabel = products.map((product) => {
     if (product.productVariants.length === 0) {
       return {
@@ -41,7 +43,10 @@ const Products = async ({
       title: product.title,
       price: product.price,
       hidden: product.hidden,
-      variants: product.productVariants,
+      variants: product.productVariants.map((variant) => ({
+        ...variant,
+        held: held.get(variant.id) ?? 0,
+      })),
       image,
     };
   });

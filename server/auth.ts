@@ -9,6 +9,7 @@ import { LoginSchema } from "@/types/login-schema";
 import { eq } from "drizzle-orm";
 import { accounts, users } from "./schema";
 import bcrypt from "bcrypt";
+import { errorKind } from "./orders/log-failure";
 import Stripe from "stripe";
 
 export const { handlers, signOut, signIn, auth } = NextAuth({
@@ -52,20 +53,25 @@ export const { handlers, signOut, signIn, auth } = NextAuth({
     },
     async jwt({ token }) {
       if (!token.sub) return token;
-      const existingUser = await db.query.users.findFirst({
-        where: eq(users.id, token.sub),
-      });
-      if (!existingUser) return token;
-      const existingAccount = await db.query.accounts.findFirst({
-        where: eq(accounts.userId, existingUser.id),
-      });
-      token.isOAuth = !!existingAccount;
-      token.name = existingUser.name;
-      token.email = existingUser.email;
-      token.role = existingUser.role;
-      token.isTwoFactorEnabled = existingUser.twoFactorEnabled;
-      token.image = existingUser.image;
-
+      try {
+        const existingUser = await db.query.users.findFirst({
+          where: eq(users.id, token.sub),
+        });
+        // The account was deleted: its sessions end.
+        if (!existingUser) return null;
+        const existingAccount = await db.query.accounts.findFirst({
+          where: eq(accounts.userId, existingUser.id),
+        });
+        token.isOAuth = !!existingAccount;
+        token.name = existingUser.name;
+        token.email = existingUser.email;
+        token.role = existingUser.role;
+        token.isTwoFactorEnabled = existingUser.twoFactorEnabled;
+        token.image = existingUser.image;
+      } catch (error) {
+        // Auth.js removes the session cookie when this callback throws.
+        console.error("Could not refresh the session", errorKind(error));
+      }
       return token;
     },
   },

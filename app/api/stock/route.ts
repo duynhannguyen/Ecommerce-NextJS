@@ -1,5 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { type NextRequest } from "next/server";
+import { parseId } from "@/lib/parse-id";
 import { orderDeps } from "@/server/orders/deps";
 import { errorKind } from "@/server/orders/log-failure";
 import { releaseExpiredOrders } from "@/server/orders/release";
@@ -10,19 +11,30 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 const MAX_IDS = 50;
-/** The largest value of a Postgres integer column. */
-const MAX_ID = 2_147_483_647;
+/** A slow payment gateway must not keep the cart waiting. */
+const RELEASE_WAIT_MS = 3000;
 const headers = { "Cache-Control": "no-store" };
 
 /** The unique ids of "1,2,3", or null if the list is not valid. */
 function parseIds(list: string): number[] | null {
   const parts = list.split(",");
-  const valid = parts.every(
-    (part) => /^\d+$/.test(part) && Number(part) > 0 && Number(part) <= MAX_ID
-  );
-  if (!valid) return null;
+  if (parts.some((part) => parseId(part) === null)) return null;
   const ids = Array.from(new Set(parts.map(Number)));
   return ids.length <= MAX_IDS ? ids : null;
+}
+
+async function releaseWithin(ms: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // The catch stays on the release, so a late failure is handled too.
+  const release = releaseExpiredOrders(orderDeps).catch((error) => {
+    // Old holds only make the numbers too low: still answer.
+    console.error("Could not release expired orders", errorKind(error));
+  });
+  await Promise.race([
+    release,
+    new Promise((resolve) => (timer = setTimeout(resolve, ms))),
+  ]);
+  clearTimeout(timer);
 }
 
 export async function GET(req: NextRequest) {
@@ -34,12 +46,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  try {
-    await releaseExpiredOrders(orderDeps);
-  } catch (error) {
-    // Old holds only make the numbers too low: still answer.
-    console.error("Could not release expired orders", errorKind(error));
-  }
+  await releaseWithin(RELEASE_WAIT_MS);
 
   const rows = await orderDeps.db
     .select({ id: productVariants.id, stock: productVariants.stock })

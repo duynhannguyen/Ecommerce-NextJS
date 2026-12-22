@@ -19,7 +19,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 import * as z from "zod";
-import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { ReviewSchema } from "@/types/reviews-schema";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -29,10 +28,7 @@ import { useAction } from "next-safe-action/hooks";
 import { GENERIC_ERROR } from "@/lib/generic-error";
 import { addReviews } from "@/server/actions/add-review";
 import { toast } from "sonner";
-export default function ReviewForm() {
-  const params = useSearchParams();
-  const productId = Number(params.get("productId"));
-
+export default function ReviewForm({ productId }: { productId: number }) {
   const { execute, status } = useAction(addReviews, {
     onError: ({ error }) => {
       toast.error(error.serverError ?? GENERIC_ERROR);
@@ -42,7 +38,7 @@ export default function ReviewForm() {
         toast.error(data.data?.error);
       }
       if (data.data?.success) {
-        toast.success("Review added 👌");
+        toast.success(data.data.success);
         form.reset();
       }
     },
@@ -52,7 +48,7 @@ export default function ReviewForm() {
     defaultValues: {
       rating: 0,
       comments: "",
-      productId: 0,
+      productId,
     },
   });
   const ratingStars = [1, 2, 3, 4, 5];
@@ -80,10 +76,10 @@ export default function ReviewForm() {
                   <FormControl>
                     <Textarea {...field} placeholder="Write your review here" />
                   </FormControl>
+                  <FormMessage />
                 </FormItem>
               )}
             />
-            <FormMessage />
             <FormField
               control={form.control}
               name="rating"
@@ -124,6 +120,7 @@ export default function ReviewForm() {
                       })}
                     </div>
                   </FormControl>
+                  <FormMessage />
                 </FormItem>
               )}
             />
