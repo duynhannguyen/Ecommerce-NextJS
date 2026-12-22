@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { SetStockSchema } from "@/types/variant-schema";
 import { db } from "..";
 import { revalidateProduct } from "../catalog/revalidate";
+import { touchProduct } from "../catalog/touch";
 import { adminAction } from "../safe-action";
 import { productVariants } from "../schema";
 
@@ -27,6 +28,7 @@ const setStock = adminAction
       .returning({ productId: productVariants.productId });
 
     if (saved) {
+      await touchProduct(db, saved.productId);
       await revalidateProduct(db, saved.productId);
       return { success: "Đã lưu tồn kho.", stock };
     }

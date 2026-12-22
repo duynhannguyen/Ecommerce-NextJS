@@ -3,6 +3,8 @@ import { addDiscountCode } from "@/server/actions/add-discount-code";
 import { addReviews } from "@/server/actions/add-review";
 import { createProduct } from "@/server/actions/create-product";
 import { deleteDiscountCode } from "@/server/actions/delete-code";
+import { setHidden } from "@/server/actions/set-hidden";
+import { setStock } from "@/server/actions/set-stock";
 import type { Db } from "@/server/db-types";
 import {
   discountCode,
@@ -183,5 +185,30 @@ describe("createProduct", () => {
     expect(revalidated()).toEqual(
       expect.arrayContaining(["/", `/products/${shop.variants.soLimited}`])
     );
+  });
+});
+
+describe("product.updated", () => {
+  const old = new Date("2020-01-01T00:00:00Z");
+  const dated = async () =>
+    (await t.db.select().from(Product).orderBy(Product.id)).map(
+      (row) => row.updated!.getTime() > old.getTime(),
+    );
+  beforeEach(async () => {
+    await t.db.update(Product).set({ updated: old });
+  });
+
+  test("sửa sản phẩm, ẩn phân loại và lưu tồn kho đều đổi ngày", async () => {
+    await createProduct({
+      id: shop.products.so,
+      title: "Sổ to",
+      descriptions: "Một quyển sổ to, giấy dày, bìa cứng, đủ dùng cả năm",
+      price: "50000",
+    });
+    expect(await dated()).toEqual([true, false, false]);
+
+    await setHidden({ kind: "variant", id: shop.variants.but, hidden: true });
+    await setStock({ variantId: shop.variants.sach, stock: 5, expected: 1 });
+    expect(await dated()).toEqual([true, true, true]);
   });
 });

@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { SetHiddenSchema } from "@/types/variant-schema";
 import { db } from "..";
 import { revalidateProduct } from "../catalog/revalidate";
+import { touchProduct } from "../catalog/touch";
 import { adminAction } from "../safe-action";
 import { Product, productVariants } from "../schema";
 
@@ -26,6 +27,8 @@ const setHidden = adminAction
             .returning({ productId: productVariants.productId });
     if (!saved) return { error: "Không tìm thấy mục này." };
 
+    // A product update dates itself; a variant update does not.
+    if (kind === "variant") await touchProduct(db, saved.productId);
     await revalidateProduct(db, saved.productId);
     const name = kind === "product" ? "sản phẩm" : "phân loại";
     return { success: `Đã ${hidden ? "ẩn" : "hiện"} ${name}.` };

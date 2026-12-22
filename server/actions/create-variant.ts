@@ -11,6 +11,7 @@ import {
 } from "../schema";
 import { eq } from "drizzle-orm";
 import { revalidateProduct } from "../catalog/revalidate";
+import { touchProduct } from "../catalog/touch";
 import algoliasearch from "algoliasearch";
 
 const client = algoliasearch(
@@ -76,6 +77,7 @@ const createVariant = adminAction
             productType: editVariant[0].productType,
             variantImages: newImg[0].url,
           });
+          await touchProduct(db, editVariant[0].productId);
           await revalidateProduct(db, editVariant[0].productId);
           return { success: `Edited ${productType}` };
         }
@@ -123,6 +125,7 @@ const createVariant = adminAction
               variantImages: newImg[0].url,
             });
           }
+          await touchProduct(db, newVariant[0].productId);
           await revalidateProduct(db, newVariant[0].productId);
           return { success: `Added ${productType}` };
         }

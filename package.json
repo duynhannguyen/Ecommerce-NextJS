@@ -15,7 +15,8 @@
     "db:migrate": "npx drizzle-kit migrate --config=drizzle.config.ts ",
     "test": "vitest run",
     "orders:migrate-old": "tsx --conditions=react-server scripts/migrate-old-orders.ts",
-    "stock:race": "tsx --conditions=react-server scripts/race-last-item.ts"
+    "stock:race": "tsx --conditions=react-server scripts/race-last-item.ts",
+    "catalog:seed": "tsx --conditions=react-server scripts/seed-catalog.ts"
   },
   "dependencies": {
     "@algolia/autocomplete-js": "^1.17.4",

@@ -138,6 +138,24 @@ export const twoFactorTokens = pgTable(
   })
 );
 
+export const CATEGORY_COLORS = [
+  "butter",
+  "pink",
+  "mint",
+  "sky",
+  "yellow",
+] as const;
+
+export const category = pgTable("category", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  description: text("description"),
+  color: text("color", { enum: CATEGORY_COLORS }).notNull(),
+  image: text("image"),
+  order: integer("order").notNull().default(0),
+});
+
 export const Product = pgTable("product", {
   id: serial("id").primaryKey(),
   description: text("description").notNull(),
@@ -145,6 +163,18 @@ export const Product = pgTable("product", {
   created: timestamp("created").defaultNow(),
   price: real("price").notNull(),
   hidden: boolean("hidden").notNull().default(false),
+  // null only for rows that the previous code wrote.
+  slug: text("slug").unique(),
+  categoryId: integer("categoryId").references(() => category.id, {
+    onDelete: "restrict",
+  }),
+  author: text("author"),
+  publisher: text("publisher"),
+  brand: text("brand"),
+  gtin: text("gtin"),
+  updated: timestamp("updated", { withTimezone: true })
+    .defaultNow()
+    .$onUpdate(() => new Date()),
 });
 
 export const productVariants = pgTable(
@@ -153,6 +183,8 @@ export const productVariants = pgTable(
     id: serial("id").primaryKey(),
     color: text("color").notNull(),
     productType: text("productType").notNull(),
+    // Short name for customers. Empty: show productType.
+    label: text("label"),
     updated: timestamp("updated").defaultNow(),
     productId: serial("productId")
       .notNull()
@@ -192,7 +224,16 @@ export const variantsTags = pgTable("variantsTags", {
     }),
 });
 
-export const productRelations = relations(Product, ({ many }) => ({
+export const categoryRelations = relations(category, ({ many }) => ({
+  products: many(Product, { relationName: "category" }),
+}));
+
+export const productRelations = relations(Product, ({ one, many }) => ({
+  category: one(category, {
+    fields: [Product.categoryId],
+    references: [category.id],
+    relationName: "category",
+  }),
   productVariants: many(productVariants, { relationName: "productVariants" }),
   reviews: many(reviews, { relationName: "reviews" }),
   productOnCode: many(discountCodeProduct, { relationName: "productOnCode" }),

@@ -12,6 +12,7 @@ import {
   isForeignKeyError,
 } from "../catalog/guards";
 import { revalidateVariantPages, variantIdsOf } from "../catalog/revalidate";
+import { touchProduct } from "../catalog/touch";
 
 const client = algoliasearch(
   process.env.NEXT_PUBLIC_ALGOLIA_ID!,
@@ -34,6 +35,7 @@ const deleteVariant = adminAction
 
       algoliaIndex.deleteObject(deletedVariant[0].id.toString());
 
+      await touchProduct(db, deletedVariant[0].productId);
       const siblings = await variantIdsOf(db, deletedVariant[0].productId);
       revalidateVariantPages([id, ...siblings]);
       return { success: `Đã xóa phân loại ${deletedVariant[0].productType}.` };
