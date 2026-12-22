@@ -1,4 +1,4 @@
-import { db } from "@/server";
+import { pageDb } from "@/server";
 import ReviewForm from "./review-form";
 import Review from "./reviews";
 import { desc, eq } from "drizzle-orm";
@@ -6,8 +6,9 @@ import { reviews } from "@/server/schema";
 import ReviewChart from "./review-chart";
 
 export default async function Reviews({ productId }: { productId: number }) {
-  const data = await db.query.reviews.findMany({
-    with: { user: true },
+  const data = await pageDb.query.reviews.findMany({
+    // These rows go to the browser: never the whole user.
+    with: { user: { columns: { name: true, image: true } } },
     where: eq(reviews.productId, productId),
     orderBy: [desc(reviews.created)],
   });

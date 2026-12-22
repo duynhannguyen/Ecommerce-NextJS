@@ -14,7 +14,11 @@ const Products = async ({
   const filter = parseStockFilter(searchParams.filter);
   const products = await db.query.Product.findMany({
     with: {
-      productVariants: { with: { variantsImages: true, variantsTags: true } },
+      productVariants: {
+        with: { variantsImages: true, variantsTags: true },
+        // Without an order, Postgres moves a row that was just saved.
+        orderBy: (variant, { asc }) => [asc(variant.id)],
+      },
     },
     orderBy: (product, { desc }) => [desc(product.id)],
   });

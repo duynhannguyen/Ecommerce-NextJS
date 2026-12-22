@@ -38,7 +38,10 @@ export type VariantsWithProduct = InferResultType<
   "productVariants",
   { variantsImages: true; variantsTags: true; product: true }
 >;
-export type ReviewsWithUser = InferResultType<"reviews", { user: true }>;
+export type ReviewsWithUser = InferResultType<
+  "reviews",
+  { user: { columns: { name: true; image: true } } }
+>;
 export type ProductWithCode = InferResultType<
   "discountCodeProduct",
   {

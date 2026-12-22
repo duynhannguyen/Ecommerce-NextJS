@@ -8,7 +8,7 @@ import Stars from "@/components/reviews/stars";
 import { Separator } from "@/components/ui/separator";
 import { formatPrice } from "@/lib/format-price";
 import { getReviewAvarage } from "@/lib/review-avarage";
-import { db } from "@/server";
+import { pageDb } from "@/server";
 import { productVariants } from "@/server/schema";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
@@ -16,7 +16,7 @@ import { notFound } from "next/navigation";
 export const revalidate = 60;
 
 export async function generateStaticParams() {
-  const data = await db.query.productVariants.findMany({
+  const data = await pageDb.query.productVariants.findMany({
     columns: { id: true },
     orderBy: (productVariants, { desc }) => [desc(productVariants.id)],
   });
@@ -36,7 +36,7 @@ export default async function Page({ params }: { params: { slug: string } }) {
     notFound();
   }
 
-  const variant = await db.query.productVariants.findFirst({
+  const variant = await pageDb.query.productVariants.findFirst({
     where: eq(productVariants.id, variantId),
     with: {
       variantsImages: true,

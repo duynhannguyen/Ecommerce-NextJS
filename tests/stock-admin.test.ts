@@ -28,6 +28,9 @@ vi.mock("@/server", () => ({
   get db() {
     return holder.db;
   },
+  get pageDb() {
+    return holder.db;
+  },
 }));
 vi.mock("@/server/auth", () => ({
   auth: async () => ({ user: { id: "ad", role: "admin" } }),
