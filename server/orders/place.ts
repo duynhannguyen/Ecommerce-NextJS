@@ -12,6 +12,7 @@ import {
 } from "../schema";
 import type { OrderDeps } from "./deps";
 import { loadQuote } from "./load-quote";
+import { logFailure } from "./log-failure";
 import { releaseExpiredOrders, releaseOrder } from "./release";
 import { settlePayment } from "./settle";
 
@@ -57,16 +58,6 @@ const alreadyPaid = (orderId: number): PlaceResult => ({
 });
 const stillProcessing = () =>
   failed("Đơn trước đang được xử lý. Bạn đợi một phút rồi thử lại nhé.");
-
-/** Error type and code only: a message could hold customer data. */
-function logFailure(what: string, orderId: number, error: unknown) {
-  const { type, code, name } = error as {
-    type?: string;
-    code?: string;
-    name?: string;
-  };
-  console.error(what, { orderId, type: type ?? name, code });
-}
 
 /** The key differs between databases that share one Stripe account. */
 const idempotencyKeyOf = (orderId: number, expiresAt: Date) =>
@@ -346,10 +337,9 @@ async function attempt(
 ): Promise<PlaceResult> {
   const { userId, lines, couponCode, expectedTotal } = input;
   const waiting = await findWaitingOrder(d, userId);
-  if (!waiting) {
-    const paid = await findJustPaid(d, userId, fingerprint);
-    if (paid) return alreadyPaid(paid.id);
-  }
+  // Read after the waiting order: a payment between the two reads is seen here.
+  const paid = await findJustPaid(d, userId, fingerprint);
+  if (paid) return alreadyPaid(paid.id);
 
   // Before the quote: a waiting order keeps its price and its stock.
   if (

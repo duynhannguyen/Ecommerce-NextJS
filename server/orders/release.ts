@@ -9,6 +9,7 @@ import {
   productVariants,
 } from "../schema";
 import type { OrderDeps } from "./deps";
+import { logFailure } from "./log-failure";
 import { settlePayment } from "./settle";
 
 /**
@@ -129,10 +130,7 @@ export async function releaseExpiredOrders(
     try {
       if ((await releaseOrder(d, id, "expired")) === "released") count++;
     } catch (error) {
-      console.error("Could not release an expired order", {
-        orderId: id,
-        error: error instanceof Error ? error.message : "unknown",
-      });
+      logFailure("Could not release an expired order", id, error);
     }
   }
   return count;

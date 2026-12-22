@@ -476,6 +476,21 @@ describe("không thu tiền hai lần", () => {
     }
   );
 
+  test("A đã trả, B đang chờ, đặt lại A thì không tạo đơn mới", async () => {
+    const a = await paidFirst();
+    await settlePayment(d, `pi_${a.orderId}`);
+    const b = await placed({ lines: [but(3)] });
+
+    expect(await place()).toEqual(paidResult(a.orderId));
+
+    expect(await statuses()).toEqual(["paid", "awaiting_payment"]);
+    expect((await itemsOf(b.orderId))[0].reservedQuantity).toBe(3);
+    expect(stripe.intents.get(`pi_${b.orderId}`)?.status).toBe(
+      "requires_payment_method"
+    );
+    expect(await stockOf(shop.variants.but)).toBe(5);
+  });
+
   test("giỏ khác thì không bị chặn", async () => {
     const first = await paidFirst();
     await settlePayment(d, `pi_${first.orderId}`);
@@ -694,7 +709,12 @@ describe("releaseOrder", () => {
     expect((await orderOf(first.orderId)).status).toBe("awaiting_payment");
     expect((await orderOf(second.orderId)).status).toBe("expired");
     expect(await stockOf(shop.variants.but)).toBe(8);
-    expect(error).toHaveBeenCalledOnce();
+    expect(error.mock.calls).toEqual([
+      [
+        "Could not release an expired order",
+        { orderId: first.orderId, type: "Error", code: undefined },
+      ],
+    ]);
   });
 
   test("limit giới hạn số đơn mỗi lần", async () => {
@@ -1012,9 +1032,16 @@ describe("stripePort", () => {
   test("PI không tìm thấy: get trả null, cancel trả canceled", async () => {
     sdk.retrieve.mockRejectedValue(missing);
     sdk.cancel.mockRejectedValue(missing);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     expect(await stripePort.get("pi_1")).toBeNull();
     expect(await stripePort.cancel("pi_1")).toBe("canceled");
+
+    const logged = [
+      "Stripe has no such PaymentIntent",
+      { paymentIntentId: "pi_1" },
+    ];
+    expect(error.mock.calls).toEqual([logged, logged]);
   });
 
   test("get ném lỗi khác ra ngoài", async () => {

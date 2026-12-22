@@ -33,8 +33,12 @@ function stripe() {
   return client;
 }
 
-const isMissing = (error: unknown) =>
-  (error as { code?: string }).code === "resource_missing";
+/** Logged, because a wrong key also makes every PaymentIntent missing. */
+function isMissing(error: unknown, paymentIntentId: string): boolean {
+  if ((error as { code?: string }).code !== "resource_missing") return false;
+  console.error("Stripe has no such PaymentIntent", { paymentIntentId });
+  return true;
+}
 
 export const stripePort: StripePort = {
   async create({ amount, orderId, idempotencyKey }) {
@@ -57,7 +61,7 @@ export const stripePort: StripePort = {
         expand: ["latest_charge"],
       });
     } catch (error) {
-      if (isMissing(error)) return null;
+      if (isMissing(error, id)) return null;
       throw error;
     }
     const charge = intent.latest_charge as Stripe.Charge | null;
@@ -76,7 +80,7 @@ export const stripePort: StripePort = {
       await stripe().paymentIntents.cancel(id);
       return "canceled";
     } catch (error) {
-      if (isMissing(error)) return "canceled";
+      if (isMissing(error, id)) return "canceled";
       // Stripe refuses to cancel in some states. The status says which one.
       const { status } = await stripe().paymentIntents.retrieve(id);
       if (

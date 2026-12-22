@@ -5,12 +5,14 @@ const pg = vi.hoisted(() => ({
   log: [] as string[],
   failOn: null as string | null,
   clientListeners: [] as string[],
+  poolListeners: [] as string[],
 }));
 
 vi.mock("@neondatabase/serverless", () => ({
   Pool: class {
     private onConnect?: (client: unknown) => void;
     on(event: string, listener: (client: unknown) => void) {
+      pg.poolListeners.push(event);
       if (event === "connect") this.onConnect = listener;
     }
     async connect() {
@@ -37,6 +39,7 @@ beforeEach(() => {
   pg.log = [];
   pg.failOn = null;
   pg.clientListeners = [];
+  pg.poolListeners = [];
 });
 
 test("commit rồi đóng client và pool", async () => {
@@ -44,6 +47,7 @@ test("commit rồi đóng client và pool", async () => {
 
   expect(pg.log).toEqual(["begin", "commit", "release true", "end"]);
   expect(pg.clientListeners).toEqual(["error"]);
+  expect(pg.poolListeners).toContain("error");
 });
 
 test("begin lỗi thì trả lỗi gốc và vẫn đóng pool", async () => {

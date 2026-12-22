@@ -9,6 +9,8 @@ export const runTx: RunTx = async (fn) => {
   const pool = new Pool({ connectionString: process.env.POSTGRES_URL });
   // The failed query already rejects. Without a listener Node would exit.
   pool.on("connect", (client) => client.on("error", () => {}));
+  // A released client passes its socket errors to the Pool.
+  pool.on("error", () => {});
   try {
     // Our own client: after a failed "begin" Drizzle does not release one.
     const client = await pool.connect();
