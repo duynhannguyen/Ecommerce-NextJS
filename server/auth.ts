@@ -71,6 +71,8 @@ export const { handlers, signOut, signIn, auth } = NextAuth({
       } catch (error) {
         // Auth.js removes the session cookie when this callback throws.
         console.error("Could not refresh the session", errorKind(error));
+        // The old role can be out of date. The next good read brings it back.
+        token.role = "user";
       }
       return token;
     },

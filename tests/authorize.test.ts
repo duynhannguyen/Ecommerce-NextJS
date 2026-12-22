@@ -95,7 +95,7 @@ test("tài khoản đã xóa thì phiên đăng nhập kết thúc", async () =>
   expect(await jwt("khong-con")).toBeNull();
 });
 
-test("đọc database lỗi thì giữ phiên, không đăng xuất mọi người", async () => {
+test("đọc database lỗi thì giữ phiên nhưng không giữ quyền admin", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   state.db = {
     query: {
@@ -107,7 +107,7 @@ test("đọc database lỗi thì giữ phiên, không đăng xuất mọi ngư�
     },
   };
   try {
-    expect(await jwt("u1")).toEqual({ sub: "u1", role: "admin" });
+    expect(await jwt("u1")).toEqual({ sub: "u1", role: "user" });
   } finally {
     state.db = db;
     vi.restoreAllMocks();
