@@ -1,6 +1,7 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
   pgEnum,
@@ -10,6 +11,7 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
 export const RoleEnum = pgEnum("roles", ["user", "admin"]);
@@ -142,17 +144,30 @@ export const Product = pgTable("product", {
   title: text("title").notNull(),
   created: timestamp("created").defaultNow(),
   price: real("price").notNull(),
+  hidden: boolean("hidden").notNull().default(false),
 });
 
-export const productVariants = pgTable("productVariants", {
-  id: serial("id").primaryKey(),
-  color: text("color").notNull(),
-  productType: text("productType").notNull(),
-  updated: timestamp("updated").defaultNow(),
-  productId: serial("productId")
-    .notNull()
-    .references(() => Product.id, { onDelete: "cascade" }),
-});
+export const productVariants = pgTable(
+  "productVariants",
+  {
+    id: serial("id").primaryKey(),
+    color: text("color").notNull(),
+    productType: text("productType").notNull(),
+    updated: timestamp("updated").defaultNow(),
+    productId: serial("productId")
+      .notNull()
+      .references(() => Product.id, { onDelete: "cascade" }),
+    hidden: boolean("hidden").notNull().default(false),
+    // null: stock is not tracked and the variant can still be sold.
+    stock: integer("stock"),
+  },
+  (table) => ({
+    stockNotNegative: check(
+      "stock_not_negative",
+      sql`${table.stock} IS NULL OR ${table.stock} >= 0`
+    ),
+  })
+);
 
 export const variantsImages = pgTable("variantsImages", {
   id: serial("id").primaryKey(),
@@ -252,17 +267,35 @@ export const userRelations = relations(users, ({ many }) => ({
   orders: many(orders, { relationName: "user_orders" }),
 }));
 
-export const orders = pgTable("orders", {
-  id: serial("id").primaryKey(),
-  userId: text("userId")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  total: real("total").notNull(),
-  status: text("status").notNull(),
-  created: timestamp("created").defaultNow(),
-  receiptURL: text("receiptURL"),
-  paymentIntentId: text("paymentIntentId"),
-});
+export const orders = pgTable(
+  "orders",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    total: real("total").notNull(),
+    status: text("status").notNull(),
+    created: timestamp("created").defaultNow(),
+    receiptURL: text("receiptURL"),
+    paymentIntentId: text("paymentIntentId"),
+    // Integer VND. Old orders have none: show amount ?? Math.round(total).
+    amount: integer("amount"),
+    discountAmount: integer("discountAmount").notNull().default(0),
+    expiresAt: timestamp("expiresAt", { withTimezone: true }),
+    fingerprint: text("fingerprint"),
+    recipientName: text("recipientName"),
+    phone: text("phone"),
+    address: text("address"),
+    couponHeld: boolean("couponHeld").notNull().default(false),
+    updatedAt: timestamp("updatedAt", { withTimezone: true }).defaultNow(),
+  },
+  (table) => ({
+    oneWaiting: uniqueIndex("orders_one_waiting")
+      .on(table.userId)
+      .where(sql`status = 'awaiting_payment'`),
+  })
+);
 
 export const ordersRelation = relations(orders, ({ one, many }) => ({
   user: one(users, {
@@ -279,13 +312,19 @@ export const orderProduct = pgTable("orderProduct", {
   quantity: integer("quantity").notNull(),
   productVariantId: serial("productVariantId")
     .notNull()
-    .references(() => productVariants.id, { onDelete: "cascade" }),
+    .references(() => productVariants.id, { onDelete: "restrict" }),
   productId: serial("productId")
     .notNull()
-    .references(() => Product.id, { onDelete: "cascade" }),
+    .references(() => Product.id, { onDelete: "restrict" }),
   orderId: serial("orderId")
     .notNull()
     .references(() => orders.id, { onDelete: "cascade" }),
+  // Snapshot of what was bought. Old rows have none.
+  unitPrice: integer("unitPrice"),
+  title: text("title"),
+  variantName: text("variantName"),
+  image: text("image"),
+  reservedQuantity: integer("reservedQuantity").notNull().default(0),
 });
 
 export const orderProductRelations = relations(orderProduct, ({ one }) => ({

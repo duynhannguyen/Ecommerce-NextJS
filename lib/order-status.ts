@@ -1,0 +1,46 @@
+export const ORDER_STATUSES = [
+  "awaiting_payment",
+  "paid",
+  "shipping",
+  "completed",
+  "expired",
+  "cancelled",
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
+  awaiting_payment: "Chờ thanh toán",
+  paid: "Đã thanh toán",
+  shipping: "Đang giao",
+  completed: "Hoàn thành",
+  expired: "Hết hạn",
+  cancelled: "Đã hủy",
+};
+
+const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  awaiting_payment: ["paid", "expired", "cancelled"],
+  paid: ["shipping", "cancelled"],
+  shipping: ["completed", "cancelled"],
+  completed: [],
+  expired: [],
+  cancelled: [],
+};
+
+export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
+  return TRANSITIONS[from].includes(to);
+}
+
+/** What an admin may set by hand. Payment and expiry are left to the system. */
+export function adminNextStatuses(from: OrderStatus): OrderStatus[] {
+  if (from === "paid" || from === "shipping") return [...TRANSITIONS[from]];
+  return [];
+}
+
+/** Reads statuses written by the old code. An unknown one never counts as paid. */
+export function normalizeStatus(raw: string): OrderStatus {
+  if (raw === "succeeded") return "paid";
+  return (
+    ORDER_STATUSES.find((status) => status === raw) ?? "awaiting_payment"
+  );
+}
