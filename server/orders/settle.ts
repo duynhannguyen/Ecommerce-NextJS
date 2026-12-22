@@ -31,7 +31,7 @@ export async function settlePayment(
   };
 
   const intent = await d.stripe.get(paymentIntentId);
-  if (intent.status !== "succeeded") return unchanged;
+  if (intent?.status !== "succeeded") return unchanged;
   if (order.amount !== null && order.amount !== intent.amount) {
     console.error("Paid amount differs from the order", { orderId: order.id });
     return unchanged;

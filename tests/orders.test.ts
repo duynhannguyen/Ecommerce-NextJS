@@ -7,6 +7,7 @@ import {
   orders,
   Product,
   productVariants,
+  users,
 } from "@/server/schema";
 import type { Db } from "@/server/db-types";
 import type { OrderDeps } from "@/server/orders/deps";
@@ -346,7 +347,7 @@ describe("placeOrder", () => {
   });
 
   test("Stripe lỗi khi tạo PI thì kho và coupon trở lại như cũ", async () => {
-    stripe.failures.create = true;
+    stripe.failures.create = 1;
 
     const result = await place({ couponCode: "GIAM10" });
 
@@ -358,7 +359,7 @@ describe("placeOrder", () => {
 
   test("dùng lại đơn mà Stripe đọc PI lỗi thì giữ nguyên đơn", async () => {
     await placed();
-    stripe.failures.get = true;
+    stripe.failures.get = 1;
 
     const result = await place();
 
@@ -427,13 +428,191 @@ describe("placeOrder", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const first = await placed();
     wait(30);
-    stripe.failures.cancel = true; // step 1 cannot release it
+    stripe.failures.cancel = 2; // neither early release works
 
     const next = await placed();
 
     expect(next.orderId).not.toBe(first.orderId);
     expect(await statuses()).toEqual(["cancelled", "awaiting_payment"]);
     expect(await stockOf(shop.variants.but)).toBe(8);
+  });
+});
+
+describe("không thu tiền hai lần", () => {
+  const paidFirst = async () => {
+    const first = await placed();
+    stripe.setStatus(`pi_${first.orderId}`, "succeeded");
+    return first;
+  };
+  const paidResult = (orderId: number) => ({
+    ok: false,
+    message: ALREADY_PAID,
+    quote: null,
+    paidOrderId: orderId,
+  });
+
+  test("lỡ webhook, 30 phút sau đặt lại thì không tạo đơn mới", async () => {
+    const first = await paidFirst();
+    wait(31);
+
+    expect(await place()).toEqual(paidResult(first.orderId));
+
+    expect(await statuses()).toEqual(["paid"]);
+    expect(await stockOf(shop.variants.but)).toBe(8);
+  });
+
+  test.each(["paid", "shipping"])(
+    "đơn %s cùng giỏ thì đặt lại không tạo đơn mới",
+    async (status) => {
+      const first = await paidFirst();
+      await settlePayment(d, `pi_${first.orderId}`);
+      await t.db.update(orders).set({ status });
+      wait(30);
+
+      expect(await place()).toEqual(paidResult(first.orderId));
+
+      expect(await allOrders()).toHaveLength(1);
+      expect(await stockOf(shop.variants.but)).toBe(8);
+    }
+  );
+
+  test("giỏ khác thì không bị chặn", async () => {
+    const first = await paidFirst();
+    await settlePayment(d, `pi_${first.orderId}`);
+
+    expect(await place({ lines: [but(3)] })).toMatchObject({ ok: true });
+
+    expect(await statuses()).toEqual(["paid", "awaiting_payment"]);
+    expect(await stockOf(shop.variants.but)).toBe(5);
+  });
+
+  test.each([
+    ["sau 30 phút", "paid", 31, "u1"],
+    ["đã hoàn thành", "completed", 0, "u1"],
+    ["của khách khác", "paid", 0, "u2"],
+  ])("đơn %s không chặn đơn mới", async (_name, status, minutes, userId) => {
+    const first = await paidFirst();
+    await settlePayment(d, `pi_${first.orderId}`);
+    await t.db.update(orders).set({ status });
+    wait(minutes);
+
+    expect(await place({ userId })).toMatchObject({ ok: true });
+  });
+
+  test("checkout chỉ nhả tối đa 3 đơn hết hạn", async () => {
+    await t.db.insert(users).values([{ id: "u3", email: "u3@example.com" }]);
+    for (const userId of ["u1", "u2", "ad", "u3"]) {
+      await placed({ userId, lines: [but(2)] });
+    }
+    await t.db.insert(users).values([{ id: "u4", email: "u4@example.com" }]);
+    wait(31);
+
+    await placed({ userId: "u4" });
+
+    expect((await statuses()).filter((s) => s === "expired")).toHaveLength(3);
+  });
+});
+
+describe("PaymentIntent mà Stripe không tìm thấy", () => {
+  test.each([
+    ["cùng giỏ", 2, 8],
+    ["đổi giỏ", 5, 5],
+  ])("%s thì thay đơn cũ", async (_name, quantity, stock) => {
+    const first = await placed();
+    stripe.intents.delete(`pi_${first.orderId}`);
+
+    const next = await placed({ lines: [but(quantity)] });
+
+    expect(next.orderId).not.toBe(first.orderId);
+    expect(await statuses()).toEqual(["cancelled", "awaiting_payment"]);
+    expect(await stockOf(shop.variants.but)).toBe(stock);
+  });
+
+  test("đơn hết hạn vẫn nhả được kho", async () => {
+    const first = await placed();
+    stripe.intents.delete(`pi_${first.orderId}`);
+    wait(31);
+
+    expect(await releaseExpiredOrders(d)).toBe(1);
+
+    expect(await stockOf(shop.variants.but)).toBe(10);
+  });
+
+  test("settlePayment không đổi đơn", async () => {
+    const first = await placed();
+    stripe.intents.delete(`pi_${first.orderId}`);
+
+    expect(await settlePayment(d, `pi_${first.orderId}`)).toEqual({
+      orderId: first.orderId,
+      status: "awaiting_payment",
+    });
+    expect(await statuses()).toEqual(["awaiting_payment"]);
+  });
+});
+
+describe("Stripe lỗi khi tạo PI", () => {
+  test("idempotency key có id đơn và giờ hết hạn", async () => {
+    const { orderId } = await placed();
+    const { expiresAt } = await orderOf(orderId);
+
+    expect(stripe.keys.get(`pi_${orderId}`)).toBe(
+      `order-${orderId}-${expiresAt!.getTime()}`
+    );
+  });
+
+  test("lần bấm thứ hai lỗi thì không hủy đơn của lần đầu", async () => {
+    let second: Awaited<ReturnType<typeof place>> | undefined;
+    stripe.hooks.create = async () => {
+      stripe.failures.create = 1;
+      second = await place();
+    };
+
+    const first = await place();
+
+    expect(second).toEqual({ ok: false, message: PAY_ERROR, quote: null });
+    expect(first).toMatchObject({ ok: true });
+    expect(await statuses()).toEqual(["awaiting_payment"]);
+    expect(await stockOf(shop.variants.but)).toBe(8);
+  });
+
+  test("đơn được trả trong lúc lần đầu lỗi thì trả paidOrderId", async () => {
+    stripe.hooks.create = async () => {
+      const second = await placed();
+      stripe.setStatus(`pi_${second.orderId}`, "succeeded");
+      stripe.failures.create = 1;
+    };
+
+    const first = await place();
+
+    const [order] = await allOrders();
+    expect(first).toMatchObject({ ok: false, paidOrderId: order.id });
+    expect(order.status).toBe("paid");
+    expect(await stockOf(shop.variants.but)).toBe(8);
+  });
+
+  test("không hủy được đơn sau lỗi thì vẫn trả lời khách", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    stripe.failures.create = 1;
+    let calls = 0;
+    const deps: OrderDeps = {
+      ...d,
+      tx: <T>(fn: (tx: Db) => Promise<T>) =>
+        ++calls === 1 ? t.tx(fn) : Promise.reject(new TypeError("db down")),
+    };
+
+    const result = await place({}, deps);
+
+    expect(result).toEqual({ ok: false, message: PAY_ERROR, quote: null });
+    expect(error.mock.calls).toEqual([
+      [
+        "Could not create a PaymentIntent",
+        { orderId: expect.any(Number), type: "Error", code: undefined },
+      ],
+      [
+        "Could not release the order",
+        { orderId: expect.any(Number), type: "TypeError", code: undefined },
+      ],
+    ]);
   });
 });
 
@@ -490,13 +669,25 @@ describe("releaseOrder", () => {
     expect(await uses()).toBe(1);
   });
 
+  test("PI succeeded mà lệch tiền thì ghi đơn bị kẹt", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { orderId } = await placed();
+    stripe.setStatus(`pi_${orderId}`, "succeeded");
+    stripe.intents.get(`pi_${orderId}`)!.amount = 16000;
+
+    expect(await releaseOrder(d, orderId, "cancelled")).toBe("paid");
+
+    expect(error).toHaveBeenLastCalledWith("Paid order is stuck", { orderId });
+    expect(await stockOf(shop.variants.but)).toBe(8);
+  });
+
   test("một đơn lỗi Stripe không chặn đơn khác", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const first = await placed();
     wait(1);
     const second = await placed({ userId: "u2" });
     wait(31);
-    stripe.failures.cancel = true;
+    stripe.failures.cancel = 1;
 
     expect(await releaseExpiredOrders(d)).toBe(1);
 
@@ -749,7 +940,8 @@ describe("stripePort", () => {
   test("create gửi VND, metadata và idempotency key", async () => {
     sdk.create.mockResolvedValue({ id: "pi_1", client_secret: "s" });
 
-    expect(await stripePort.create({ amount: 17000, orderId: 7 })).toEqual({
+    const input = { amount: 17000, orderId: 7, idempotencyKey: "order-7-1" };
+    expect(await stripePort.create(input)).toEqual({
       id: "pi_1",
       clientSecret: "s",
     });
@@ -760,7 +952,7 @@ describe("stripePort", () => {
         automatic_payment_methods: { enabled: true },
         metadata: { orderId: "7" },
       },
-      { idempotencyKey: "order-7" }
+      { idempotencyKey: "order-7-1" }
     );
   });
 
@@ -812,6 +1004,24 @@ describe("stripePort", () => {
       expect(await stripePort.cancel("pi_1")).toBe(status);
     }
   );
+
+  const missing = Object.assign(new Error("No such payment_intent"), {
+    code: "resource_missing",
+  });
+
+  test("PI không tìm thấy: get trả null, cancel trả canceled", async () => {
+    sdk.retrieve.mockRejectedValue(missing);
+    sdk.cancel.mockRejectedValue(missing);
+
+    expect(await stripePort.get("pi_1")).toBeNull();
+    expect(await stripePort.cancel("pi_1")).toBe("canceled");
+  });
+
+  test("get ném lỗi khác ra ngoài", async () => {
+    sdk.retrieve.mockRejectedValue(new Error("network"));
+
+    await expect(stripePort.get("pi_1")).rejects.toThrow("network");
+  });
 
   test("cancel ném lỗi khi PI vẫn hủy được", async () => {
     sdk.cancel.mockRejectedValue(new Error("network"));

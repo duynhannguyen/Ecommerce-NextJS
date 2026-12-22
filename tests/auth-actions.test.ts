@@ -33,12 +33,9 @@ vi.mock("@/server/actions/email", () => ({
   sendPasswordResetEmail: mail.reset,
   sendTwoFactorTokenEmail: mail.code,
 }));
-vi.mock("@neondatabase/serverless", () => ({
-  Pool: class {
-    end = async () => {};
-  },
+vi.mock("@/server/tx", () => ({
+  runTx: (fn: (tx: Db) => Promise<unknown>) => (state.db as Db).transaction(fn),
 }));
-vi.mock("drizzle-orm/neon-serverless", () => ({ drizzle: () => state.db }));
 
 import { EmailRegister } from "@/server/actions/email-register";
 import { emailSignIn } from "@/server/actions/email-signin";

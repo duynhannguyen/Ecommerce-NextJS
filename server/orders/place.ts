@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { and, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { CartLineInput, Quote } from "@/lib/pricing/quote";
 import type { Db } from "../db-types";
 import {
@@ -36,6 +36,9 @@ type PlaceInput = {
   expectedTotal: number;
 };
 
+/** Few, because each release is a Stripe call that the customer waits for. */
+const RELEASES_PER_CHECKOUT = 3;
+
 type WaitingOrder = typeof orders.$inferSelect;
 
 const PAYMENT_UNREACHABLE =
@@ -54,6 +57,20 @@ const alreadyPaid = (orderId: number): PlaceResult => ({
 });
 const stillProcessing = () =>
   failed("Đơn trước đang được xử lý. Bạn đợi một phút rồi thử lại nhé.");
+
+/** Error type and code only: a message could hold customer data. */
+function logFailure(what: string, orderId: number, error: unknown) {
+  const { type, code, name } = error as {
+    type?: string;
+    code?: string;
+    name?: string;
+  };
+  console.error(what, { orderId, type: type ?? name, code });
+}
+
+/** The key differs between databases that share one Stripe account. */
+const idempotencyKeyOf = (orderId: number, expiresAt: Date) =>
+  `order-${orderId}-${expiresAt.getTime()}`;
 
 /** Thrown inside the order transaction to roll everything back. */
 class HoldFailed extends Error {
@@ -90,8 +107,9 @@ function createHeldOrder(
   input: PlaceInput,
   quote: Quote,
   fingerprint: string
-): Promise<number> {
+): Promise<{ id: number; expiresAt: Date }> {
   const now = d.now();
+  const expiresAt = new Date(now.getTime() + HOLD_MINUTES * 60_000);
   return d.tx(async (tx: Db) => {
     const [order] = await tx
       .insert(orders)
@@ -101,7 +119,7 @@ function createHeldOrder(
         total: quote.total,
         amount: quote.total,
         discountAmount: quote.discount,
-        expiresAt: new Date(now.getTime() + HOLD_MINUTES * 60_000),
+        expiresAt,
         fingerprint,
         recipientName: input.shipping.name,
         phone: input.shipping.phone,
@@ -168,7 +186,7 @@ function createHeldOrder(
         .values({ orderId: order.id, discountCodeId: quote.coupon.id });
     }
 
-    return order.id;
+    return { id: order.id, expiresAt };
   });
 }
 
@@ -197,26 +215,43 @@ async function attachPayment(
       await settlePayment(d, intent.id);
       return alreadyPaid(orderId);
     }
-  } catch {
-    console.error("Could not cancel the payment of a closed order", {
+  } catch (error) {
+    logFailure(
+      "Could not cancel the payment of a closed order",
       orderId,
-    });
+      error
+    );
   }
   return failed(PAYMENT_UNREACHABLE);
 }
 
-/** Creates the PaymentIntent of an order, and releases the order if it fails. */
+/**
+ * Creates the PaymentIntent of an order. If that fails, only the request that
+ * created the order releases it: another one may be paying for it.
+ */
 async function startPayment(
   d: OrderDeps,
-  orderId: number,
-  amount: number
+  order: { id: number; amount: number; expiresAt: Date },
+  createdHere: boolean
 ): Promise<PlaceResult> {
+  const { id: orderId, amount, expiresAt } = order;
   let intent: { id: string; clientSecret: string };
   try {
-    intent = await d.stripe.create({ amount, orderId });
-  } catch {
-    console.error("Could not create a PaymentIntent", { orderId });
-    await releaseOrder(d, orderId, "cancelled");
+    intent = await d.stripe.create({
+      amount,
+      orderId,
+      idempotencyKey: idempotencyKeyOf(orderId, expiresAt),
+    });
+  } catch (error) {
+    logFailure("Could not create a PaymentIntent", orderId, error);
+    if (!createdHere) return failed(PAYMENT_UNREACHABLE);
+    try {
+      const outcome = await releaseOrder(d, orderId, "cancelled");
+      if (outcome === "paid") return alreadyPaid(orderId);
+    } catch (releaseError) {
+      // The hold expires by itself.
+      logFailure("Could not release the order", orderId, releaseError);
+    }
     return failed(PAYMENT_UNREACHABLE);
   }
   return attachPayment(d, orderId, amount, intent);
@@ -232,11 +267,14 @@ async function resume(
 ): Promise<PlaceResult | null> {
   const { id: orderId, paymentIntentId } = order;
   const amount = order.amount!;
-  if (!paymentIntentId) return startPayment(d, orderId, amount);
+  if (!paymentIntentId) {
+    const expiresAt = order.expiresAt!;
+    return startPayment(d, { id: orderId, amount, expiresAt }, false);
+  }
 
   try {
     const intent = await d.stripe.get(paymentIntentId);
-    if (intent.status === "canceled") return null;
+    if (!intent || intent.status === "canceled") return null;
     if (intent.status === "processing") return stillProcessing();
     if (intent.status === "succeeded") {
       await settlePayment(d, paymentIntentId);
@@ -244,8 +282,8 @@ async function resume(
     }
     if (!intent.clientSecret) return failed(PAYMENT_UNREACHABLE);
     return { ok: true, orderId, amount, clientSecret: intent.clientSecret };
-  } catch {
-    console.error("Could not read a PaymentIntent", { orderId });
+  } catch (error) {
+    logFailure("Could not read a PaymentIntent", orderId, error);
     return failed(PAYMENT_UNREACHABLE);
   }
 }
@@ -258,8 +296,8 @@ async function replace(
   let outcome: Awaited<ReturnType<typeof releaseOrder>>;
   try {
     outcome = await releaseOrder(d, orderId, "cancelled");
-  } catch {
-    console.error("Could not cancel the previous order", { orderId });
+  } catch (error) {
+    logFailure("Could not cancel the previous order", orderId, error);
     return failed(PAYMENT_UNREACHABLE);
   }
   if (outcome === "released") return null;
@@ -275,6 +313,31 @@ async function replace(
   return null;
 }
 
+function findWaitingOrder(d: OrderDeps, userId: string) {
+  return d.db.query.orders.findFirst({
+    where: and(
+      eq(orders.userId, userId),
+      eq(orders.status, "awaiting_payment")
+    ),
+  });
+}
+
+/**
+ * The same order, paid a short while ago. The customer did not see that and
+ * asks again, for example with a cart that was not cleared.
+ */
+function findJustPaid(d: OrderDeps, userId: string, fingerprint: string) {
+  const since = new Date(d.now().getTime() - HOLD_MINUTES * 60_000);
+  return d.db.query.orders.findFirst({
+    where: and(
+      eq(orders.userId, userId),
+      eq(orders.fingerprint, fingerprint),
+      inArray(orders.status, ["paid", "shipping"]),
+      gte(orders.updatedAt, since)
+    ),
+  });
+}
+
 async function attempt(
   d: OrderDeps,
   input: PlaceInput,
@@ -282,12 +345,11 @@ async function attempt(
   canRetry: boolean
 ): Promise<PlaceResult> {
   const { userId, lines, couponCode, expectedTotal } = input;
-  const [waiting] = await d.db
-    .select()
-    .from(orders)
-    .where(
-      and(eq(orders.userId, userId), eq(orders.status, "awaiting_payment"))
-    );
+  const waiting = await findWaitingOrder(d, userId);
+  if (!waiting) {
+    const paid = await findJustPaid(d, userId, fingerprint);
+    if (paid) return alreadyPaid(paid.id);
+  }
 
   // Before the quote: a waiting order keeps its price and its stock.
   if (
@@ -317,9 +379,9 @@ async function attempt(
     if (blocked) return blocked;
   }
 
-  let orderId: number;
+  let created: Awaited<ReturnType<typeof createHeldOrder>>;
   try {
-    orderId = await createHeldOrder(d, input, quote, fingerprint);
+    created = await createHeldOrder(d, input, quote, fingerprint);
   } catch (error) {
     if (error instanceof HoldFailed) {
       const fresh = await quoteNow();
@@ -336,7 +398,7 @@ async function attempt(
     throw error;
   }
 
-  return startPayment(d, orderId, quote.total);
+  return startPayment(d, { ...created, amount: quote.total }, true);
 }
 
 /** Creates an order and holds its stock, before the customer pays. */
@@ -344,6 +406,16 @@ export async function placeOrder(
   d: OrderDeps,
   input: PlaceInput
 ): Promise<PlaceResult> {
-  await releaseExpiredOrders(d);
+  // The customer's own order first: it can turn out to be paid.
+  const own = await findWaitingOrder(d, input.userId);
+  if (own?.expiresAt && own.expiresAt <= d.now()) {
+    try {
+      const outcome = await releaseOrder(d, own.id, "expired");
+      if (outcome === "paid") return alreadyPaid(own.id);
+    } catch (error) {
+      logFailure("Could not release the expired order", own.id, error);
+    }
+  }
+  await releaseExpiredOrders(d, RELEASES_PER_CHECKOUT);
   return attempt(d, input, fingerprintOf(input), true);
 }

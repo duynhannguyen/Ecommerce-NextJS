@@ -6,7 +6,9 @@ export interface StripePort {
   create(input: {
     amount: number;
     orderId: number;
+    idempotencyKey: string;
   }): Promise<{ id: string; clientSecret: string }>;
+  /** Null if Stripe has no such PaymentIntent, as after a change of keys. */
   get(id: string): Promise<{
     id: string;
     status: string;
@@ -14,7 +16,8 @@ export interface StripePort {
     orderId: number | null;
     clientSecret: string | null;
     receiptUrl: string | null;
-  }>;
+  } | null>;
+  /** "canceled" also for a PaymentIntent that Stripe does not have. */
   cancel(id: string): Promise<"canceled" | "succeeded" | "processing">;
 }
 
@@ -30,8 +33,11 @@ function stripe() {
   return client;
 }
 
+const isMissing = (error: unknown) =>
+  (error as { code?: string }).code === "resource_missing";
+
 export const stripePort: StripePort = {
-  async create({ amount, orderId }) {
+  async create({ amount, orderId, idempotencyKey }) {
     const intent = await stripe().paymentIntents.create(
       {
         amount,
@@ -39,15 +45,21 @@ export const stripePort: StripePort = {
         automatic_payment_methods: { enabled: true },
         metadata: { orderId: String(orderId) },
       },
-      { idempotencyKey: `order-${orderId}` }
+      { idempotencyKey }
     );
     return { id: intent.id, clientSecret: intent.client_secret! };
   },
 
   async get(id) {
-    const intent = await stripe().paymentIntents.retrieve(id, {
-      expand: ["latest_charge"],
-    });
+    let intent: Stripe.PaymentIntent;
+    try {
+      intent = await stripe().paymentIntents.retrieve(id, {
+        expand: ["latest_charge"],
+      });
+    } catch (error) {
+      if (isMissing(error)) return null;
+      throw error;
+    }
     const charge = intent.latest_charge as Stripe.Charge | null;
     return {
       id: intent.id,
@@ -64,6 +76,7 @@ export const stripePort: StripePort = {
       await stripe().paymentIntents.cancel(id);
       return "canceled";
     } catch (error) {
+      if (isMissing(error)) return "canceled";
       // Stripe refuses to cancel in some states. The status says which one.
       const { status } = await stripe().paymentIntents.retrieve(id);
       if (

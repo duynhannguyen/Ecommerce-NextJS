@@ -7,8 +7,7 @@ import { db } from "..";
 import { and, eq, isNull } from "drizzle-orm";
 import { passwordResetToken, users } from "../schema";
 import bcrypt from "bcrypt";
-import { Pool } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-serverless";
+import { runTx } from "../tx";
 
 type Result = { success?: string; error?: string };
 
@@ -29,32 +28,27 @@ const newPassword = publicAction
     if (!exitstingUser) return invalid;
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const pool = new Pool({ connectionString: process.env.POSTGRES_URL });
-    try {
-      return await drizzle(pool).transaction(async (tx) => {
-        // Delete first: only one request can use the link.
-        const claimed = await tx
-          .delete(passwordResetToken)
-          .where(eq(passwordResetToken.id, exitstingToken.id))
-          .returning();
-        if (!claimed.length) return invalid;
+    return runTx(async (tx): Promise<Result> => {
+      // Delete first: only one request can use the link.
+      const claimed = await tx
+        .delete(passwordResetToken)
+        .where(eq(passwordResetToken.id, exitstingToken.id))
+        .returning();
+      if (!claimed.length) return invalid;
 
-        await tx
-          .update(users)
-          .set({ password: hashedPassword })
-          .where(eq(users.id, exitstingUser.id));
-        // The reset link proves that this person owns the mailbox.
-        await tx
-          .update(users)
-          .set({ emailVerified: new Date() })
-          .where(
-            and(eq(users.id, exitstingUser.id), isNull(users.emailVerified))
-          );
-        return { success: "Mật khẩu đã được đổi." };
-      });
-    } finally {
-      await pool.end();
-    }
+      await tx
+        .update(users)
+        .set({ password: hashedPassword })
+        .where(eq(users.id, exitstingUser.id));
+      // The reset link proves that this person owns the mailbox.
+      await tx
+        .update(users)
+        .set({ emailVerified: new Date() })
+        .where(
+          and(eq(users.id, exitstingUser.id), isNull(users.emailVerified))
+        );
+      return { success: "Mật khẩu đã được đổi." };
+    });
   });
 
 export default newPassword;

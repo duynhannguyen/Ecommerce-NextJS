@@ -1,25 +1,27 @@
 import type { StripePort } from "@/server/orders/stripe-port";
 
-type Intent = Awaited<ReturnType<StripePort["get"]>>;
+type Intent = NonNullable<Awaited<ReturnType<StripePort["get"]>>>;
 type Method = "create" | "get" | "cancel";
 
 /**
  * In-memory Stripe. It remembers the status of every PaymentIntent. Hooks run
  * once, during a call, to put another request between two steps of the code
- * under test.
+ * under test. A deleted intent is one that Stripe cannot find.
  */
 export function fakeStripe() {
   const intents = new Map<string, Intent>();
   const hooks: Partial<Record<Method, () => unknown>> = {};
-  const failures: Partial<Record<Method, boolean>> = {};
+  // How many of the next calls fail.
+  const failures: Partial<Record<Method, number>> = {};
+  const keys = new Map<string, string>();
 
-  /** One hook and one failure per arming. */
+  /** A hook runs once per arming. */
   async function enter(method: Method) {
     const hook = hooks[method];
     delete hooks[method];
     await hook?.();
     if (failures[method]) {
-      delete failures[method];
+      failures[method]!--;
       throw new Error(`Stripe ${method} failed`);
     }
   }
@@ -31,10 +33,14 @@ export function fakeStripe() {
   }
 
   const port: StripePort = {
-    async create({ amount, orderId }) {
-      // Like the idempotency key: one order has one PaymentIntent.
+    async create({ amount, orderId, idempotencyKey }) {
       const id = `pi_${orderId}`;
       const existing = intents.get(id);
+      // Stripe would make a second PaymentIntent for a second key.
+      if (existing && keys.get(id) !== idempotencyKey) {
+        throw new Error("Second idempotency key for one order");
+      }
+      keys.set(id, idempotencyKey);
       if (existing && existing.amount !== amount) {
         throw new Error("Idempotency key reused with another amount");
       }
@@ -53,11 +59,13 @@ export function fakeStripe() {
     },
     async get(id) {
       await enter("get");
-      return { ...find(id) };
+      const intent = intents.get(id);
+      return intent ? { ...intent } : null;
     },
     async cancel(id) {
       await enter("cancel");
-      const intent = find(id);
+      const intent = intents.get(id);
+      if (!intent) return "canceled";
       if (intent.status === "succeeded") return "succeeded";
       if (intent.status === "processing") return "processing";
       intent.status = "canceled";
@@ -68,6 +76,7 @@ export function fakeStripe() {
   return {
     ...port,
     intents,
+    keys,
     hooks,
     failures,
     setStatus(id: string, status: string) {

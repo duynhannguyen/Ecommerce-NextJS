@@ -76,7 +76,11 @@ export async function releaseOrder(
   if (paymentIntentId) {
     const result = await d.stripe.cancel(paymentIntentId);
     if (result === "succeeded") {
-      await settlePayment(d, paymentIntentId);
+      const settled = await settlePayment(d, paymentIntentId);
+      // The money is taken but the order stays open: someone must look at it.
+      if (settled?.status !== "paid") {
+        console.error("Paid order is stuck", { orderId });
+      }
       return "paid";
     }
     if (result === "processing") return "skipped";
