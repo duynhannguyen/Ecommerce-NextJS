@@ -302,3 +302,9 @@ test("món ẩn trả về y như món không có thật", () => {
   const [unlisted, unknown] = quote.lines;
   expect(unlisted).toEqual({ ...unknown, variantId: 3 });
 });
+
+test("mã mọi sản phẩm không khớp giỏ chỉ có món ẩn", () => {
+  const quote = q([[variant(3, 90000, { hidden: true }), 1]], code("Percented", 10));
+  expect(quote.coupon).toBeNull();
+  expect(quote.couponError).toBe("Mã này không áp dụng cho món nào trong giỏ");
+});
