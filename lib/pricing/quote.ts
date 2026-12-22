@@ -141,14 +141,14 @@ export function computeQuote(input: {
   let discount = 0;
   if (input.coupon) {
     const { id, code, type, amount, allProducts, productIds } = input.coupon;
-    const eligible = valid.filter(
-      (line) => allProducts || productIds.includes(line.productId)
-    );
-    if (eligible.length === 0) {
+    const applies = (line: QuoteLine) =>
+      allProducts || productIds.includes(line.productId);
+    // A line short of stock still matches the code. It only gets no discount.
+    if (!lines.some((line) => line.error !== "NOT_FOUND" && applies(line))) {
       couponError = "Mã này không áp dụng cho món nào trong giỏ";
     } else {
       coupon = { id, code };
-      for (const line of eligible) {
+      for (const line of valid.filter(applies)) {
         line.discount = lineDiscount(line, input.coupon);
         discount += line.discount;
       }

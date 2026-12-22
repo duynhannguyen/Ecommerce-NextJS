@@ -57,3 +57,18 @@ test("không xóa được phân loại hay sản phẩm đã có đơn", async 
   // Items nobody ordered can still be deleted.
   await t.db.delete(Product).where(eq(Product.id, shop.products.sach));
 });
+
+test("khóa ngoại productId tự chặn việc xóa sản phẩm", async () => {
+  const [placed] = await order("u1", "paid");
+  // The variant belongs to another product, so only productId points at Sách.
+  await t.db.insert(orderProduct).values({
+    orderId: placed.id,
+    productId: shop.products.sach,
+    productVariantId: shop.variants.but,
+    quantity: 1,
+  });
+
+  await expect(
+    t.db.delete(Product).where(eq(Product.id, shop.products.sach))
+  ).rejects.toThrow("orderProduct_productId_product_id_fk");
+});

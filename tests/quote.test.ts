@@ -263,3 +263,15 @@ test("giỏ rỗng: canCheckout false, blockReason 'Giỏ hàng đang trống'",
   expect(quote.canCheckout).toBe(false);
   expect(quote.blockReason).toBe("Giỏ hàng đang trống");
 });
+
+test.each([
+  ["mọi sản phẩm, giảm %", code("Percented", 10)],
+  ["mọi sản phẩm, cố định", code("Fixed", 20000)],
+  ["sản phẩm chọn riêng", code("Percented", 10, [30])],
+])("mã chỉ khớp dòng thiếu hàng thì không báo sai: %s", (_, coupon) => {
+  const quote = q([[variant(3, 26000, { stock: 0 }), 1]], coupon);
+  expect(quote.coupon).toEqual({ id: "c1", code: "MA" });
+  expect(quote.couponError).toBeNull();
+  expect(quote.discount).toBe(0);
+  expect(quote.canCheckout).toBe(false);
+});

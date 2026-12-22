@@ -1,0 +1,161 @@
+import "server-only";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import {
+  computeQuote,
+  type CartLineInput,
+  type Quote,
+  type QuoteCoupon,
+  type QuoteVariant,
+} from "@/lib/pricing/quote";
+import type { Db } from "../db-types";
+import {
+  discountCode,
+  discountCodeOrder,
+  discountCodeProduct,
+  orderProduct,
+  orders,
+  productVariants,
+  variantsImages,
+} from "../schema";
+
+const COUPON_NOT_USABLE = "Mã không dùng được hoặc đã hết hạn";
+
+/** What the customer's unpaid order already took out of stock and coupon uses. */
+type OwnHold = { stock: Map<number, number>; couponIds: Set<string> };
+
+async function loadOwnHold(
+  db: Db,
+  userId: string | null | undefined
+): Promise<OwnHold> {
+  const hold: OwnHold = { stock: new Map(), couponIds: new Set() };
+  if (!userId) return hold;
+
+  // The raw status: old "pending" orders never held anything. A hold past
+  // expiresAt still counts, because the stock is not released yet.
+  const waiting = and(
+    eq(orders.userId, userId),
+    eq(orders.status, "awaiting_payment")
+  );
+  const items = await db
+    .select({
+      variantId: orderProduct.productVariantId,
+      reserved: orderProduct.reservedQuantity,
+    })
+    .from(orderProduct)
+    .innerJoin(orders, eq(orders.id, orderProduct.orderId))
+    .where(waiting);
+  for (const { variantId, reserved } of items) {
+    hold.stock.set(variantId, (hold.stock.get(variantId) ?? 0) + reserved);
+  }
+
+  const held = await db
+    .select({ couponId: discountCodeOrder.discountCodeId })
+    .from(discountCodeOrder)
+    .innerJoin(orders, eq(orders.id, discountCodeOrder.orderId))
+    .where(and(waiting, eq(orders.couponHeld, true)));
+  for (const { couponId } of held) hold.couponIds.add(couponId);
+
+  return hold;
+}
+
+async function loadVariants(
+  db: Db,
+  lines: CartLineInput[],
+  hold: OwnHold
+): Promise<QuoteVariant[]> {
+  if (lines.length === 0) return [];
+  const rows = await db.query.productVariants.findMany({
+    where: inArray(
+      productVariants.id,
+      lines.map((line) => line.variantId)
+    ),
+    with: {
+      product: true,
+      variantsImages: { orderBy: asc(variantsImages.order), limit: 1 },
+    },
+  });
+  return rows.map((row) => ({
+    variantId: row.id,
+    productId: row.productId,
+    title: row.product.title,
+    variantName: row.productType,
+    image: row.variantsImages[0]?.url ?? null,
+    color: row.color,
+    price: Math.round(row.product.price),
+    stock:
+      row.stock === null ? null : row.stock + (hold.stock.get(row.id) ?? 0),
+    hidden: row.hidden || row.product.hidden,
+  }));
+}
+
+/** The coupon if it can be used now, otherwise null. */
+async function loadCoupon(
+  db: Db,
+  code: string,
+  hold: OwnHold,
+  now: Date
+): Promise<QuoteCoupon | null> {
+  const wanted = code.trim();
+  const matches = await db
+    .select()
+    .from(discountCode)
+    .where(sql`lower(trim(${discountCode.code})) = lower(${wanted})`)
+    .orderBy(asc(discountCode.createdAt), asc(discountCode.id));
+  // Stored codes can differ only in case, so an exact match wins.
+  const found =
+    matches.find((row) => row.code === code) ??
+    matches.find((row) => row.code === wanted) ??
+    matches[0];
+  if (!found) return null;
+
+  const uses = (found.uses ?? 0) - (hold.couponIds.has(found.id) ? 1 : 0);
+  const usable =
+    found.isActive &&
+    (found.expiresAt === null || found.expiresAt >= now) &&
+    (found.limit === null || uses < found.limit);
+  if (!usable) return null;
+
+  const products = found.allProducts
+    ? []
+    : await db
+        .select({ productId: discountCodeProduct.productId })
+        .from(discountCodeProduct)
+        .where(eq(discountCodeProduct.discountCodeId, found.id));
+  return {
+    id: found.id,
+    code: found.code,
+    type: found.discountType,
+    amount: found.discountAmount,
+    allProducts: found.allProducts,
+    productIds: products.map((p) => p.productId),
+  };
+}
+
+/**
+ * Prices a cart from the database. Read only, so it also runs inside a
+ * transaction. Queries run one at a time: a transaction has one connection.
+ */
+export async function loadQuote(
+  db: Db,
+  input: {
+    lines: CartLineInput[];
+    couponCode?: string | null;
+    userId?: string | null;
+    now: Date;
+  }
+): Promise<Quote> {
+  const { lines, couponCode, userId, now } = input;
+  const hold = await loadOwnHold(db, userId);
+  const variants = await loadVariants(db, lines, hold);
+  const wantsCoupon = Boolean(couponCode?.trim());
+  const coupon = wantsCoupon
+    ? await loadCoupon(db, couponCode!, hold, now)
+    : null;
+
+  return computeQuote({
+    lines,
+    variants,
+    coupon,
+    couponError: wantsCoupon && !coupon ? COUPON_NOT_USABLE : null,
+  });
+}
