@@ -1,0 +1,135 @@
+import "server-only";
+import { and, asc, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import type { Db } from "../db-types";
+import {
+  discountCode,
+  discountCodeOrder,
+  orderProduct,
+  orders,
+  productVariants,
+} from "../schema";
+import type { OrderDeps } from "./deps";
+import { settlePayment } from "./settle";
+
+/**
+ * Gives back the stock and the coupon use that an order holds. Call it in the
+ * transaction that changes the status, after the change succeeded.
+ */
+export async function returnHold(tx: Db, orderId: number): Promise<void> {
+  // Variant order, like placeOrder, so two transactions cannot deadlock.
+  const items = await tx
+    .select()
+    .from(orderProduct)
+    .where(eq(orderProduct.orderId, orderId))
+    .orderBy(asc(orderProduct.productVariantId));
+  for (const item of items) {
+    if (item.reservedQuantity === 0) continue;
+    await tx
+      .update(productVariants)
+      .set({
+        stock: sql`${productVariants.stock} + ${item.reservedQuantity}`,
+      })
+      .where(
+        and(
+          eq(productVariants.id, item.productVariantId),
+          isNotNull(productVariants.stock)
+        )
+      );
+    await tx
+      .update(orderProduct)
+      .set({ reservedQuantity: 0 })
+      .where(eq(orderProduct.id, item.id));
+  }
+
+  const released = await tx
+    .update(orders)
+    .set({ couponHeld: false })
+    .where(and(eq(orders.id, orderId), eq(orders.couponHeld, true)))
+    .returning({ id: orders.id });
+  if (released.length === 0) return;
+  const codes = await tx
+    .select()
+    .from(discountCodeOrder)
+    .where(eq(discountCodeOrder.orderId, orderId));
+  for (const { discountCodeId } of codes) {
+    await tx
+      .update(discountCode)
+      .set({ uses: sql`greatest(${discountCode.uses} - 1, 0)` })
+      .where(eq(discountCode.id, discountCodeId));
+  }
+}
+
+/** Ends an unpaid order. The PaymentIntent is cancelled before anything else. */
+export async function releaseOrder(
+  d: OrderDeps,
+  orderId: number,
+  to: "expired" | "cancelled"
+): Promise<"released" | "paid" | "skipped"> {
+  const [order] = await d.db
+    .select()
+    .from(orders)
+    .where(eq(orders.id, orderId));
+  // The raw status: an old "pending" order holds nothing.
+  if (!order || order.status !== "awaiting_payment") return "skipped";
+
+  const { paymentIntentId } = order;
+  if (paymentIntentId) {
+    const result = await d.stripe.cancel(paymentIntentId);
+    if (result === "succeeded") {
+      await settlePayment(d, paymentIntentId);
+      return "paid";
+    }
+    if (result === "processing") return "skipped";
+  }
+
+  const released = await d.tx(async (tx) => {
+    const rows = await tx
+      .update(orders)
+      .set({ status: to, updatedAt: d.now() })
+      .where(
+        and(
+          eq(orders.id, orderId),
+          eq(orders.status, "awaiting_payment"),
+          // A PaymentIntent saved since the read is not cancelled yet.
+          paymentIntentId ? undefined : isNull(orders.paymentIntentId)
+        )
+      )
+      .returning({ id: orders.id });
+    if (rows.length === 0) return false;
+    await returnHold(tx, orderId);
+    return true;
+  });
+  if (released) return "released";
+
+  // Still waiting means a PaymentIntent appeared: cancel that one first.
+  if (!paymentIntentId) return releaseOrder(d, orderId, to);
+  return "skipped";
+}
+
+/** Releases holds past their time. One failing order does not stop the rest. */
+export async function releaseExpiredOrders(
+  d: OrderDeps,
+  limit = 20
+): Promise<number> {
+  const expired = await d.db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(
+      and(eq(orders.status, "awaiting_payment"), lte(orders.expiresAt, d.now()))
+    )
+    .orderBy(asc(orders.expiresAt))
+    .limit(limit);
+
+  let count = 0;
+  for (const { id } of expired) {
+    try {
+      if ((await releaseOrder(d, id, "expired")) === "released") count++;
+    } catch (error) {
+      console.error("Could not release an expired order", {
+        orderId: id,
+        error: error instanceof Error ? error.message : "unknown",
+      });
+    }
+  }
+  return count;
+}
