@@ -7,6 +7,7 @@ import { Product, productVariants } from "@/server/schema";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 const MAX_IDS = 50;
 /** The largest value of a Postgres integer column. */

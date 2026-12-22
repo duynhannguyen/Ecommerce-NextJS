@@ -182,6 +182,43 @@ describe("POST /api/stripe", () => {
       code: undefined,
     });
   });
+  test("answers 500 when Stripe does not have the payment", async () => {
+    const order = await placed();
+    const id = order.paymentIntentId!;
+    stripe.intents.delete(id);
+
+    const response = await webhook.POST(succeeded(id));
+
+    expect(response.status).toBe(500);
+    expect(await orderStatus(order.id)).toBe("awaiting_payment");
+    expect(errors).toHaveBeenCalledWith(expect.any(String), {
+      orderId: order.id,
+    });
+  });
+
+  test("answers 500 when the paid amount differs", async () => {
+    const order = await placed();
+    const id = order.paymentIntentId!;
+    stripe.setStatus(id, "succeeded");
+    stripe.intents.get(id)!.amount += 1;
+
+    const response = await webhook.POST(succeeded(id));
+
+    expect(response.status).toBe(500);
+    expect(await orderStatus(order.id)).toBe("awaiting_payment");
+  });
+
+  test("accepts a second event for a paid order", async () => {
+    const order = await placed();
+    const id = order.paymentIntentId!;
+    stripe.setStatus(id, "succeeded");
+    await webhook.POST(succeeded(id));
+
+    const response = await webhook.POST(succeeded(id));
+
+    expect(response.status).toBe(200);
+    expect(await orderStatus(order.id)).toBe("paid");
+  });
 });
 
 const runCron = (authorization?: string) =>
@@ -331,10 +368,11 @@ describe("GET /api/stock", () => {
     expect(response.status).toBe(200);
   });
 
-  test("runs on Node and is never cached", () => {
+  test("runs on Node, is never cached and may take 30 seconds", () => {
     expect(stockRoute).toMatchObject({
       runtime: "nodejs",
       dynamic: "force-dynamic",
+      maxDuration: 30,
     });
     expect(webhook).toMatchObject({
       runtime: "nodejs",

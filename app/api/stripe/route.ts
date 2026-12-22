@@ -35,6 +35,13 @@ export async function POST(req: NextRequest) {
       // A retry cannot create the order, so Stripe gets a 200.
       if (!settled) {
         console.error("No order for this PaymentIntent", { paymentIntentId });
+      } else if (settled.status === "awaiting_payment") {
+        // Keys of another account or mode, or another amount. A 200 would end
+        // the retries, and the paid order would expire.
+        console.error("Could not confirm a payment", {
+          orderId: settled.orderId,
+        });
+        return new Response("Could not confirm the payment", { status: 500 });
       }
     } catch (error) {
       console.error("Could not settle a payment", {
