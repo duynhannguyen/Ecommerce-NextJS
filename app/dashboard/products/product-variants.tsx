@@ -46,6 +46,7 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
         tag: [],
         variantImages: [],
         color: "#000000",
+        stock: null,
         editMode,
         id: undefined,
         productId,
@@ -196,6 +197,33 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
                   </FormItem>
                 )}
               />
+
+              {/* An existing variant gets its stock edited in the table. */}
+              {!editMode && (
+                <FormField
+                  control={form.control}
+                  name="stock"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Tồn kho</FormLabel>
+                      <FormControl>
+                        <Input
+                          inputMode="numeric"
+                          autoComplete="off"
+                          placeholder="Chưa theo dõi"
+                          {...field}
+                          value={field.value ?? ""}
+                          onChange={(e) => {
+                            field.onChange(e.target.value);
+                            form.trigger("stock");
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               <VariantsImages />
               <div className="flex gap-4 items-center justify-center">

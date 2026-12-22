@@ -16,7 +16,7 @@ const filesContaining = (text: string) =>
 const useServer = /^\s*["']use server["']/m;
 
 const PUBLIC = ["email-signin", "email-register", "password-reset", "new-password", "verify-email", "get-cart-quote"];
-const ADMIN = ["create-product", "create-variant", "delete-product", "delete-variant", "add-discount-code", "delete-code", "toggle-active-code"];
+const ADMIN = ["create-product", "create-variant", "delete-product", "delete-variant", "add-discount-code", "delete-code", "toggle-active-code", "set-stock", "set-hidden"];
 const ADMIN_PAGES = ["analytics", "products", "coupon", "coupon/create-coupon", "add-product"];
 
 test("chỉ safe-action.ts tạo client", () =>

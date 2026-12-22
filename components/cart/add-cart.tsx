@@ -1,11 +1,12 @@
 "use client";
 
 import { MAX_LINES, useCartStore } from "@/lib/client-store";
-import { MAX_QUANTITY } from "@/lib/pricing/quote";
-import { useState } from "react";
+import { maxToAdd, stockView } from "@/lib/stock";
+import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 type AddCartProps = {
   variantId: number;
@@ -14,16 +15,52 @@ type AddCartProps = {
 
 export default function AddCart({ variantId, name }: AddCartProps) {
   const add = useCartStore((state) => state.add);
-  const [quantity, setQuantity] = useState(1);
+  const inCart = useCartStore(
+    (state) =>
+      state.lines.find((line) => line.variantId === variantId)?.quantity ?? 0
+  );
+  const [chosen, setQuantity] = useState(1);
+  // undefined: not known yet, or the request failed. The customer can still
+  // buy, because checkout checks the stock again.
+  const [stock, setStock] = useState<number | null>();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/stock?variants=${variantId}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => setStock(body?.stock?.[variantId]))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [variantId]);
+
+  const view = stock === undefined ? null : stockView(stock);
+  const max = maxToAdd(stock, inCart);
+  const soldOut = view?.level === "out";
+  const quantity = Math.max(1, Math.min(chosen, max));
 
   return (
     <>
+      <p
+        aria-live="polite"
+        className={cn(
+          "mt-4 min-h-5 text-sm font-medium",
+          view?.level === "in" && "text-muted-foreground",
+          view?.level === "low" && "text-primary",
+          soldOut && "text-destructive"
+        )}
+      >
+        {view?.label}
+        {!soldOut && max === 0 && ` · Giỏ của bạn đã có ${inCart}`}
+      </p>
       <div className="my-4 flex items-center justify-stretch gap-4">
         <Button
           type="button"
           aria-label="Giảm số lượng"
           onClick={() => {
-            if (quantity > 1) setQuantity(quantity - 1);
+            setQuantity(quantity - 1);
           }}
           disabled={quantity <= 1}
           className="text-primary"
@@ -41,9 +78,9 @@ export default function AddCart({ variantId, name }: AddCartProps) {
           type="button"
           aria-label="Tăng số lượng"
           onClick={() => {
-            if (quantity < MAX_QUANTITY) setQuantity(quantity + 1);
+            setQuantity(quantity + 1);
           }}
-          disabled={quantity >= MAX_QUANTITY}
+          disabled={quantity >= max}
           className="text-primary"
           variant="secondary"
         >
@@ -52,6 +89,7 @@ export default function AddCart({ variantId, name }: AddCartProps) {
       </div>
       <Button
         type="button"
+        disabled={max === 0}
         onClick={() => {
           const { lines } = useCartStore.getState();
           if (
@@ -65,7 +103,7 @@ export default function AddCart({ variantId, name }: AddCartProps) {
           toast.success(`Đã thêm ${name} vào giỏ.`);
         }}
       >
-        Thêm vào giỏ
+        {soldOut ? "Hết hàng" : "Thêm vào giỏ"}
       </Button>
     </>
   );

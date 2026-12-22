@@ -12,13 +12,15 @@ export default async function Home() {
       variantsTags: true,
       product: true,
     },
+    where: (variant, { eq }) => eq(variant.hidden, false),
     orderBy: (productVariants, { desc }) => [desc(productVariants.id)],
   });
+  const variants = data.filter((variant) => !variant.product.hidden);
   return (
     <main>
       <Algolia />
       <ProductTags />
-      <Products variants={data} />
+      <Products variants={variants} />
     </main>
   );
 }

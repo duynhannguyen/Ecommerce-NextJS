@@ -44,6 +44,7 @@ export default async function Page({ params }: { params: { slug: string } }) {
         with: {
           reviews: true,
           productVariants: {
+            where: (sibling, { eq }) => eq(sibling.hidden, false),
             with: {
               variantsImages: true,
               variantsTags: true,
@@ -59,7 +60,7 @@ export default async function Page({ params }: { params: { slug: string } }) {
     },
   });
 
-  if (!variant) {
+  if (!variant || variant.hidden || variant.product.hidden) {
     notFound();
   }
 
@@ -128,6 +129,7 @@ export default async function Page({ params }: { params: { slug: string } }) {
           <Coupon couponList={availableCode} />
 
           <AddCart
+            key={variant.id}
             variantId={variant.id}
             name={`${variant.product.title} ${variant.productType}`}
           />

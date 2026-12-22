@@ -7,6 +7,11 @@ import { eq } from "drizzle-orm";
 import { productVariants } from "../schema";
 import { revalidatePath } from "next/cache";
 import algoliasearch from "algoliasearch";
+import {
+  HAS_ORDERS_ERROR,
+  hasOrders,
+  isForeignKeyError,
+} from "../catalog/guards";
 
 const client = algoliasearch(
   process.env.NEXT_PUBLIC_ALGOLIA_ID!,
@@ -19,6 +24,9 @@ export const deleteVariant = adminAction
   .schema(z.object({ id: z.number() }))
   .action(async ({ parsedInput: { id } }) => {
     try {
+      if (await hasOrders(db, { variantId: id })) {
+        return { error: HAS_ORDERS_ERROR };
+      }
       const deletedVariant = await db
         .delete(productVariants)
         .where(eq(productVariants.id, id))
@@ -27,8 +35,9 @@ export const deleteVariant = adminAction
       algoliaIndex.deleteObject(deletedVariant[0].id.toString());
 
       revalidatePath("/dashboard/products");
-      return { success: `Deleted ${deletedVariant[0].productType} ` };
+      return { success: `Đã xóa phân loại ${deletedVariant[0].productType}.` };
     } catch (error) {
-      return { error: "Failed to delete variant" };
+      if (isForeignKeyError(error)) return { error: HAS_ORDERS_ERROR };
+      return { error: "Không xóa được phân loại." };
     }
   });

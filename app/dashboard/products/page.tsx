@@ -3,8 +3,15 @@ import { requireAdmin } from "@/server/require-admin";
 import placeholder from "@/public/placeholder_small.jpg";
 import { DataTable } from "./data-table";
 import { columns } from "./columns";
-const Products = async () => {
+import { matchesStockFilter, parseStockFilter } from "@/lib/stock";
+import { StockFilter } from "./stock-filter";
+const Products = async ({
+  searchParams,
+}: {
+  searchParams: { filter?: string };
+}) => {
   await requireAdmin();
+  const filter = parseStockFilter(searchParams.filter);
   const products = await db.query.Product.findMany({
     with: {
       productVariants: { with: { variantsImages: true, variantsTags: true } },
@@ -19,6 +26,7 @@ const Products = async () => {
         id: product.id,
         title: product.title,
         price: product.price,
+        hidden: product.hidden,
         variants: [],
         image: placeholder.src,
       };
@@ -28,6 +36,7 @@ const Products = async () => {
       id: product.id,
       title: product.title,
       price: product.price,
+      hidden: product.hidden,
       variants: product.productVariants,
       image,
     };
@@ -36,7 +45,13 @@ const Products = async () => {
   if (!dataTabel) throw new Error("No data found");
   return (
     <div>
-      <DataTable columns={columns} data={dataTabel} />
+      <StockFilter current={filter} />
+      {/* The key starts a new filter on the first page. */}
+      <DataTable
+        key={filter}
+        columns={columns}
+        data={dataTabel.filter((row) => matchesStockFilter(row, filter))}
+      />
     </div>
   );
 };

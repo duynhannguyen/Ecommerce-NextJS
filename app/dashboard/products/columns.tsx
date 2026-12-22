@@ -1,7 +1,7 @@
 "use client";
 
 import { ColumnDef, Row } from "@tanstack/react-table";
-import { MoreHorizontal, PlusCircle } from "lucide-react";
+import { Eye, EyeOff, MoreHorizontal, PlusCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -11,82 +11,143 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import Image from "next/image";
-import { useAction } from "next-safe-action/hooks";
 import { GENERIC_ERROR } from "@/lib/generic-error";
 import { deleteProduct } from "@/server/actions/delete-product";
+import { setHidden } from "@/server/actions/set-hidden";
 import { toast } from "sonner";
 import Link from "next/link";
 import { ProductVariantsImagesTags } from "@/lib/infer-type";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { ProductVariant } from "./product-variants";
 import { formatPrice } from "@/lib/format-price";
+import { StockCell } from "./stock-cell";
 
 type ProductColumn = {
   title: string;
   price: number;
   image: string;
   variants: ProductVariantsImagesTags[];
+  hidden: boolean;
   id: number;
 };
 
-const deleteProductWrapper = async (id: number) => {
-  const product = await deleteProduct({ id });
-  if (product?.serverError) {
-    return toast.error(product.serverError);
-  }
-  if (!product?.data) {
-    return Error("No data found");
-  }
-  if (product.data.success) {
-    toast.success(product.data.success);
-  }
-  if (product.data.error) {
-    return toast.error(product.data.error);
+type ActionResult = {
+  data?: { success?: string; error?: string };
+  serverError?: string;
+};
+
+// Calls the action directly: it can remove the row, and the callbacks of
+// useAction would then not run, so the loading message would stay.
+const runWithToast = async (
+  loading: string,
+  action: () => Promise<ActionResult | undefined>
+) => {
+  const id = toast.loading(loading);
+  try {
+    const result = await action();
+    if (result?.data?.success) {
+      toast.success(result.data.success, { id });
+      return;
+    }
+    toast.error(
+      result?.data?.error ?? result?.serverError ?? GENERIC_ERROR,
+      { id }
+    );
+  } catch {
+    toast.error(GENERIC_ERROR, { id });
   }
 };
 
+const toggleHidden = (
+  kind: "product" | "variant",
+  id: number,
+  hidden: boolean
+) =>
+  runWithToast("Đang lưu...", () => setHidden({ kind, id, hidden }));
+
+const VariantRow = ({ variant }: { variant: ProductVariantsImagesTags }) => {
+  const name = variant.productType;
+  const label = `${variant.hidden ? "Hiện" : "Ẩn"} phân loại ${name}`;
+  return (
+    <li className="flex items-center gap-2">
+      <ProductVariant
+        editMode={true}
+        productId={variant.productId}
+        variant={variant}
+      >
+        <button
+          type="button"
+          aria-label={`Sửa phân loại ${name}`}
+          className="flex min-w-32 items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span
+            aria-hidden="true"
+            className="h-5 w-5 shrink-0 rounded-full border"
+            style={{ background: variant.color }}
+          />
+          <span className={cn(variant.hidden && "text-muted-foreground")}>
+            {name}
+          </span>
+        </button>
+      </ProductVariant>
+      <StockCell variantId={variant.id} name={name} stock={variant.stock} />
+      <Button
+        type="button"
+        variant="ghost"
+        className="h-8 w-8 shrink-0 p-0"
+        aria-label={label}
+        title={label}
+        onClick={() => toggleHidden("variant", variant.id, !variant.hidden)}
+      >
+        {variant.hidden ? (
+          <EyeOff aria-hidden="true" className="h-4 w-4" />
+        ) : (
+          <Eye aria-hidden="true" className="h-4 w-4" />
+        )}
+      </Button>
+      {variant.hidden && <Badge variant="outline">Đang ẩn</Badge>}
+    </li>
+  );
+};
+
 const ActionCell = ({ row }: { row: Row<ProductColumn> }) => {
-  const { execute, status } = useAction(deleteProduct, {
-    onError: ({ error }) => {
-      toast.dismiss();
-      toast.error(error.serverError ?? GENERIC_ERROR);
-    },
-    onSuccess: (data) => {
-      if (data.data?.success) {
-        toast.success(data.data.success);
-      }
-      if (data.data?.error) {
-        toast.success(data.data.error);
-      }
-    },
-    onExecute: () => {
-      toast.loading("Deleting Product");
-    },
-  });
   const product = row.original;
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-8 w-8 p-0">
-          <MoreHorizontal className="h-4 w-4" />
+        <Button
+          variant="ghost"
+          className="h-8 w-8 p-0"
+          aria-label={`Thao tác cho sản phẩm ${product.title}`}
+        >
+          <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem className=" dark:focus:bg-primary focus:bg-primary/50 cursor-pointer">
+        <DropdownMenuItem
+          asChild
+          className=" dark:focus:bg-primary focus:bg-primary/50 cursor-pointer"
+        >
           <Link href={`/dashboard/add-product?id=${product.id}`}>
-            Edit Product
+            Sửa sản phẩm
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem
-          className=" dark:focus:bg-destructive focus:bg-destructive/50 cursor-pointer "
-          onClick={() => deleteProductWrapper(product.id)}
+          className=" dark:focus:bg-primary focus:bg-primary/50 cursor-pointer"
+          onClick={() => toggleHidden("product", product.id, !product.hidden)}
         >
-          Delete Product
+          {product.hidden ? "Hiện sản phẩm" : "Ẩn sản phẩm"}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className=" dark:focus:bg-destructive focus:bg-destructive/50 cursor-pointer "
+          onClick={() =>
+            runWithToast("Đang xóa sản phẩm...", () =>
+              deleteProduct({ id: product.id })
+            )
+          }
+        >
+          Xóa sản phẩm
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -96,65 +157,40 @@ const ActionCell = ({ row }: { row: Row<ProductColumn> }) => {
 export const columns: ColumnDef<ProductColumn>[] = [
   {
     accessorKey: "id",
-    header: "ID",
+    header: "Mã",
   },
   {
     accessorKey: "title",
-    header: "TITLE",
+    header: "Tên sản phẩm",
+    cell: ({ row }) => (
+      <div className="flex flex-col items-start gap-1">
+        <span>{row.original.title}</span>
+        {row.original.hidden && <Badge variant="outline">Đang ẩn</Badge>}
+      </div>
+    ),
   },
   {
     accessorKey: "variants",
-    header: "VARIANTS",
-    cell: ({ row }) => {
-      const variants = row.getValue("variants") as ProductVariantsImagesTags[];
-
-      return (
-        <div className="flex gap-2">
-          {variants.map((variant) => (
-            <div key={variant.id}>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <ProductVariant
-                      editMode={true}
-                      productId={variant.productId}
-                      variant={variant}
-                    >
-                      <div
-                        className="w-5 h-5 rounded-full"
-                        key={variant.id}
-                        style={{ background: variant.color, cursor: "pointer" }}
-                      ></div>
-                    </ProductVariant>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{variant.productType}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-          ))}
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span>
-                  <ProductVariant editMode={false} productId={row.original.id}>
-                    <PlusCircle className="w-5 h-5" />
-                  </ProductVariant>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Create a new product variant</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
-      );
-    },
+    header: "Phân loại",
+    cell: ({ row }) => (
+      <ul className="flex flex-col gap-2">
+        {row.original.variants.map((variant) => (
+          <VariantRow key={variant.id} variant={variant} />
+        ))}
+        <li>
+          <ProductVariant editMode={false} productId={row.original.id}>
+            <Button type="button" variant="ghost" className="h-8 gap-2 px-0">
+              <PlusCircle aria-hidden="true" className="h-5 w-5" />
+              Thêm phân loại
+            </Button>
+          </ProductVariant>
+        </li>
+      </ul>
+    ),
   },
   {
     accessorKey: "price",
-    header: "PRICE",
+    header: "Giá",
     cell: ({ row }) => {
       const prices = parseInt(row.getValue("price"));
 
@@ -163,7 +199,7 @@ export const columns: ColumnDef<ProductColumn>[] = [
   },
   {
     accessorKey: "image",
-    header: "IMAGE",
+    header: "Ảnh",
     cell: ({ row }) => {
       const cellImage = row.getValue("image") as string;
       const cellTitle = row.getValue("title") as string;
@@ -178,7 +214,7 @@ export const columns: ColumnDef<ProductColumn>[] = [
   {
     id: "actions",
 
-    header: "ACTIONS",
+    header: "Thao tác",
     cell: ActionCell,
   },
 ];

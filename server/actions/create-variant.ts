@@ -30,6 +30,7 @@ export const createVariant = adminAction
         id,
         productId,
         productType,
+        stock,
         tag,
         variantImages: newImg,
       },
@@ -86,6 +87,9 @@ export const createVariant = adminAction
               color,
               productType,
               productId,
+              // Only a new variant takes this: the table edits stock later,
+              // with a check for sales in between.
+              stock: stock ?? null,
             })
             .returning();
 
