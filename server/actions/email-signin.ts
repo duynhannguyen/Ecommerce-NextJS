@@ -1,5 +1,7 @@
 "use server";
 import { LoginSchema } from "@/types/login-schema";
+import { safeCallbackUrl } from "@/lib/safe-callback-url";
+import * as z from "zod";
 import { publicAction } from "../safe-action";
 import { db } from "@/server/index";
 import { eq } from "drizzle-orm";
@@ -13,8 +15,8 @@ import { AuthError } from "next-auth";
 const WRONG_PASSWORD = "Email hoặc mật khẩu không đúng.";
 
 export const emailSignIn = publicAction
-  .schema(LoginSchema)
-  .action(async ({ parsedInput: { email, password, code } }) => {
+  .schema(LoginSchema.extend({ callbackUrl: z.string().optional() }))
+  .action(async ({ parsedInput: { email, password, code, callbackUrl } }) => {
     const user = await db.query.users.findFirst({
       where: eq(users.email, email),
     });
@@ -48,7 +50,7 @@ export const emailSignIn = publicAction
         email,
         password,
         ...(user.twoFactorEnabled && { code }),
-        redirectTo: "/",
+        redirectTo: safeCallbackUrl(callbackUrl),
       });
       return { success: "Đăng nhập thành công." };
     } catch (error) {

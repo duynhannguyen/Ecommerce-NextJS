@@ -1,0 +1,71 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import ClearCart from "@/components/checkout/clear-cart";
+import { Button } from "@/components/ui/button";
+import { SITE } from "@/lib/site";
+import { auth } from "@/server/auth";
+import { getConfirmation } from "@/server/orders/confirmation";
+import { orderDeps } from "@/server/orders/deps";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: `Đơn hàng | ${SITE.shortName}` };
+
+type Props = { searchParams: { payment_intent?: string | string[] } };
+
+export default async function Page({ searchParams }: Props) {
+  const intent = searchParams.payment_intent;
+  const here =
+    typeof intent === "string"
+      ? `/thanh-toan/hoan-tat?payment_intent=${encodeURIComponent(intent)}`
+      : "/thanh-toan/hoan-tat";
+  const session = await auth();
+  if (!session?.user?.id) {
+    redirect(`/auth/login?callbackUrl=${encodeURIComponent(here)}`);
+  }
+
+  const result = await getConfirmation(orderDeps, session.user.id, intent);
+  const view = {
+    paid: {
+      title: "Cảm ơn bạn đã mua hàng!",
+      text: result.view === "paid" ? `Mã đơn của bạn: #${result.orderId}` : "",
+      href: "/dashboard/orders",
+      link: "Xem đơn hàng",
+    },
+    processing: {
+      title: "Ngân hàng đang xử lý",
+      text: "Ngân hàng đang xử lý. Bạn không cần trả lại lần nữa.",
+      href: "/dashboard/orders",
+      link: "Xem đơn hàng",
+    },
+    unpaid: {
+      title: "Đơn chưa được thanh toán",
+      text: "Bạn quay lại trang thanh toán để thử lại nhé.",
+      href: "/thanh-toan",
+      link: "Về trang thanh toán",
+    },
+    unknown: {
+      title: "Chưa kiểm tra được thanh toán",
+      text: "Bạn đợi một chút rồi tải lại trang nhé. Đừng trả thêm lần nữa.",
+      href: here,
+      link: "Tải lại",
+    },
+  }[result.view];
+
+  return (
+    <main className="mx-auto max-w-md space-y-4 py-12 text-center">
+      <h1 className="text-2xl font-bold">{view.title}</h1>
+      <p className="break-words">{view.text}</p>
+      <Button asChild>
+        {/* A plain link, so that "Tải lại" asks the server again. */}
+        {result.view === "unknown" ? (
+          <a href={view.href}>{view.link}</a>
+        ) : (
+          <Link href={view.href}>{view.link}</Link>
+        )}
+      </Button>
+      {result.view === "paid" && result.justPaid && <ClearCart />}
+    </main>
+  );
+}

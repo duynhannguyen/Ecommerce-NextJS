@@ -4,7 +4,7 @@ import { normalizeStatus, type OrderStatus } from "@/lib/order-status";
 import { orders } from "../schema";
 import type { OrderDeps } from "./deps";
 
-/** The old checkout writes "pending" until the new one replaces it. */
+/** Orders of the old checkout can still be "pending". */
 const UNPAID = ["awaiting_payment", "pending"];
 
 /**

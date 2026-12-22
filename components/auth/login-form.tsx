@@ -30,7 +30,13 @@ import { cn } from "@/lib/utils";
 import { useState } from "react";
 import FormError from "./form-error";
 import FormSuccess from "./form-success";
-const LoginForm = ({ oauthError }: { oauthError?: string }) => {
+const LoginForm = ({
+  oauthError,
+  callbackUrl,
+}: {
+  oauthError?: string;
+  callbackUrl: string;
+}) => {
   const form = useForm<z.infer<typeof LoginSchema>>({
     resolver: zodResolver(LoginSchema),
     defaultValues: {
@@ -64,7 +70,7 @@ const LoginForm = ({ oauthError }: { oauthError?: string }) => {
   const onSubmit = (values: z.infer<typeof LoginSchema>) => {
     setError("");
     setSuccess("");
-    execute(values);
+    execute({ ...values, callbackUrl });
   };
 
   return (
@@ -73,6 +79,7 @@ const LoginForm = ({ oauthError }: { oauthError?: string }) => {
       BackButtonHref="/auth/register"
       BackButtonLabel="Create new account"
       showSocials={true}
+      callbackUrl={callbackUrl}
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>

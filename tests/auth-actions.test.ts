@@ -318,3 +318,25 @@ test("link đặt lại mật khẩu chỉ dùng một lần", async () => {
   const { password } = await findUser();
   expect(await bcrypt.compare("mat-khau-moi", password!)).toBe(true);
 });
+
+test.each([
+  ["/thanh-toan", "/thanh-toan"],
+  ["//evil.example", "/"],
+  ["https://evil.example", "/"],
+])("đăng nhập xong quay về %s → %s", async (callbackUrl, redirectTo) => {
+  await addUser();
+  await emailSignIn({ ...login, callbackUrl });
+  expect(signIn).toHaveBeenCalledWith("credentials", { ...login, redirectTo });
+});
+
+test("đăng nhập 2 bước cũng giữ callbackUrl", async () => {
+  await addUser({ twoFactorEnabled: true });
+  await emailSignIn({ ...login, callbackUrl: "/thanh-toan" });
+  const [row] = await db.select().from(twoFactorTokens);
+  await emailSignIn({ ...login, code: row.token, callbackUrl: "/thanh-toan" });
+  expect(signIn).toHaveBeenCalledWith("credentials", {
+    ...login,
+    code: row.token,
+    redirectTo: "/thanh-toan",
+  });
+});

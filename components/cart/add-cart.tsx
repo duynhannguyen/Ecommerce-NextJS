@@ -1,29 +1,19 @@
 "use client";
 
-import { useCartStore } from "@/lib/client-store";
+import { MAX_LINES, useCartStore } from "@/lib/client-store";
+import { MAX_QUANTITY } from "@/lib/pricing/quote";
 import { useState } from "react";
 import { Button } from "../ui/button";
 import { Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 type AddCartProps = {
-  id: number;
-  productId: number;
-  title: string;
-  price: number;
-  type: string;
-  image: string;
+  variantId: number;
+  name: string;
 };
 
-export default function AddCart({
-  id,
-  productId,
-  title,
-  price,
-  type,
-  image,
-}: AddCartProps) {
-  const { addToCart } = useCartStore();
+export default function AddCart({ variantId, name }: AddCartProps) {
+  const add = useCartStore((state) => state.add);
   const [quantity, setQuantity] = useState(1);
 
   return (
@@ -31,7 +21,7 @@ export default function AddCart({
       <div className="my-4 flex items-center justify-stretch gap-4">
         <Button
           type="button"
-          aria-label="Decrease quantity"
+          aria-label="Giảm số lượng"
           onClick={() => {
             if (quantity > 1) setQuantity(quantity - 1);
           }}
@@ -45,14 +35,15 @@ export default function AddCart({
           aria-live="polite"
           className="flex h-10 flex-1 items-center justify-center rounded-md bg-muted text-sm font-semibold tabular-nums text-foreground"
         >
-          Quantity: {quantity}
+          Số lượng: {quantity}
         </div>
         <Button
           type="button"
-          aria-label="Increase quantity"
+          aria-label="Tăng số lượng"
           onClick={() => {
-            setQuantity(quantity + 1);
+            if (quantity < MAX_QUANTITY) setQuantity(quantity + 1);
           }}
+          disabled={quantity >= MAX_QUANTITY}
           className="text-primary"
           variant="secondary"
         >
@@ -62,20 +53,19 @@ export default function AddCart({
       <Button
         type="button"
         onClick={() => {
-          toast.success(`Added ${title} ${type} to your cart!`);
-          addToCart({
-            id: productId,
-            name: `${title} ${type}`,
-            image,
-            price,
-            variant: {
-              variantId: id,
-              quantity,
-            },
-          });
+          const { lines } = useCartStore.getState();
+          if (
+            lines.length >= MAX_LINES &&
+            !lines.some((line) => line.variantId === variantId)
+          ) {
+            toast.error(`Giỏ hàng chỉ chứa được ${MAX_LINES} món khác nhau.`);
+            return;
+          }
+          add(variantId, quantity);
+          toast.success(`Đã thêm ${name} vào giỏ.`);
         }}
       >
-        Add to cart
+        Thêm vào giỏ
       </Button>
     </>
   );

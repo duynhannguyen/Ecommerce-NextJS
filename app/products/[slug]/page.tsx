@@ -77,7 +77,6 @@ export default async function Page({ params }: { params: { slug: string } }) {
   const reviewAvg = getReviewAvarage(
     variant.product.reviews.map((rating) => rating.rating)
   );
-  const defaultImage = variant.variantsImages[0]?.url ?? "";
 
   return (
     <main>
@@ -129,12 +128,8 @@ export default async function Page({ params }: { params: { slug: string } }) {
           <Coupon couponList={availableCode} />
 
           <AddCart
-            id={variant.id}
-            productId={variant.productId}
-            title={variant.product.title}
-            price={variant.product.price}
-            type={variant.productType}
-            image={defaultImage}
+            variantId={variant.id}
+            name={`${variant.product.title} ${variant.productType}`}
           />
         </div>
       </section>

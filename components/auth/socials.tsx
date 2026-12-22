@@ -4,7 +4,7 @@ import { signIn } from "next-auth/react";
 import { Button } from "../ui/button";
 import { FcGoogle } from "react-icons/fc";
 import { FaGithub } from "react-icons/fa6";
-const Socials = () => {
+const Socials = ({ callbackUrl = "/" }: { callbackUrl?: string }) => {
   return (
     <div className="flex flex-col items-center w-full gap-4 ">
       <Button
@@ -13,7 +13,7 @@ const Socials = () => {
         onClick={() =>
           signIn("google", {
             redirect: false,
-            callbackUrl: "/",
+            callbackUrl,
           })
         }
       >
@@ -26,7 +26,7 @@ const Socials = () => {
         onClick={() =>
           signIn("github", {
             redirect: false,
-            callbackUrl: "/",
+            callbackUrl,
           })
         }
       >

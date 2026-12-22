@@ -1,4 +1,5 @@
 import LoginForm from "@/components/auth/login-form";
+import { safeCallbackUrl } from "@/lib/safe-callback-url";
 
 // next-auth sends OAuth failures here as ?error=<type>.
 const oauthMessage = (error?: string) => {
@@ -9,8 +10,17 @@ const oauthMessage = (error?: string) => {
   return "Chưa đăng nhập được. Bạn thử lại nhé.";
 };
 
-const LogIn = ({ searchParams }: { searchParams: { error?: string } }) => {
-  return <LoginForm oauthError={oauthMessage(searchParams.error)} />;
+const LogIn = ({
+  searchParams,
+}: {
+  searchParams: { error?: string; callbackUrl?: string };
+}) => {
+  return (
+    <LoginForm
+      oauthError={oauthMessage(searchParams.error)}
+      callbackUrl={safeCallbackUrl(searchParams.callbackUrl)}
+    />
+  );
 };
 
 export default LogIn;

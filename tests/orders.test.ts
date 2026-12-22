@@ -379,6 +379,7 @@ describe("placeOrder", () => {
       message: ALREADY_PAID,
       quote: null,
       paidOrderId: first.orderId,
+      cartPaid: true,
     });
     expect(await statuses()).toEqual(["paid"]);
     expect(await stockOf(shop.variants.but)).toBe(8);
@@ -394,6 +395,7 @@ describe("placeOrder", () => {
       ok: false,
       message: ALREADY_PAID,
       paidOrderId: first.orderId,
+      cartPaid: false,
     });
     expect(await statuses()).toEqual(["paid"]);
     expect(await stockOf(shop.variants.but)).toBe(8);
@@ -449,6 +451,7 @@ describe("không thu tiền hai lần", () => {
     message: ALREADY_PAID,
     quote: null,
     paidOrderId: orderId,
+    cartPaid: true,
   });
 
   test("lỡ webhook, 30 phút sau đặt lại thì không tạo đơn mới", async () => {
@@ -490,6 +493,23 @@ describe("không thu tiền hai lần", () => {
     );
     expect(await stockOf(shop.variants.but)).toBe(5);
   });
+
+  test.each([
+    ["cùng giỏ", 2, true],
+    ["giỏ khác", 5, false],
+  ])(
+    "đơn hết hạn đã trả tiền, đặt lại %s",
+    async (_name, quantity, cartPaid) => {
+      const first = await paidFirst();
+      wait(31);
+
+      expect(await place({ lines: [but(quantity)] })).toEqual({
+        ...paidResult(first.orderId),
+        cartPaid,
+      });
+      expect(await statuses()).toEqual(["paid"]);
+    }
+  );
 
   test("giỏ khác thì không bị chặn", async () => {
     const first = await paidFirst();

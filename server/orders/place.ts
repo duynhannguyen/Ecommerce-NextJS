@@ -27,6 +27,8 @@ export type PlaceResult =
       message: string;
       quote: Quote | null;
       paidOrderId?: number;
+      /** With paidOrderId: that order is for the cart just sent. */
+      cartPaid?: boolean;
     };
 
 type PlaceInput = {
@@ -50,11 +52,12 @@ const failed = (message: string, quote: Quote | null = null): PlaceResult => ({
   message,
   quote,
 });
-const alreadyPaid = (orderId: number): PlaceResult => ({
+const alreadyPaid = (orderId: number, cartPaid: boolean): PlaceResult => ({
   ok: false,
   message: "Đơn trước của bạn đã thanh toán xong.",
   quote: null,
   paidOrderId: orderId,
+  cartPaid,
 });
 const stillProcessing = () =>
   failed("Đơn trước đang được xử lý. Bạn đợi một phút rồi thử lại nhé.");
@@ -204,7 +207,7 @@ async function attachPayment(
     // Succeeded means a second request got this intent and it is paid.
     if ((await d.stripe.cancel(intent.id)) === "succeeded") {
       await settlePayment(d, intent.id);
-      return alreadyPaid(orderId);
+      return alreadyPaid(orderId, true);
     }
   } catch (error) {
     logFailure(
@@ -238,7 +241,7 @@ async function startPayment(
     if (!createdHere) return failed(PAYMENT_UNREACHABLE);
     try {
       const outcome = await releaseOrder(d, orderId, "cancelled");
-      if (outcome === "paid") return alreadyPaid(orderId);
+      if (outcome === "paid") return alreadyPaid(orderId, true);
     } catch (releaseError) {
       // The hold expires by itself.
       logFailure("Could not release the order", orderId, releaseError);
@@ -269,7 +272,7 @@ async function resume(
     if (intent.status === "processing") return stillProcessing();
     if (intent.status === "succeeded") {
       await settlePayment(d, paymentIntentId);
-      return alreadyPaid(orderId);
+      return alreadyPaid(orderId, true);
     }
     if (!intent.clientSecret) return failed(PAYMENT_UNREACHABLE);
     return { ok: true, orderId, amount, clientSecret: intent.clientSecret };
@@ -282,8 +285,11 @@ async function resume(
 /** Cancels the previous waiting order. Returns a result only if it cannot. */
 async function replace(
   d: OrderDeps,
-  orderId: number
+  { id: orderId, fingerprint }: WaitingOrder,
+  cartFingerprint: string
 ): Promise<PlaceResult | null> {
+  const paidResult = () =>
+    alreadyPaid(orderId, fingerprint === cartFingerprint);
   let outcome: Awaited<ReturnType<typeof releaseOrder>>;
   try {
     outcome = await releaseOrder(d, orderId, "cancelled");
@@ -292,7 +298,7 @@ async function replace(
     return failed(PAYMENT_UNREACHABLE);
   }
   if (outcome === "released") return null;
-  if (outcome === "paid") return alreadyPaid(orderId);
+  if (outcome === "paid") return paidResult();
 
   // Skipped: the payment is processing, or another request closed the order.
   const [current] = await d.db
@@ -300,7 +306,7 @@ async function replace(
     .from(orders)
     .where(eq(orders.id, orderId));
   if (current?.status === "awaiting_payment") return stillProcessing();
-  if (current?.status === "paid") return alreadyPaid(orderId);
+  if (current?.status === "paid") return paidResult();
   return null;
 }
 
@@ -339,7 +345,7 @@ async function attempt(
   const waiting = await findWaitingOrder(d, userId);
   // Read after the waiting order: a payment between the two reads is seen here.
   const paid = await findJustPaid(d, userId, fingerprint);
-  if (paid) return alreadyPaid(paid.id);
+  if (paid) return alreadyPaid(paid.id, true);
 
   // Before the quote: a waiting order keeps its price and its stock.
   if (
@@ -365,7 +371,7 @@ async function attempt(
   }
 
   if (waiting) {
-    const blocked = await replace(d, waiting.id);
+    const blocked = await replace(d, waiting, fingerprint);
     if (blocked) return blocked;
   }
 
@@ -396,16 +402,19 @@ export async function placeOrder(
   d: OrderDeps,
   input: PlaceInput
 ): Promise<PlaceResult> {
+  const fingerprint = fingerprintOf(input);
   // The customer's own order first: it can turn out to be paid.
   const own = await findWaitingOrder(d, input.userId);
   if (own?.expiresAt && own.expiresAt <= d.now()) {
     try {
       const outcome = await releaseOrder(d, own.id, "expired");
-      if (outcome === "paid") return alreadyPaid(own.id);
+      if (outcome === "paid") {
+        return alreadyPaid(own.id, own.fingerprint === fingerprint);
+      }
     } catch (error) {
       logFailure("Could not release the expired order", own.id, error);
     }
   }
   await releaseExpiredOrders(d, RELEASES_PER_CHECKOUT);
-  return attempt(d, input, fingerprintOf(input), true);
+  return attempt(d, input, fingerprint, true);
 }

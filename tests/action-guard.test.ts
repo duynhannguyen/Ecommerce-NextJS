@@ -25,6 +25,9 @@ test("chỉ safe-action.ts tạo client", () =>
 test.each(ADMIN)("%s dùng adminAction", (f) =>
   expect(read(`server/actions/${f}.ts`)).toMatch(/= adminAction\b/));
 
+test("place-order dùng userAction: chỉ người đăng nhập đặt được", () =>
+  expect(read("server/actions/place-order.ts")).toMatch(/= userAction\b/));
+
 test("file dùng publicAction phải nằm trong danh sách", () => {
   const names = filesContaining("publicAction")
     .filter((file) => file !== "server/safe-action.ts")
