@@ -5,6 +5,8 @@ const path = (relative: string) =>
   fileURLToPath(new URL(relative, import.meta.url));
 
 export default defineConfig({
+  // tsconfig keeps JSX for Next.js. Tests that import components need it built.
+  oxc: { jsx: { runtime: "automatic" } },
   resolve: {
     alias: {
       "@": path("./"),

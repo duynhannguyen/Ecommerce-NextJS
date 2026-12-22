@@ -16,7 +16,7 @@ import { useCartStore } from "@/lib/client-store";
 import { formatPrice } from "@/lib/format-price";
 import { GENERIC_ERROR } from "@/lib/generic-error";
 import getStripe from "@/lib/get-stripe";
-import { rememberOrder } from "@/lib/paid-order";
+import { rememberOrder, takeOrder } from "@/lib/paid-order";
 import { MIN_ORDER, type Quote } from "@/lib/pricing/quote";
 import { useCartQuote } from "@/lib/use-cart-quote";
 import { placeOrder } from "@/server/actions/place-order";
@@ -75,7 +75,7 @@ function PaymentForm({
     const { lines, clear } = useCartStore.getState();
     // A wallet sheet must not show the amount of an earlier try.
     elements.update({ amount: quote.total });
-    // No await before this: it checks the fields and can open a wallet sheet.: it checks the fields and can open a wallet sheet.
+    // No await before this: it checks the fields and can open a wallet sheet.
     const { error: fieldError } = await elements.submit();
     if (fieldError) {
       return problem(fieldError.message ?? stripeErrorMessage());
@@ -105,6 +105,9 @@ function PaymentForm({
         toast.success(data.error);
         router.push("/dashboard/orders");
         if (data.cartPaid) clear();
+        // Nothing is left to clear for that order. A later visit to its
+        // confirmation page must not empty a newer cart.
+        takeOrder(data.paidOrderId);
         return;
       }
       if (data.quote) refreshQuote();

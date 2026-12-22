@@ -1,8 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import Lottie from "lottie-react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useCartStore } from "@/lib/client-store";
 import { formatPrice } from "@/lib/format-price";
@@ -10,6 +10,13 @@ import { MAX_QUANTITY, type Quote, type QuoteLine } from "@/lib/pricing/quote";
 import { useCartQuote } from "@/lib/use-cart-quote";
 import emptyBox from "@/public/empty-box.json";
 import { Button } from "../ui/button";
+
+// The library reads `document` on import, and the server has none. The space
+// of the animation is kept while it loads.
+const Lottie = dynamic(() => import("lottie-react"), {
+  ssr: false,
+  loading: () => <div className="h-64" />,
+});
 
 function lineErrorText({ error, maxQuantity }: QuoteLine) {
   if (error === "OUT_OF_STOCK") return "Hết hàng";
