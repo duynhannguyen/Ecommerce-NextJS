@@ -5,13 +5,13 @@ import * as z from "zod";
 import { db } from "..";
 import { eq } from "drizzle-orm";
 import { productVariants } from "../schema";
-import { revalidatePath } from "next/cache";
 import algoliasearch from "algoliasearch";
 import {
   HAS_ORDERS_ERROR,
   hasOrders,
   isForeignKeyError,
 } from "../catalog/guards";
+import { revalidateVariantPages, variantIdsOf } from "../catalog/revalidate";
 
 const client = algoliasearch(
   process.env.NEXT_PUBLIC_ALGOLIA_ID!,
@@ -34,7 +34,8 @@ export const deleteVariant = adminAction
 
       algoliaIndex.deleteObject(deletedVariant[0].id.toString());
 
-      revalidatePath("/dashboard/products");
+      const siblings = await variantIdsOf(db, deletedVariant[0].productId);
+      revalidateVariantPages([id, ...siblings]);
       return { success: `Đã xóa phân loại ${deletedVariant[0].productType}.` };
     } catch (error) {
       if (isForeignKeyError(error)) return { error: HAS_ORDERS_ERROR };

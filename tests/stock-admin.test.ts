@@ -210,6 +210,7 @@ describe("setStock", () => {
       stock: 3,
     });
     expect((await variantRow(id())).stock).toBe(3);
+    expect(revalidated()).toEqual(["/dashboard/products"]);
   });
 
   test("so được cả giá trị null", async () => {
@@ -308,6 +309,23 @@ describe("xóa", () => {
     expect(product?.data?.success).toBeTruthy();
     expect(await variantRow(shop.variants.soLimited)).toBeUndefined();
     expect(await productRow(shop.products.but)).toBeUndefined();
+  });
+
+  test("xóa xong thì trang shop bỏ món đó ngay", async () => {
+    await deleteVariant({ id: shop.variants.soLimited });
+    expect(revalidated()).toEqual(
+      expect.arrayContaining([
+        "/",
+        `/products/${shop.variants.soLimited}`,
+        `/products/${shop.variants.soUntracked}`,
+      ])
+    );
+
+    revalidatePath.mockClear();
+    await deleteProduct({ id: shop.products.so });
+    expect(revalidated()).toEqual(
+      expect.arrayContaining(["/", `/products/${shop.variants.soUntracked}`])
+    );
   });
 });
 

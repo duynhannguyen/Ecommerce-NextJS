@@ -1,6 +1,7 @@
 "use server";
 
 import { and, eq, isNull } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { SetStockSchema } from "@/types/variant-schema";
 import { db } from "..";
 import { revalidateProduct } from "../catalog/revalidate";
@@ -35,6 +36,8 @@ export const setStock = adminAction
       .from(productVariants)
       .where(eq(productVariants.id, variantId));
     if (!current) return { error: "Không tìm thấy phân loại này." };
+    // The admin's page is older than the stock it shows.
+    revalidatePath("/dashboard/products");
     const now =
       current.stock === null
         ? "đang chưa theo dõi"
