@@ -1,14 +1,13 @@
 "use server";
 
-import { createSafeActionClient } from "next-safe-action";
+import { adminAction } from "../safe-action";
 import z from "zod";
 import { db } from "..";
 import { Product } from "../schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
-const action = createSafeActionClient();
-export const deleteProduct = action
+export const deleteProduct = adminAction
   .schema(
     z.object({
       id: z.number(),

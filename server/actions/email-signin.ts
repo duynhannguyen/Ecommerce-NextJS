@@ -1,6 +1,6 @@
 "use server";
 import { LoginSchema } from "@/types/login-schema";
-import { createSafeActionClient } from "next-safe-action";
+import { publicAction } from "../safe-action";
 import { db } from "@/server/index";
 import { eq } from "drizzle-orm";
 import { twoFactorTokens, users } from "../schema";
@@ -13,9 +13,7 @@ import sendVerificationEmail, { sendTwoFactorTokenEmail } from "./email";
 import { signIn } from "../auth";
 import { AuthError } from "next-auth";
 
-const action = createSafeActionClient();
-
-export const emailSignIn = action
+export const emailSignIn = publicAction
   .schema(LoginSchema)
   .action(async ({ parsedInput: { email, password, code } }) => {
     try {

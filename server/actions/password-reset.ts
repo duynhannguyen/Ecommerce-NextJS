@@ -1,16 +1,14 @@
 "use server";
 
 import { ResetSchema } from "@/types/reset-schema";
-import { createSafeActionClient } from "next-safe-action";
+import { publicAction } from "../safe-action";
 import { db } from "..";
 import { eq } from "drizzle-orm";
 import { users } from "../schema";
 import { generatePasswordResetToken } from "./tokens";
 import { sendPasswordResetEmail } from "./email";
 
-const action = createSafeActionClient();
-
-export const passwordReset = action
+export const passwordReset = publicAction
   .schema(ResetSchema)
   .action(async ({ parsedInput: { email } }) => {
     const exitstingUser = db.query.users.findFirst({

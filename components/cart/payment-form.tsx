@@ -11,6 +11,7 @@ import { Button } from "../ui/button";
 import { useState } from "react";
 import { createPaymentIntent } from "@/server/actions/create-payment-intent";
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { createOrder } from "@/server/actions/create-order";
 import { toast } from "sonner";
 import FormError from "../auth/form-error";
@@ -51,6 +52,10 @@ export default function PaymentForm({ totalPrice }: { totalPrice: number }) {
   const { execute: createOrderExecute, status: createOrderStatus } = useAction(
     createOrder,
     {
+      onError: ({ error }) => {
+        setLoading(false);
+        toast.error(error.serverError ?? GENERIC_ERROR);
+      },
       onSuccess: (data) => {
         if (data.data?.error) {
           toast.error(data.data?.error);
@@ -68,6 +73,9 @@ export default function PaymentForm({ totalPrice }: { totalPrice: number }) {
   const { execute: verifyCodeExecute, status: verifyCodeSatus } = useAction(
     verifyDiscountCode,
     {
+      onError: ({ error }) => {
+        toast.error(error.serverError ?? GENERIC_ERROR);
+      },
       onSuccess: (data) => {
         if (data.data?.success) {
           const discountCode = data.data?.success;
@@ -202,6 +210,11 @@ export default function PaymentForm({ totalPrice }: { totalPrice: number }) {
       discountCodeId: couponId,
       currency: "vnd",
     });
+    if (!data?.data) {
+      setLoading(false);
+      setErrorMessage(data?.serverError ?? GENERIC_ERROR);
+      return;
+    }
     if (data?.data?.error) {
       setLoading(false);
       setErrorMessage(data.data.error);

@@ -1,12 +1,8 @@
-import { auth } from "@/server/auth";
-import { redirect } from "next/navigation";
+import { requireAdmin } from "@/server/require-admin";
 import ProductForm from "./product-form";
 
 const AddProduct = async () => {
-  const session = await auth();
-  if (session?.user.role !== "admin") {
-    redirect("/dashboard/settings");
-  }
+  await requireAdmin();
 
   return <ProductForm />;
 };

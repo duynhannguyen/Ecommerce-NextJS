@@ -1,7 +1,7 @@
 "use server";
 
 import { RegisterSchema } from "@/types/register-schema";
-import { createSafeActionClient } from "next-safe-action";
+import { publicAction } from "../safe-action";
 import { db } from "..";
 import { users } from "../schema";
 import { eq } from "drizzle-orm";
@@ -9,9 +9,7 @@ import bcrypt from "bcrypt";
 import generateEmailVerificationToken from "./tokens";
 import sendVerificationEmail from "./email";
 
-const action = createSafeActionClient();
-
-export const EmailRegister = action
+export const EmailRegister = publicAction
   .schema(RegisterSchema)
   .action(async ({ parsedInput: { email, password, name } }) => {
     const exitstingUser = await db.query.users.findFirst({

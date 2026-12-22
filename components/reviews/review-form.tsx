@@ -26,6 +26,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { addReviews } from "@/server/actions/add-review";
 import { toast } from "sonner";
 export default function ReviewForm() {
@@ -33,6 +34,9 @@ export default function ReviewForm() {
   const productId = Number(params.get("productId"));
 
   const { execute, status } = useAction(addReviews, {
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? GENERIC_ERROR);
+    },
     onSuccess: (data) => {
       if (data.data?.error) {
         toast.error(data.data?.error);

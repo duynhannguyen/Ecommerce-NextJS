@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Tiptap from "./tiptap";
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { createProduct } from "@/server/actions/create-product";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -67,6 +68,10 @@ export default function ProductForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editMode]);
   const { execute, status } = useAction(createProduct, {
+    onError: ({ error }) => {
+      toast.dismiss();
+      toast.error(error.serverError ?? GENERIC_ERROR);
+    },
     onSuccess(data) {
       if (data.data?.success) {
         router.push("/dashboard/products");

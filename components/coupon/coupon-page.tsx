@@ -40,6 +40,7 @@ import { formatDiscount } from "@/lib/format-discount-type";
 import { formatNumber } from "@/lib/format-number";
 import { toggleActiveCode } from "@/server/actions/toggle-active-code";
 import { toast } from "sonner";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { deleteDiscountCode } from "@/server/actions/delete-code";
 
 export default function CouponPage({
@@ -48,6 +49,9 @@ export default function CouponPage({
 }: CouponPageProps) {
   const toggleDiscountCode = async (id: string, status: boolean) => {
     const toggleCode = await toggleActiveCode({ id, status });
+    if (!toggleCode?.data) {
+      return toast.error(toggleCode?.serverError ?? GENERIC_ERROR);
+    }
     if (toggleCode?.data?.success) {
       return toast.success(toggleCode.data.success);
     }
@@ -58,6 +62,9 @@ export default function CouponPage({
 
   const HandleDeleteCode = async (id: string) => {
     const deleteCode = await deleteDiscountCode({ id });
+    if (!deleteCode?.data) {
+      return toast.error(deleteCode?.serverError ?? GENERIC_ERROR);
+    }
     if (deleteCode?.data?.success) {
       return toast.success(deleteCode.data.success);
     }

@@ -1,13 +1,12 @@
 "use server";
 
-import { createSafeActionClient } from "next-safe-action";
+import { adminAction } from "../safe-action";
 import * as z from "zod";
 import { db } from "..";
 import { eq } from "drizzle-orm";
 import { productVariants } from "../schema";
 import { revalidatePath } from "next/cache";
 import algoliasearch from "algoliasearch";
-const action = createSafeActionClient();
 
 const client = algoliasearch(
   process.env.NEXT_PUBLIC_ALGOLIA_ID!,
@@ -16,7 +15,7 @@ const client = algoliasearch(
 
 const algoliaIndex = client.initIndex("products");
 
-export const deleteVariant = action
+export const deleteVariant = adminAction
   .schema(z.object({ id: z.number() }))
   .action(async ({ parsedInput: { id } }) => {
     try {

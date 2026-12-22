@@ -1,8 +1,10 @@
 import { db } from "@/server";
+import { requireAdmin } from "@/server/require-admin";
 import placeholder from "@/public/placeholder_small.jpg";
 import { DataTable } from "./data-table";
 import { columns } from "./columns";
 const Products = async () => {
+  await requireAdmin();
   const products = await db.query.Product.findMany({
     with: {
       productVariants: { with: { variantsImages: true, variantsTags: true } },

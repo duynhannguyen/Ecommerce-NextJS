@@ -28,6 +28,8 @@ import FormError from "@/components/auth/form-error";
 import FormSuccess from "@/components/auth/form-success";
 import { useState } from "react";
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
+import { toast } from "sonner";
 import { settings } from "@/server/actions/settings";
 import { UploadButton } from "@/app/api/uploadthing/upload";
 
@@ -56,8 +58,8 @@ export default function SettingsCard(session: SettingsForm) {
       if (data.data?.success) setSuccess(data.data.success);
       if (data.data?.error) setError(data.data.error);
     },
-    onError: (error) => {
-      setError("Something went wrong");
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? GENERIC_ERROR);
     },
   });
 

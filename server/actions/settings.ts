@@ -1,28 +1,25 @@
 "use server";
 
 import { SettingSchema } from "@/types/settings-shema";
-import { createSafeActionClient } from "next-safe-action";
+import { userAction } from "../safe-action";
 import { auth } from "../auth";
 import { db } from "..";
 import { eq } from "drizzle-orm";
 import { users } from "../schema";
 import bcrypt from "bcrypt";
 import { revalidatePath } from "next/cache";
-const action = createSafeActionClient();
-export const settings = action
+
+export const settings = userAction
   .schema(SettingSchema)
-  .action(async ({ parsedInput: values }) => {
-    const user = await auth();
-    if (!user) {
-      return { error: "User not found" };
-    }
+  .action(async ({ parsedInput: values, ctx }) => {
+    const session = await auth();
     const existingUser = await db.query.users.findFirst({
-      where: eq(users.id, user.user.id),
+      where: eq(users.id, ctx.userId),
     });
     if (!existingUser) {
       return { error: "User is not found" };
     }
-    if (user.user.isOAuth) {
+    if (session?.user.isOAuth) {
       values.email = undefined;
       values.password = undefined;
       values.newPassword = undefined;

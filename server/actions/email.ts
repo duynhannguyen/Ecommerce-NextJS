@@ -1,10 +1,9 @@
-"use server";
+import "server-only";
 import { getEmailFrom, getSiteUrl, SITE } from "@/lib/site";
 import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_APIKEY);
 
-// Not exported: every export of a "use server" file is a public action.
 const send = async (to: string, subject: string, html: string) => {
   const { error } = await resend.emails.send({
     from: getEmailFrom(),

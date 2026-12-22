@@ -1,3 +1,4 @@
+import { auth } from "@/server/auth";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError } from "uploadthing/server";
 
@@ -8,16 +9,28 @@ export const ourFileRouter = {
   // Define as many FileRoutes as you like, each with a unique routeSlug
   avatarUploader: f({ image: { maxFileSize: "2MB" } })
     // Set permissions and file types for this FileRoute
-
+    .middleware(async () => {
+      const session = await auth();
+      if (!session?.user?.id) throw new UploadThingError("Unauthorized");
+      return { userId: session.user.id };
+    })
     .onUploadComplete(async ({ metadata, file }) => {
       // This code RUNS ON YOUR SERVER after upload
     }),
 
   variantUploader: f({
     image: { maxFileSize: "4MB", maxFileCount: 10 },
-  }).onUploadComplete(async ({ metadata, file }) => {
-    console.log(file);
-  }),
+  })
+    .middleware(async () => {
+      const session = await auth();
+      if (session?.user?.role !== "admin") {
+        throw new UploadThingError("Unauthorized");
+      }
+      return { userId: session.user.id };
+    })
+    .onUploadComplete(async ({ metadata, file }) => {
+      console.log(file);
+    }),
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof ourFileRouter;

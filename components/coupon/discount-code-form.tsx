@@ -24,6 +24,7 @@ import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { useForm } from "react-hook-form";
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { addDiscountCode } from "@/server/actions/add-discount-code";
 import * as z from "zod";
 import { discountCodeSchema } from "@/types/discount-code-schema";
@@ -53,6 +54,10 @@ export default function DiscountCodeForm({
   today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
 
   const { execute, status } = useAction(addDiscountCode, {
+    onError: ({ error }) => {
+      toast.dismiss();
+      toast.error(error.serverError ?? GENERIC_ERROR);
+    },
     onExecute: () => {
       toast.loading("Creating coupon...", { duration: 500 });
     },

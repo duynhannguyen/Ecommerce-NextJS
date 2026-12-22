@@ -5,6 +5,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { db } from "@/server";
+import { requireAdmin } from "@/server/require-admin";
 import { orderProduct } from "@/server/schema";
 import { desc } from "drizzle-orm";
 import Sales from "./sales";
@@ -13,6 +14,7 @@ import Revenue from "./revenue";
 export const revalidate = 0;
 
 export default async function Analytics() {
+  await requireAdmin();
   const totalOrders = await db.query.orderProduct.findMany({
     orderBy: [desc(orderProduct.id)],
     limit: 10,

@@ -1,14 +1,12 @@
 "use server";
 
 import { discountCodeSchema } from "@/types/discount-code-schema";
-import { createSafeActionClient } from "next-safe-action";
+import { adminAction } from "../safe-action";
 import { db } from "..";
 import { eq } from "drizzle-orm";
 import { discountCode, discountCodeProduct } from "../schema";
 
-const action = createSafeActionClient();
-
-export const addDiscountCode = action
+export const addDiscountCode = adminAction
   .schema(discountCodeSchema)
   .action(
     async ({

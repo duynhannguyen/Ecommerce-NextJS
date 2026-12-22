@@ -1,15 +1,13 @@
 "use server";
 
 import { ProductSchema } from "@/types/product-shema";
-import { createSafeActionClient } from "next-safe-action";
+import { adminAction } from "../safe-action";
 import { db } from "..";
 import { eq } from "drizzle-orm";
 import { Product } from "../schema";
 import { revalidatePath } from "next/cache";
 
-const action = createSafeActionClient();
-
-export const createProduct = action
+export const createProduct = adminAction
   .schema(ProductSchema)
   .action(async ({ parsedInput: { descriptions, id, title, price } }) => {
     const Numberprice = parseInt(price.replace(/\./g, ""), 10);

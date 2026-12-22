@@ -1,13 +1,12 @@
 "use server";
 import { PaymentIntentSchema } from "@/types/payment-intent-schema";
-import { createSafeActionClient } from "next-safe-action";
+import { userAction } from "../safe-action";
 import Stripe from "stripe";
 import { auth } from "../auth";
 
-const action = createSafeActionClient();
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
-export const createPaymentIntent = action
+export const createPaymentIntent = userAction
   .schema(PaymentIntentSchema)
   .action(async ({ parsedInput: { amount, currency, discountCodeId } }) => {
     const user = await auth();

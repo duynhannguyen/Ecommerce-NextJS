@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import Image from "next/image";
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { deleteProduct } from "@/server/actions/delete-product";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -35,6 +36,9 @@ type ProductColumn = {
 
 const deleteProductWrapper = async (id: number) => {
   const product = await deleteProduct({ id });
+  if (product?.serverError) {
+    return toast.error(product.serverError);
+  }
   if (!product?.data) {
     return Error("No data found");
   }
@@ -48,6 +52,10 @@ const deleteProductWrapper = async (id: number) => {
 
 const ActionCell = ({ row }: { row: Row<ProductColumn> }) => {
   const { execute, status } = useAction(deleteProduct, {
+    onError: ({ error }) => {
+      toast.dismiss();
+      toast.error(error.serverError ?? GENERIC_ERROR);
+    },
     onSuccess: (data) => {
       if (data.data?.success) {
         toast.success(data.data.success);

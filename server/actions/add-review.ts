@@ -1,28 +1,19 @@
 "use server";
 
 import { ReviewSchema } from "@/types/reviews-schema";
-import { createSafeActionClient } from "next-safe-action";
-import { auth } from "../auth";
+import { userAction } from "../safe-action";
 import { db } from "..";
 import { and, eq } from "drizzle-orm";
 import { reviews } from "../schema";
 import { revalidateTag } from "next/cache";
 
-const action = createSafeActionClient();
-
-export const addReviews = action
+export const addReviews = userAction
   .schema(ReviewSchema)
-  .action(async ({ parsedInput: { comments, rating, productId } }) => {
+  .action(async ({ parsedInput: { comments, rating, productId }, ctx }) => {
     try {
-      const session = await auth();
-
-      if (!session) {
-        return { error: "Please sign in" };
-      }
-
       const exitstingReview = await db.query.reviews.findFirst({
         where: and(
-          eq(reviews.userId, session.user.id),
+          eq(reviews.userId, ctx.userId),
           eq(reviews.productId, productId)
         ),
       });
@@ -34,7 +25,7 @@ export const addReviews = action
       const newReview = await db
         .insert(reviews)
         .values({
-          userId: session.user.id,
+          userId: ctx.userId,
           productId,
           comments,
           rating,

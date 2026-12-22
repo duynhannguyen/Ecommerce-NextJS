@@ -1,14 +1,12 @@
 "use server";
 
 import { CreateOrderSchema } from "@/types/order-schema";
-import { createSafeActionClient } from "next-safe-action";
+import { userAction } from "../safe-action";
 import { auth } from "../auth";
 import { db } from "..";
 import { discountCodeOrder, orderProduct, orders } from "../schema";
 
-const action = createSafeActionClient();
-
-export const createOrder = action
+export const createOrder = userAction
   .schema(CreateOrderSchema)
   .action(
     async ({

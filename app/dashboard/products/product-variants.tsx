@@ -11,6 +11,7 @@ import { ProductVariantsImagesTags } from "@/lib/infer-type";
 import { VariantSchema } from "@/types/variant-schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -82,6 +83,10 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
     }, []);
 
     const { execute, status } = useAction(createVariant, {
+      onError: ({ error }) => {
+        toast.dismiss();
+        toast.error(error.serverError ?? GENERIC_ERROR);
+      },
       onExecute() {
         if (editMode) {
           toast.loading("Updating variant", { duration: 1 });
@@ -105,6 +110,10 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
     });
 
     const variantAction = useAction(deleteVariant, {
+      onError: ({ error }) => {
+        toast.dismiss();
+        toast.error(error.serverError ?? GENERIC_ERROR);
+      },
       onExecute() {
         toast.loading("Deleting variant", { duration: 500 });
         setOpen(false);

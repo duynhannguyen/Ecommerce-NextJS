@@ -1,13 +1,11 @@
 "use server";
-import { createSafeActionClient } from "next-safe-action";
+import { userAction } from "../safe-action";
 import { z } from "zod";
 import { db } from "..";
 import { discountCode, discountCodeProduct } from "../schema";
 import { and, eq, gt, gte, isNull, not, or } from "drizzle-orm";
 
-const action = createSafeActionClient();
-
-export const verifyDiscountCode = action
+export const verifyDiscountCode = userAction
   .schema(
     z.object({
       coupon: z.string(),
