@@ -12,7 +12,9 @@
     "lint": "next lint",
     "db:generate": "npx drizzle-kit generate --config=drizzle.config.ts ",
     "db:migrate": "npx drizzle-kit migrate --config=drizzle.config.ts ",
-    "test": "vitest run"
+    "test": "vitest run",
+    "orders:migrate-old": "tsx --conditions=react-server scripts/migrate-old-orders.ts",
+    "stock:race": "tsx --conditions=react-server scripts/race-last-item.ts"
   },
   "dependencies": {
     "@algolia/autocomplete-js": "^1.17.4",
@@ -91,6 +93,7 @@
     "eslint-config-next": "14.2.35",
     "postcss": "^8.4.39",
     "tailwindcss": "^3.4.4",
+    "tsx": "4.23.16",
     "typescript": "^5.5.3",
     "vitest": "^5.1.2"
   }
