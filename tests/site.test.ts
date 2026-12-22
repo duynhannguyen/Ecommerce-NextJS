@@ -20,3 +20,16 @@ test("địa chỉ gửi lấy từ EMAIL_FROM, chưa có thì dùng địa ch�
   expect(getEmailFrom({ EMAIL_FROM: "a@b.vn" })).toBe("Tiệm Sách Gấp Trang <a@b.vn>");
   expect(getEmailFrom({})).toBe("Tiệm Sách Gấp Trang <onboarding@resend.dev>");
 });
+
+test("bản build production không có địa chỉ thì báo lỗi", () =>
+  expect(() => getSiteUrl({ NODE_ENV: "production" })).toThrow(/NEXT_PUBLIC_SITE_URL/));
+
+test("máy dev có biến Vercel kéo về vẫn dùng localhost", () =>
+  expect(
+    getSiteUrl({
+      NODE_ENV: "development",
+      VERCEL_ENV: "development",
+      VERCEL_URL: "x-git-a.vercel.app",
+      VERCEL_PROJECT_PRODUCTION_URL: "x.vercel.app",
+    })
+  ).toBe("http://localhost:3000"));
