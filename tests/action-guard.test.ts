@@ -49,18 +49,44 @@ const serverFiles = () => sources.filter((file) => useServer.test(read(file)));
 const UNWRAPPED: Record<string, string> = {
   "app/dashboard/add-product/get-product.ts": "await requireAdmin()",
 };
-const client = /= (publicAction|userAction|adminAction)\b/;
+const CLIENT = "(publicAction|userAction|adminAction)\\b";
 
-test("mỗi file 'use server' dùng một safe action client", () => {
-  const bad = serverFiles().filter((file) => {
-    if (file in UNWRAPPED) return false;
-    const code = read(file);
-    const exported = code.match(/^export (const|let|var|async function|function) .*$/gm) ?? [];
-    return (
-      !client.test(code) ||
-      exported.some((line) => !/= (publicAction|userAction|adminAction)\b/.test(line))
-    );
-  });
+/** Export statements of a "use server" file that are not a safe action. */
+const unguardedExports = (code: string) =>
+  [...code.matchAll(/^[ \t]*export\b.*$/gm)]
+    .filter(({ index }) => {
+      const statement = code.slice(index).trimStart();
+      if (/^export (type|interface)\b/.test(statement)) return false;
+      if (new RegExp(`^export const \\w+\\s*=\\s*${CLIENT}`).test(statement)) {
+        return false;
+      }
+      const name = statement.match(/^export default (\w+)\s*;/)?.[1];
+      return !(name && new RegExp(`\\bconst ${name}\\s*=\\s*${CLIENT}`).test(code));
+    })
+    .map(([line]) => line.trim());
+
+test.each([
+  "export default async function helper() {}",
+  "export default async () => {};",
+  "export { helper };",
+  "export { helper as action };",
+  'export * from "./tokens";',
+  "export async function helper() {}",
+  "export const helper = async () => {};",
+  "const helper = async () => {};\nexport default helper;",
+])("không cho export %j", (code) =>
+  expect(unguardedExports(code)).toHaveLength(1));
+
+test.each([
+  "export const a = publicAction.schema(s).action(run);",
+  "const newPassword = publicAction\n  .schema(s);\nexport default newPassword;",
+  "export type Result = { error?: string };",
+])("cho phép export %j", (code) => expect(unguardedExports(code)).toEqual([]));
+
+test("mỗi file 'use server' chỉ export safe action", () => {
+  const bad = serverFiles()
+    .filter((file) => !(file in UNWRAPPED))
+    .flatMap((file) => unguardedExports(read(file)).map((line) => `${file}: ${line}`));
   expect(bad).toEqual([]);
 });
 
@@ -87,3 +113,6 @@ test("link trong email mang token đã mã hóa", () => {
   expect(code).toContain("new-verification?token=${encodeURIComponent(token)}");
   expect(code).toContain("new-password?token=${encodeURIComponent(token)}");
 });
+
+test("database logger tắt: nó in token và hash", () =>
+  expect(read("server/index.ts")).toMatch(/logger: false/));

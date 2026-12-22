@@ -47,6 +47,11 @@ const LoginForm = ({ oauthError }: { oauthError?: string }) => {
       if (data.data?.error) {
         setError(data.data.error);
       }
+      if (data.data?.restart) {
+        // An old code left in the form would stop a new one from being sent.
+        form.setValue("code", "");
+        setShowTwoFactor(false);
+      }
       if (data.data?.success) {
         setSuccess(data.data.success);
       }

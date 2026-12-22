@@ -53,10 +53,11 @@ export const emailSignIn = publicAction
       return { success: "Đăng nhập thành công." };
     } catch (error) {
       if (error instanceof AuthError) {
+        if (!user.twoFactorEnabled) return { error: WRONG_PASSWORD };
+        // authorize() deleted the code, so the user starts again.
         return {
-          error: user.twoFactorEnabled
-            ? "Mã đăng nhập không đúng hoặc đã hết hạn."
-            : WRONG_PASSWORD,
+          error: "Mã không đúng. Bạn đăng nhập lại để nhận mã mới nhé.",
+          restart: true,
         };
       }
       throw error;

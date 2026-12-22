@@ -4,5 +4,6 @@ import * as schema from "@/server/schema";
 const sql = neon(process.env.POSTGRES_URL as string);
 export const db = drizzle(sql, {
   schema,
-  logger: process.env.NODE_ENV === "development",
+  // The query logger prints parameters: live tokens, codes and hashes.
+  logger: false,
 });

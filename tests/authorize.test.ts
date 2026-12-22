@@ -2,7 +2,7 @@ import bcrypt from "bcrypt";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { createTwoFactorCode } from "@/server/auth-tokens";
 import type { Db } from "@/server/db-types";
-import { users } from "@/server/schema";
+import { twoFactorTokens, users } from "@/server/schema";
 import { createTestDb } from "./helpers/db";
 
 const state = vi.hoisted(() => ({ db: undefined as unknown, config: undefined as any }));
@@ -74,7 +74,16 @@ test("bật 2 bước thì cần mã đúng, dùng một lần", async () => {
   await addUser({ twoFactorEnabled: true });
   const code = await createTwoFactorCode(db, "a@x.vn");
   expect(await authorize()).toBeNull();
-  expect(await authorize({ code: "000000" })).toBeNull();
   expect(await authorize({ code })).toMatchObject({ email: "a@x.vn" });
+  expect(await authorize({ code })).toBeNull();
+});
+
+test("mã 2 bước sai thì mã đã gửi không còn dùng được", async () => {
+  await addUser({ twoFactorEnabled: true });
+  const code = await createTwoFactorCode(db, "a@x.vn");
+  // A wrong password must not touch the code.
+  expect(await authorize({ password: "sai", code: "000000" })).toBeNull();
+  expect(await db.select().from(twoFactorTokens)).toHaveLength(1);
+  expect(await authorize({ code: "000000" })).toBeNull();
   expect(await authorize({ code })).toBeNull();
 });

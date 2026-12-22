@@ -1,5 +1,6 @@
 import bcrypt from "bcrypt";
 import { eq } from "drizzle-orm";
+import { AuthError } from "next-auth";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import type { Db } from "@/server/db-types";
 import {
@@ -197,13 +198,86 @@ test("đăng ký không đặt mật khẩu cho tài khoản Google/Github", asy
 });
 
 // Verify
-test("verifyEmail nhận token", async () => {
+const WRONG_AT_VERIFY =
+  'Mật khẩu không đúng. Nếu bạn không nhớ, hãy chọn "Quên mật khẩu".';
+const lastLink = () => mail.verify.mock.lastCall![1] as string;
+
+test("người lạ đăng ký đè: chủ hộp thư không kích hoạt mật khẩu của người lạ", async () => {
+  const owner = { email: "a@x.vn", password: "cua-chu-hop-thu", name: "Chủ nhà" };
+  const stranger = { ...owner, password: "cua-nguoi-la", name: "Người lạ" };
+  await EmailRegister(owner);
+  await EmailRegister(stranger);
+
+  const token = lastLink();
+  const res = await verifyEmail({ token, password: owner.password });
+  expect(res?.data).toEqual({ error: WRONG_AT_VERIFY });
+  expect((await findUser()).emailVerified).toBeNull();
+  expect(await db.select().from(emailTokens)).toHaveLength(1);
+  expect(signIn).not.toHaveBeenCalled();
+
+  // The way out: the reset link proves who owns the mailbox.
+  await passwordReset({ email: owner.email });
+  const [reset] = await db.select().from(passwordResetToken);
+  await newPassword({ password: owner.password, token: reset.token });
+  expect((await findUser()).emailVerified).toBeInstanceOf(Date);
+  const old = await emailSignIn({ email: owner.email, password: stranger.password });
+  expect(old?.data?.error).toBeTruthy();
+  await emailSignIn({ email: owner.email, password: owner.password });
+  expect(signIn).toHaveBeenCalledTimes(1);
+});
+
+test("sai mật khẩu thì giữ token, đúng thì xác minh và đăng nhập", async () => {
   await addUser({ emailVerified: null });
   await emailSignIn(login);
-  const [row] = await db.select().from(emailTokens);
-  expect((await verifyEmail({ token: "a@x.vn" }))?.data?.error).toBeTruthy();
-  expect((await verifyEmail({ token: row.token }))?.data?.success).toBeTruthy();
+  const token = lastLink();
+  expect((await verifyEmail({ token, password: "sai" }))?.data).toEqual({ error: WRONG_AT_VERIFY });
+  expect(signIn).not.toHaveBeenCalled();
+  const res = await verifyEmail({ token, password: login.password });
+  expect(res?.data?.success).toBeTruthy();
   expect((await findUser()).emailVerified).toBeInstanceOf(Date);
+  expect(signIn).toHaveBeenCalledWith("credentials", { ...login, redirectTo: "/" });
+});
+
+test("bật 2 bước thì xác minh xong không tự đăng nhập", async () => {
+  await addUser({ emailVerified: null, twoFactorEnabled: true });
+  await emailSignIn(login);
+  const res = await verifyEmail({ token: lastLink(), password: login.password });
+  expect(res?.data?.success).toBeTruthy();
+  expect(signIn).not.toHaveBeenCalled();
+});
+
+test("link sai, hết hạn hoặc tài khoản không có mật khẩu thì báo lỗi link", async () => {
+  await addUser({ emailVerified: null });
+  await emailSignIn(login);
+  const token = lastLink();
+  const bad = await verifyEmail({ token: "a@x.vn", password: login.password });
+  expect(bad?.data?.error).toContain("Link xác nhận");
+  await db.update(users).set({ password: null });
+  const noPassword = await verifyEmail({ token, password: login.password });
+  expect(noPassword?.data).toEqual(bad?.data);
+  await db.update(emailTokens).set({ expires: new Date(0) });
+  const expired = await verifyEmail({ token, password: login.password });
+  expect(expired?.data?.error).toContain("hết hạn");
+  expect((await findUser()).emailVerified).toBeNull();
+});
+
+test("đặt lại mật khẩu giữ nguyên ngày xác minh cũ", async () => {
+  const verified = new Date("2026-01-01T00:00:00Z");
+  await addUser({ emailVerified: verified });
+  await passwordReset({ email: "a@x.vn" });
+  const [{ token }] = await db.select().from(passwordResetToken);
+  await newPassword({ password: "mat-khau-moi", token });
+  expect((await findUser()).emailVerified).toEqual(verified);
+});
+
+test("mã 2 bước sai: báo nhận mã mới và quay lại bước mật khẩu", async () => {
+  await addUser({ twoFactorEnabled: true });
+  signIn.mockRejectedValue(new AuthError());
+  const res = await emailSignIn({ ...login, code: "000000" });
+  expect(res?.data).toEqual({
+    error: "Mã không đúng. Bạn đăng nhập lại để nhận mã mới nhé.",
+    restart: true,
+  });
 });
 
 // Password reset

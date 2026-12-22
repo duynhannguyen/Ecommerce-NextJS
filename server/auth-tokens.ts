@@ -20,36 +20,69 @@ export async function createEmailToken(db: Db, email: string): Promise<string> {
   return token;
 }
 
-/** Deletes the token and marks its email as verified. */
-export async function consumeEmailToken(
-  db: Db,
-  token: string,
+type EmailTokenResult =
+  | { ok: true; email: string }
+  | { ok: false; error: string };
+
+const checkEmailToken = (
+  row: { email: string; expires: Date } | undefined,
   now: Date
-): Promise<{ ok: true; email: string } | { ok: false; error: string }> {
-  // Delete first: only one request can claim the token.
-  const [row] = await db
-    .delete(emailTokens)
-    .where(eq(emailTokens.token, token))
-    .returning();
-  if (!row) {
-    return { ok: false, error: "Link xác nhận không đúng hoặc đã được dùng." };
-  }
+): EmailTokenResult => {
+  if (!row) return { ok: false, error: BAD_EMAIL_LINK };
   if (row.expires < now) {
     return {
       ok: false,
       error: "Link xác nhận đã hết hạn. Bạn đăng nhập để nhận link mới.",
     };
   }
+  return { ok: true, email: row.email };
+};
+
+export const BAD_EMAIL_LINK = "Link xác nhận không đúng hoặc đã được dùng.";
+
+/** Reads the token and leaves it in place. */
+export async function findEmailToken(
+  db: Db,
+  token: string,
+  now: Date
+): Promise<EmailTokenResult> {
+  const [row] = await db
+    .select()
+    .from(emailTokens)
+    .where(eq(emailTokens.token, token));
+  return checkEmailToken(row, now);
+}
+
+/**
+ * Deletes the token and marks its email as verified. With passwordHash, only an
+ * account that still has that password is verified.
+ */
+export async function consumeEmailToken(
+  db: Db,
+  token: string,
+  now: Date,
+  passwordHash?: string
+): Promise<EmailTokenResult> {
+  // Delete first: only one request can claim the token.
+  const [row] = await db
+    .delete(emailTokens)
+    .where(eq(emailTokens.token, token))
+    .returning();
+  const result = checkEmailToken(row, now);
+  if (!result.ok) return result;
 
   const updated = await db
     .update(users)
     .set({ emailVerified: now })
-    .where(eq(users.email, row.email))
+    .where(
+      and(
+        eq(users.email, result.email),
+        passwordHash ? eq(users.password, passwordHash) : undefined
+      )
+    )
     .returning({ id: users.id });
-  if (!updated.length) {
-    return { ok: false, error: "Không tìm thấy tài khoản của email này." };
-  }
-  return { ok: true, email: row.email };
+  if (!updated.length) return { ok: false, error: BAD_EMAIL_LINK };
+  return result;
 }
 
 export async function createPasswordResetToken(
@@ -89,17 +122,16 @@ export async function createTwoFactorCode(
   return code;
 }
 
+/** One try per code: a wrong one deletes it too, so it cannot be guessed. */
 export async function consumeTwoFactorCode(
   db: Db,
   email: string,
   code: string,
   now: Date
 ): Promise<boolean> {
-  const [row] = await db
+  const rows = await db
     .delete(twoFactorTokens)
-    .where(
-      and(eq(twoFactorTokens.email, email), eq(twoFactorTokens.token, code))
-    )
+    .where(eq(twoFactorTokens.email, email))
     .returning();
-  return !!row && row.expires >= now;
+  return rows.some((row) => row.token === code && row.expires >= now);
 }

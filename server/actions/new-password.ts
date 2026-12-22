@@ -4,7 +4,7 @@ import { newPasswordSchema } from "@/types/new-password-schema";
 import { publicAction } from "../safe-action";
 import { findPasswordResetToken } from "../auth-tokens";
 import { db } from "..";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { passwordResetToken, users } from "../schema";
 import bcrypt from "bcrypt";
 import { Pool } from "@neondatabase/serverless";
@@ -43,6 +43,13 @@ const newPassword = publicAction
           .update(users)
           .set({ password: hashedPassword })
           .where(eq(users.id, exitstingUser.id));
+        // The reset link proves that this person owns the mailbox.
+        await tx
+          .update(users)
+          .set({ emailVerified: new Date() })
+          .where(
+            and(eq(users.id, exitstingUser.id), isNull(users.emailVerified))
+          );
         return { success: "Mật khẩu đã được đổi." };
       });
     } finally {
