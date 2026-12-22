@@ -53,9 +53,15 @@ export async function revalidateCategory(
 ) {
   revalidatePath("/dashboard/categories");
   for (const slug of slugs) revalidateCatalog({ category: slug });
-  const products = await db
-    .select({ id: Product.id })
+  const rows = await db
+    .select({ product: Product.slug, variantId: productVariants.id })
     .from(Product)
+    .leftJoin(productVariants, eq(productVariants.productId, Product.id))
     .where(eq(Product.categoryId, categoryId));
-  for (const { id } of products) await revalidateProduct(db, id);
+  for (const product of new Set(rows.map((row) => row.product))) {
+    if (product) revalidatePath(`/san-pham/${product}`);
+  }
+  for (const { variantId } of rows) {
+    if (variantId !== null) revalidatePath(`/products/${variantId}`);
+  }
 }

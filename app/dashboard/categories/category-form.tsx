@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAction } from "next-safe-action/hooks";
 import Image from "next/image";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -27,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORY_COLORS } from "@/lib/category-colors";
 import { GENERIC_ERROR } from "@/lib/generic-error";
+import { withoutUnchangedSlug } from "@/lib/unchanged-slug";
 import { saveCategory } from "@/server/actions/save-category";
 import { CategorySchema } from "@/types/category-schema";
 
@@ -68,6 +70,10 @@ export default function CategoryForm({
     },
   });
   const image = form.watch("image");
+  // A save during an upload would store the category without the new image.
+  const [uploading, setUploading] = useState(false);
+  // Read during render: react-hook-form tracks only what a render reads.
+  const { dirtyFields } = form.formState;
 
   const { execute, status } = useAction(saveCategory, {
     onSuccess({ data }) {
@@ -95,7 +101,9 @@ export default function CategoryForm({
       <CardContent>
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit((values) => execute(values))}
+            onSubmit={form.handleSubmit((values) =>
+              execute(withoutUnchangedSlug(values, dirtyFields.slug))
+            )}
             className="space-y-4"
           >
             <FormField
@@ -202,8 +210,13 @@ export default function CategoryForm({
                           : "Đang chuẩn bị...",
                       allowedContent: "Một ảnh, tối đa 2MB",
                     }}
-                    onClientUploadComplete={(files) => setImage(files[0].url)}
+                    onUploadBegin={() => setUploading(true)}
+                    onClientUploadComplete={(files) => {
+                      setUploading(false);
+                      setImage(files[0].url);
+                    }}
                     onUploadError={() => {
+                      setUploading(false);
                       toast.error(
                         "Chưa tải được ảnh. Bạn chọn ảnh tối đa 2MB rồi thử lại nhé."
                       );
@@ -214,8 +227,15 @@ export default function CategoryForm({
               )}
             />
             <div className="flex gap-3">
-              <Button type="submit" disabled={status === "executing"}>
-                {category ? "Lưu thay đổi" : "Thêm danh mục"}
+              <Button
+                type="submit"
+                disabled={uploading || status === "executing"}
+              >
+                {uploading
+                  ? "Đang tải ảnh…"
+                  : category
+                  ? "Lưu thay đổi"
+                  : "Thêm danh mục"}
               </Button>
               {category && (
                 <Button type="button" variant="outline" onClick={onCancel}>

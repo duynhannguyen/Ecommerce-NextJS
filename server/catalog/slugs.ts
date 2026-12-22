@@ -2,8 +2,15 @@ import "server-only";
 import { uniqueSlug } from "@/lib/slug";
 import { ActionError } from "../safe-action";
 
-const isUniqueError = (error: unknown) =>
-  (error as { code?: string } | null)?.code === "23505";
+const SLUG_CONSTRAINTS = ["product_slug_unique", "category_slug_unique"];
+
+function isSlugTaken(error: unknown) {
+  const { code, constraint } = (error ?? {}) as {
+    code?: string;
+    constraint?: string;
+  };
+  return code === "23505" && SLUG_CONSTRAINTS.includes(constraint ?? "");
+}
 
 /**
  * Writes a row with the first free slug. Another admin can take that slug
@@ -18,7 +25,7 @@ export async function withFreeSlug<T>(
     try {
       return await write(uniqueSlug(base, await taken()));
     } catch (error) {
-      if (!isUniqueError(error)) throw error;
+      if (!isSlugTaken(error)) throw error;
     }
   }
   throw new ActionError(

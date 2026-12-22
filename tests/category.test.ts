@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { deleteCategory } from "@/server/actions/delete-category";
 import { reorderCategories } from "@/server/actions/reorder-categories";
@@ -6,6 +6,7 @@ import { saveCategory } from "@/server/actions/save-category";
 import { categoryHasProducts } from "@/server/catalog/guards";
 import type { Db } from "@/server/db-types";
 import { category, Product } from "@/server/schema";
+import { moveCategory } from "@/lib/move-category";
 import { CategorySchema } from "@/types/category-schema";
 import { createTestDb } from "./helpers/db";
 import { seedShop } from "./helpers/seed";
@@ -68,6 +69,9 @@ describe("CategorySchema", () => {
     { image: "https://example.com/a.jpg" },
     { image: "http://utfs.io/f/a.jpg" },
     { image: "abc" },
+    { name: "!!!" },
+    { slug: "!!!" },
+    { slug: " - " },
   ])("từ chối %j", (values) => expect(parse(values).success).toBe(false));
 
   test("ô trống thành null", () => {
@@ -82,7 +86,7 @@ describe("CategorySchema", () => {
 describe("saveCategory", () => {
   test("danh mục mới đứng cuối, slug trùng thì thêm đuôi", async () => {
     await add("Sách");
-    await add("Sách");
+    await add("Sach");
 
     expect(await rows()).toMatchObject([
       { slug: "sach", order: 0 },
@@ -135,6 +139,30 @@ describe("saveCategory", () => {
         `/products/${shop.variants.soLimited}`,
       ])
     );
+  });
+
+  test.each(["Sách", " SÁCH ", "Sách".normalize("NFD")])(
+    "không tạo hai danh mục tên %j",
+    async (name) => {
+      await add("Sách");
+
+      expect((await add(name))?.data).toEqual({
+        error: "Đã có danh mục tên này.",
+      });
+      expect(await rows()).toHaveLength(1);
+    }
+  );
+
+  test("sửa: không lấy tên của danh mục khác, giữ tên mình thì được", async () => {
+    await add("Sách");
+    await add("Bút");
+    const id = await idOf("Bút");
+
+    expect((await add("sách", { id }))?.data).toEqual({
+      error: "Đã có danh mục tên này.",
+    });
+    expect((await add("BÚT", { id }))?.data?.success).toBeTruthy();
+    expect(await names()).toEqual(["Sách", "BÚT"]);
   });
 
   test("danh mục không còn", async () => {
@@ -214,8 +242,56 @@ describe("reorderCategories", () => {
     expect((await rows()).map((row) => row.order)).toEqual([0, 1, 2]);
   });
 
+  test("lỗi giữa chừng thì thứ tự giữ nguyên", async () => {
+    // Moving "Ca" up writes "Ca" first and then "Ba": the second write fails.
+    await t.db.execute(sql`
+      CREATE FUNCTION fail_write() RETURNS trigger LANGUAGE plpgsql
+      AS $$ BEGIN RAISE EXCEPTION 'boom'; END $$`);
+    await t.db.execute(sql`
+      CREATE TRIGGER fail_ba BEFORE UPDATE ON category FOR EACH ROW
+      WHEN (OLD.name = 'Ba') EXECUTE FUNCTION fail_write()`);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await move("Ca", "up");
+
+    expect(res?.serverError).toBeTruthy();
+    expect(await names()).toEqual(["An", "Ba", "Ca"]);
+    expect((await rows()).map((row) => row.order)).toEqual([0, 1, 2]);
+    vi.restoreAllMocks();
+  });
+
   test("danh mục không còn", async () => {
     const res = await reorderCategories({ id: 999999, direction: "up" });
     expect(res?.data).toEqual({ error: "Không tìm thấy danh mục này." });
+  });
+});
+
+describe("moveCategory", () => {
+  // What a second transaction reads after it waited for the first one: the
+  // new numbers, still in the sequence of the old ones.
+  const stale = [
+    { id: 1, order: 0 },
+    { id: 2, order: 2 },
+    { id: 3, order: 1 },
+  ];
+
+  test("xếp lại theo order rồi mới di chuyển", () => {
+    expect(moveCategory(stale, 2, "up")).toEqual([
+      { id: 2, order: 1 },
+      { id: 3, order: 2 },
+    ]);
+  });
+
+  test("order bằng nhau thì theo id", () => {
+    const rows = [
+      { id: 2, order: 0 },
+      { id: 1, order: 0 },
+    ];
+    expect(moveCategory(rows, 2, "up")).toEqual([{ id: 1, order: 1 }]);
+  });
+
+  test("ở đầu thì không đổi, không có thì null", () => {
+    expect(moveCategory(stale, 1, "up")).toEqual([]);
+    expect(moveCategory(stale, 9, "up")).toBeNull();
   });
 });

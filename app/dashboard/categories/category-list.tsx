@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, Pencil, Trash } from "lucide-react";
 import Image from "next/image";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -11,6 +11,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { runWithToast } from "@/lib/run-with-toast";
 import { deleteCategory } from "@/server/actions/delete-category";
 import { reorderCategories } from "@/server/actions/reorder-categories";
@@ -22,13 +30,21 @@ export default function CategoryList({ categories }: { categories: Row[] }) {
   const [editingId, setEditingId] = useState<number | null>(null);
   // A new key empties the form after a category was created.
   const [created, setCreated] = useState(0);
-  const [pending, startTransition] = useTransition();
+  const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState<Row | null>(null);
   const editing = categories.find((row) => row.id === editingId);
 
+  const run = async (...args: Parameters<typeof runWithToast>) => {
+    setBusy(true);
+    await runWithToast(...args);
+    setBusy(false);
+  };
   const move = (id: number, direction: "up" | "down") =>
-    startTransition(() =>
-      runWithToast("Đang lưu...", () => reorderCategories({ id, direction }))
-    );
+    run("Đang lưu...", () => reorderCategories({ id, direction }));
+  const remove = (id: number) => {
+    setDeleting(null);
+    run("Đang xóa danh mục...", () => deleteCategory({ id }));
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -65,7 +81,7 @@ export default function CategoryList({ categories }: { categories: Row[] }) {
                   variant="ghost"
                   className="h-8 w-8 p-0"
                   aria-label={`Đưa danh mục ${row.name} lên`}
-                  disabled={pending || index === 0}
+                  disabled={busy || index === 0}
                   onClick={() => move(row.id, "up")}
                 >
                   <ArrowUp aria-hidden="true" className="h-4 w-4" />
@@ -75,7 +91,7 @@ export default function CategoryList({ categories }: { categories: Row[] }) {
                   variant="ghost"
                   className="h-8 w-8 p-0"
                   aria-label={`Đưa danh mục ${row.name} xuống`}
-                  disabled={pending || index === categories.length - 1}
+                  disabled={busy || index === categories.length - 1}
                   onClick={() => move(row.id, "down")}
                 >
                   <ArrowDown aria-hidden="true" className="h-4 w-4" />
@@ -85,6 +101,7 @@ export default function CategoryList({ categories }: { categories: Row[] }) {
                   variant="ghost"
                   className="h-8 w-8 p-0"
                   aria-label={`Sửa danh mục ${row.name}`}
+                  disabled={busy}
                   onClick={() => setEditingId(row.id)}
                 >
                   <Pencil aria-hidden="true" className="h-4 w-4" />
@@ -94,11 +111,8 @@ export default function CategoryList({ categories }: { categories: Row[] }) {
                   variant="ghost"
                   className="h-8 w-8 p-0"
                   aria-label={`Xóa danh mục ${row.name}`}
-                  onClick={() =>
-                    runWithToast("Đang xóa danh mục...", () =>
-                      deleteCategory({ id: row.id })
-                    )
-                  }
+                  disabled={busy}
+                  onClick={() => setDeleting(row)}
                 >
                   <Trash aria-hidden="true" className="h-4 w-4" />
                 </Button>
@@ -107,6 +121,34 @@ export default function CategoryList({ categories }: { categories: Row[] }) {
           </ol>
         </CardContent>
       </Card>
+
+      <Dialog
+        open={deleting !== null}
+        onOpenChange={(open) => !open && setDeleting(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Xóa danh mục {deleting?.name}?</DialogTitle>
+            <DialogDescription>Bạn không hoàn tác được.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeleting(null)}
+            >
+              Thôi
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => deleting && remove(deleting.id)}
+            >
+              Xóa danh mục
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <CategoryForm
         key={editing ? editing.id : `new-${created}`}

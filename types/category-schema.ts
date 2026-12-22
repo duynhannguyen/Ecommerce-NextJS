@@ -2,6 +2,7 @@ import * as z from "zod";
 import { CATEGORY_COLORS } from "@/lib/category-colors";
 import { IMAGE_HOSTS } from "@/lib/image-hosts.mjs";
 import { optionalText } from "./optional-text";
+import { hasSlugText, slugField } from "./slug-field";
 
 /** next/image fails on a host that the config does not list. */
 const isShopImage = (value: string) => {
@@ -19,8 +20,9 @@ export const CategorySchema = z.object({
     .string()
     .trim()
     .min(2, { message: "Tên danh mục cần ít nhất 2 ký tự." })
-    .max(60, { message: "Tên danh mục tối đa 60 ký tự." }),
-  slug: z.string().max(200, { message: "Đường dẫn quá dài." }).optional(),
+    .max(60, { message: "Tên danh mục tối đa 60 ký tự." })
+    .refine(hasSlugText, { message: "Tên danh mục cần có chữ hoặc số." }),
+  slug: slugField,
   description: optionalText(300),
   color: z.enum(CATEGORY_COLORS, {
     errorMap: () => ({ message: "Bạn chọn một màu." }),

@@ -2,6 +2,7 @@
 
 import { asc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { moveCategory } from "@/lib/move-category";
 import { ReorderCategorySchema } from "@/types/category-schema";
 import { db } from "..";
 import { revalidateCatalog } from "../catalog/revalidate";
@@ -13,25 +14,19 @@ const reorderCategories = adminAction
   .schema(ReorderCategorySchema)
   .action(async ({ parsedInput: { id, direction } }) => {
     const found = await runTx(async (tx) => {
-      // The lock makes a second move wait for this one.
+      // The lock makes a second move wait for this one. It then reads the new
+      // numbers, but Postgres sorted the rows before the wait. So the query
+      // sorts only by id, which gives each move the same lock sequence, and
+      // moveCategory sorts by order.
       const rows = await tx
         .select({ id: category.id, order: category.order })
         .from(category)
-        .orderBy(asc(category.order), asc(category.id))
+        .orderBy(asc(category.id))
         .for("update");
-      const from = rows.findIndex((row) => row.id === id);
-      if (from < 0) return false;
-
-      const to = from + (direction === "up" ? -1 : 1);
-      if (to < 0 || to >= rows.length) return true;
-      [rows[from], rows[to]] = [rows[to], rows[from]];
-      // Number all of them: equal numbers would not keep the new order.
-      for (const [order, row] of Array.from(rows.entries())) {
-        if (row.order === order) continue;
-        await tx
-          .update(category)
-          .set({ order })
-          .where(eq(category.id, row.id));
+      const changes = moveCategory(rows, id, direction);
+      if (!changes) return false;
+      for (const { id, order } of changes) {
+        await tx.update(category).set({ order }).where(eq(category.id, id));
       }
       return true;
     });

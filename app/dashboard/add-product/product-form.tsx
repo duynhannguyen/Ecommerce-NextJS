@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
+import { withoutUnchangedSlug } from "@/lib/unchanged-slug";
 import { getProduct } from "./get-product";
 
 const FACTS = [
@@ -117,8 +118,10 @@ export default function ProductForm({
       }
     },
   });
+  // Read during render: react-hook-form tracks only what a render reads.
+  const { dirtyFields } = form.formState;
   const onSubmit = (value: z.infer<typeof ProductSchema>) => {
-    execute(value);
+    execute(withoutUnchangedSlug(value, dirtyFields.slug));
   };
   return (
     <Card>
@@ -230,11 +233,14 @@ export default function ProductForm({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Giá</FormLabel>
-                  <FormControl>
-                    <div className=" flex items-center gap-2  ">
-                      <span className="p-2 bg-muted rounded-md text-lg ">
-                        &#8363;
-                      </span>
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="p-2 bg-muted rounded-md text-lg"
+                    >
+                      &#8363;
+                    </span>
+                    <FormControl>
                       <Input
                         type="text"
                         placeholder="Giá bán (đồng)"
@@ -270,8 +276,8 @@ export default function ProductForm({
                         }}
                         min={0}
                       />
-                    </div>
-                  </FormControl>
+                    </FormControl>
+                  </div>
 
                   <FormMessage />
                 </FormItem>

@@ -114,6 +114,8 @@ describe("uploadthing", () => {
   test.each([
     ["variantUploader", null],
     ["variantUploader", user],
+    ["categoryUploader", null],
+    ["categoryUploader", user],
     ["avatarUploader", null],
   ] as const)("%s từ chối %o", async (route, session) => {
     authMock.mockResolvedValue(session);
@@ -122,6 +124,7 @@ describe("uploadthing", () => {
 
   test.each([
     ["variantUploader", admin],
+    ["categoryUploader", admin],
     ["avatarUploader", user],
   ] as const)("%s cho phép %o", async (route, session) => {
     authMock.mockResolvedValue(session);

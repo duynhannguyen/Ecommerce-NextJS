@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { isValidGtin } from "@/lib/gtin";
 import { optionalText } from "./optional-text";
+import { slugField } from "./slug-field";
 
 const CHOOSE_CATEGORY = "Bạn chọn một danh mục.";
 
@@ -36,8 +37,7 @@ export const ProductSchema = z.object({
     })
     .int(CHOOSE_CATEGORY)
     .positive(CHOOSE_CATEGORY),
-  /** Empty: keep the current slug, or make one from the title. */
-  slug: z.string().max(200, { message: "Đường dẫn quá dài." }).optional(),
+  slug: slugField,
   author: optionalText(120),
   publisher: optionalText(120),
   brand: optionalText(120),

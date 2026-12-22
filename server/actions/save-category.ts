@@ -18,6 +18,19 @@ async function takenSlugs(exceptId?: number) {
   return new Set(rows.map((row) => row.slug));
 }
 
+const nameKey = (name: string) => name.normalize("NFC").trim().toLowerCase();
+
+/** Accents count: "Sách" and "Sach" are two names. */
+async function isNameTaken(name: string, exceptId?: number) {
+  const rows = await db
+    .select({ name: category.name })
+    .from(category)
+    .where(exceptId ? ne(category.id, exceptId) : undefined);
+  return rows.some((row) => nameKey(row.name) === nameKey(name));
+}
+
+const NAME_TAKEN = "Đã có danh mục tên này.";
+
 const saveCategory = adminAction
   .schema(CategorySchema)
   .action(async ({ parsedInput: { id, slug: typed, ...values } }) => {
@@ -29,6 +42,7 @@ const saveCategory = adminAction
         .from(category)
         .where(eq(category.id, id));
       if (!current) return { error: "Không tìm thấy danh mục này." };
+      if (await isNameTaken(values.name, id)) return { error: NAME_TAKEN };
 
       const update = (slug?: string) =>
         db
@@ -44,6 +58,7 @@ const saveCategory = adminAction
       return { success: `Đã lưu danh mục ${values.name}.` };
     }
 
+    if (await isNameTaken(values.name)) return { error: NAME_TAKEN };
     const [last] = await db
       .select({ order: max(category.order) })
       .from(category);

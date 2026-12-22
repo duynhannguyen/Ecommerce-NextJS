@@ -4,7 +4,8 @@ import { createProduct } from "@/server/actions/create-product";
 import { createVariant } from "@/server/actions/create-variant";
 import { deleteProduct } from "@/server/actions/delete-product";
 import { withFreeSlug } from "@/server/catalog/slugs";
-import { category, Product, productVariants } from "@/server/schema";
+import { category, Product, productVariants, users } from "@/server/schema";
+import { withoutUnchangedSlug } from "@/lib/unchanged-slug";
 import { ProductSchema } from "@/types/product-shema";
 import { VariantSchema } from "@/types/variant-schema";
 import { createTestDb } from "./helpers/db";
@@ -102,6 +103,20 @@ describe("ProductSchema", () => {
   test.each(["author", "publisher", "brand"])("%s tối đa 120 ký tự", (key) => {
     expect(parse({ [key]: "a".repeat(120) }).success).toBe(true);
     expect(parse({ [key]: "a".repeat(121) }).success).toBe(false);
+  });
+
+  test.each(["!!!", " - ", "✨"])("từ chối đường dẫn %j", (slug) => {
+    const result = parse({ slug });
+    expect(!result.success && result.error.issues[0].message).toBe(
+      "Đường dẫn cần có chữ hoặc số."
+    );
+  });
+
+  test("chỉ gửi đường dẫn khi người dùng đổi nó", () => {
+    const values = { title: "a", slug: "cu" };
+    expect(withoutUnchangedSlug(values, false)).toEqual({ title: "a" });
+    expect(withoutUnchangedSlug(values, undefined)).toEqual({ title: "a" });
+    expect(withoutUnchangedSlug(values, true)).toEqual(values);
   });
 
   test.each([undefined, 0, 1.5])("danh mục %j bị từ chối", (categoryId) => {
@@ -266,6 +281,17 @@ describe("withFreeSlug", () => {
     await expect(
       withFreeSlug("sach", async () => new Set(), insert)
     ).rejects.toThrow("Đường dẫn này vừa có người dùng. Bạn bấm lưu lại nhé.");
+  });
+
+  test("trùng khóa khác không phải trùng slug", async () => {
+    const write = vi.fn(() =>
+      t.db.insert(users).values({ id: "u1", email: "x@x.vn" })
+    );
+
+    await expect(
+      withFreeSlug("moi", async () => new Set(), write)
+    ).rejects.toMatchObject({ code: "23505" });
+    expect(write).toHaveBeenCalledTimes(1);
   });
 
   test("lỗi khác thì giữ nguyên", async () => {
