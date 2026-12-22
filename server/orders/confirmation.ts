@@ -7,20 +7,15 @@ import { logFailure } from "./log-failure";
 import { settlePayment } from "./settle";
 
 export type Confirmation =
-  /** justPaid: the order did not move on yet, so the cart can still hold it. */
-  | { view: "paid"; orderId: number; justPaid: boolean }
+  | { view: "paid"; orderId: number }
+  /** The shop has the money, but the order did not take it: refund by hand. */
+  | { view: "review"; orderId: number }
   | { view: "processing" }
   | { view: "unpaid" }
   /** Stripe did not answer. The customer must not be told to pay again. */
   | { view: "unknown" };
 
 const PAID: OrderStatus[] = ["paid", "shipping", "completed"];
-
-const paid = (orderId: number, status: OrderStatus): Confirmation => ({
-  view: "paid",
-  orderId,
-  justPaid: status === "paid",
-});
 
 /** What to show after the return from Stripe. Only for the order's owner. */
 export async function getConfirmation(
@@ -42,15 +37,18 @@ export async function getConfirmation(
     );
   if (!order) return { view: "unpaid" };
 
-  const saved = normalizeStatus(order.status);
-  if (PAID.includes(saved)) return paid(order.id, saved);
+  const paid: Confirmation = { view: "paid", orderId: order.id };
+  if (PAID.includes(normalizeStatus(order.status))) return paid;
 
   try {
-    const settled = await settlePayment(d, paymentIntentId);
-    if (settled && PAID.includes(settled.status)) {
-      return paid(order.id, settled.status);
-    }
+    // Read before settling: "succeeded" here and still not paid after it is
+    // not a payment that arrived between the two calls.
     const intent = await d.stripe.get(paymentIntentId);
+    const settled = await settlePayment(d, paymentIntentId);
+    if (settled && PAID.includes(settled.status)) return paid;
+    if (intent?.status === "succeeded") {
+      return { view: "review", orderId: order.id };
+    }
     return { view: intent?.status === "processing" ? "processing" : "unpaid" };
   } catch (error) {
     logFailure("Could not check a payment", order.id, error);

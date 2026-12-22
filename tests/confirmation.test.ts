@@ -43,17 +43,15 @@ test("thẻ đã trả thì chốt đơn", async () => {
   expect(await getConfirmation(d, "u1", intentId)).toEqual({
     view: "paid",
     orderId,
-    justPaid: true,
   });
   expect(await statusOf()).toBe("paid");
 });
 
-test("đơn đã đi tiếp thì vẫn cảm ơn nhưng không xóa giỏ", async () => {
+test("đơn đã đi tiếp thì vẫn cảm ơn", async () => {
   await t.db.update(orders).set({ status: "shipping" });
   expect(await getConfirmation(d, "u1", intentId)).toEqual({
     view: "paid",
     orderId,
-    justPaid: false,
   });
 });
 
@@ -84,4 +82,44 @@ test("Stripe lỗi thì không nói là chưa thanh toán", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(stripe, "get").mockRejectedValue(new Error("down"));
   expect(await getConfirmation(d, "u1", intentId)).toEqual({ view: "unknown" });
+});
+
+test.each(["expired", "cancelled"] as const)(
+  "đã trả tiền cho đơn %s thì cần hoàn tiền",
+  async (status) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await t.db.update(orders).set({ status });
+    stripe.setStatus(intentId, "succeeded");
+
+    expect(await getConfirmation(d, "u1", intentId)).toEqual({
+      view: "review",
+      orderId,
+    });
+    expect(await statusOf()).toBe(status);
+  }
+);
+
+test("tiền đã trả lệch với đơn thì không bảo khách trả lại", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  stripe.intents.get(intentId)!.amount += 1000;
+  stripe.setStatus(intentId, "succeeded");
+
+  expect(await getConfirmation(d, "u1", intentId)).toEqual({
+    view: "review",
+    orderId,
+  });
+});
+
+test("trả xong giữa hai lần hỏi Stripe thì vẫn là đã trả", async () => {
+  const get = stripe.get;
+  vi.spyOn(stripe, "get").mockImplementationOnce(async (id) => {
+    const before = await get(id);
+    stripe.setStatus(intentId, "succeeded");
+    return before;
+  });
+
+  expect(await getConfirmation(d, "u1", intentId)).toEqual({
+    view: "paid",
+    orderId,
+  });
 });

@@ -9,6 +9,9 @@ export type CartState = {
   lines: CartLineInput[];
   cartOpen: boolean;
   setCartOpen(value: boolean): void;
+  /** A payment is running, so the cart must not change. Not saved. */
+  paying: boolean;
+  setPaying(value: boolean): void;
   add(variantId: number, quantity: number): void;
   /** 0 removes the line. */
   setQuantity(variantId: number, quantity: number): void;
@@ -56,6 +59,8 @@ export const useCartStore = create<CartState>()(
       lines: [],
       cartOpen: false,
       setCartOpen: (value) => set({ cartOpen: value }),
+      paying: false,
+      setPaying: (value) => set({ paying: value }),
       add: (variantId, quantity) =>
         set((state) => ({
           lines: cleanLines([...state.lines, { variantId, quantity }]),

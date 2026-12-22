@@ -152,6 +152,7 @@ export function FixCartButton({ quote }: { quote: Quote }) {
 export default function CartItems() {
   const lines = useCartStore((state) => state.lines);
   const setCartOpen = useCartStore((state) => state.setCartOpen);
+  const paying = useCartStore((state) => state.paying);
   const { quote, loading, failed, retry } = useCartQuote();
 
   if (lines.length === 0) {
@@ -171,7 +172,15 @@ export default function CartItems() {
   const canCheckout = current && quote?.canCheckout;
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-3">
+    <fieldset
+      disabled={paying}
+      className="mx-auto flex w-full min-w-0 max-w-md flex-col gap-3"
+    >
+      {paying && (
+        <p role="status" className="text-sm">
+          Đang thanh toán, giỏ hàng tạm khóa.
+        </p>
+      )}
       <CartLines quote={quote} />
       {failed && <QuoteFailed retry={retry} />}
       <p
@@ -198,6 +207,6 @@ export default function CartItems() {
           Thanh toán
         </Button>
       )}
-    </div>
+    </fieldset>
   );
 }

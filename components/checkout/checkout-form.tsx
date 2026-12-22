@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -16,12 +16,14 @@ import { useCartStore } from "@/lib/client-store";
 import { formatPrice } from "@/lib/format-price";
 import { GENERIC_ERROR } from "@/lib/generic-error";
 import getStripe from "@/lib/get-stripe";
+import { rememberOrder } from "@/lib/paid-order";
 import { MIN_ORDER, type Quote } from "@/lib/pricing/quote";
 import { useCartQuote } from "@/lib/use-cart-quote";
 import { placeOrder } from "@/server/actions/place-order";
 import { formatAddress, PlaceOrderSchema } from "@/types/place-order-schema";
 import { Button } from "../ui/button";
 import OrderSummary from "./order-summary";
+import { checkFailedPayment } from "./payment-result";
 import { stripeErrorMessage } from "./stripe-errors";
 
 const subscribeToNothing = () => () => {};
@@ -34,38 +36,54 @@ const useHydrated = () =>
     () => false
   );
 
+const UNKNOWN_RESULT =
+  "Chưa biết thanh toán đã xong hay chưa. Bạn kiểm tra đơn hàng trước khi trả lại nhé.";
+
+/** For the log. Never the form values: they hold the address and phone. */
+const describe = (error: unknown) =>
+  error instanceof Error ? `${error.name}: ${error.message}` : typeof error;
+
+type Problem = { message: string; checkOrders?: boolean };
+const problem = (message: string): Problem => ({ message });
+
 type PaymentFormProps = {
   quote: Quote;
-  /** The quote is for the cart and coupon on screen, and allows payment. */
-  ready: boolean;
-  busy: boolean;
-  setBusy: (busy: boolean) => void;
+  /** The quote is for the cart and coupon on screen. */
+  current: boolean;
   refreshQuote: () => void;
+  onLoadError: () => void;
 };
 
 function PaymentForm({
   quote,
-  ready,
-  busy,
-  setBusy,
+  current,
   refreshQuote,
+  onLoadError,
 }: PaymentFormProps) {
   const stripe = useStripe();
   const elements = useElements();
   const router = useRouter();
-  const [error, setError] = useState("");
+  const busy = useCartStore((state) => state.paying);
+  const setBusy = useCartStore((state) => state.setPaying);
+  const [error, setError] = useState<Problem | null>(null);
+  const ready = current && quote.canCheckout;
 
-  /** Returns a message to show, or nothing when the page is left. */
-  async function pay(): Promise<string | undefined> {
-    if (!stripe || !elements) return GENERIC_ERROR;
-    // Must come first: it checks the fields and can open a wallet sheet.
+  /** Returns what to show, or nothing when the page is left. */
+  async function pay(): Promise<Problem | undefined> {
+    if (!stripe || !elements) return problem(GENERIC_ERROR);
+    // As they are now: the order is for the quote on screen.
+    const { lines, clear } = useCartStore.getState();
+    // A wallet sheet must not show the amount of an earlier try.
+    elements.update({ amount: quote.total });
+    // No await before this: it checks the fields and can open a wallet sheet.: it checks the fields and can open a wallet sheet.
     const { error: fieldError } = await elements.submit();
-    if (fieldError) return fieldError.message ?? stripeErrorMessage();
+    if (fieldError) {
+      return problem(fieldError.message ?? stripeErrorMessage());
+    }
     const addressElement = elements.getElement("address");
-    if (!addressElement) return GENERIC_ERROR;
+    if (!addressElement) return problem(GENERIC_ERROR);
     const { value } = await addressElement.getValue();
 
-    const { lines, clear } = useCartStore.getState();
     const input = {
       lines,
       couponCode: quote.coupon?.code ?? null,
@@ -77,11 +95,11 @@ function PaymentForm({
       expectedTotal: quote.total,
     };
     const checked = PlaceOrderSchema.safeParse(input);
-    if (!checked.success) return checked.error.issues[0].message;
+    if (!checked.success) return problem(checked.error.issues[0].message);
 
     const response = await placeOrder(input);
     const data = response?.data;
-    if (!data) return response?.serverError ?? GENERIC_ERROR;
+    if (!data) return problem(response?.serverError ?? GENERIC_ERROR);
     if (!data.success) {
       if (data.paidOrderId) {
         toast.success(data.error);
@@ -90,36 +108,63 @@ function PaymentForm({
         return;
       }
       if (data.quote) refreshQuote();
-      return data.error;
+      return problem(data.error ?? GENERIC_ERROR);
     }
 
+    const { orderId, clientSecret, amount } = data.success;
     // A waiting order keeps its price, which can differ from the quote.
-    elements.update({ amount: data.success.amount });
-    // Only returns on failure: success leaves for the return_url.
-    const { error: paymentError } = await stripe.confirmPayment({
-      elements,
-      clientSecret: data.success.clientSecret,
-      confirmParams: {
-        return_url: `${window.location.origin}/thanh-toan/hoan-tat`,
-      },
-    });
-    return stripeErrorMessage(paymentError.code, paymentError.decline_code);
+    elements.update({ amount });
+    rememberOrder(orderId);
+    return confirm(clientSecret);
+  }
+
+  async function confirm(clientSecret: string): Promise<Problem | undefined> {
+    let failure: { type: string; code?: string; decline_code?: string };
+    try {
+      // Only returns on failure: success leaves for the return_url.
+      const result = await stripe!.confirmPayment({
+        elements: elements!,
+        clientSecret,
+        confirmParams: {
+          return_url: `${window.location.origin}/thanh-toan/hoan-tat`,
+        },
+      });
+      failure = result.error;
+    } catch (thrown) {
+      console.error("confirmPayment failed", describe(thrown));
+      failure = { type: "api_connection_error" };
+    }
+
+    const outcome = await checkFailedPayment(failure.type, () =>
+      stripe!.retrievePaymentIntent(clientSecret)
+    );
+    if (outcome.kind === "confirm") {
+      const id = encodeURIComponent(outcome.paymentIntentId);
+      router.push(`/thanh-toan/hoan-tat?payment_intent=${id}`);
+      return;
+    }
+    if (outcome.kind === "unknown") {
+      return { message: UNKNOWN_RESULT, checkOrders: true };
+    }
+    return problem(stripeErrorMessage(failure.code, failure.decline_code));
   }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!ready || busy) return;
+    // The store, not `busy`: a second Enter can come before the next render.
+    if (!ready || useCartStore.getState().paying) return;
     setBusy(true);
-    setError("");
-    let message: string | undefined;
+    setError(null);
+    let failure: Problem | undefined;
     try {
-      message = await pay();
-    } catch {
-      message = GENERIC_ERROR;
+      failure = await pay();
+    } catch (thrown) {
+      console.error("Checkout failed", describe(thrown));
+      failure = problem(GENERIC_ERROR);
     }
-    // Without a message the page is leaving, so the button stays locked.
-    if (!message) return;
-    setError(message);
+    // Nothing to show: the page is leaving, so the button stays locked.
+    if (!failure) return;
+    setError(failure);
     setBusy(false);
   }
 
@@ -130,6 +175,7 @@ function PaymentForm({
           Địa chỉ nhận hàng
         </h2>
         <AddressElement
+          onLoadError={onLoadError}
           options={{
             mode: "shipping",
             allowedCountries: ["VN"],
@@ -142,18 +188,25 @@ function PaymentForm({
         <h2 id="payment-title" className="text-lg font-semibold">
           Thanh toán
         </h2>
-        <PaymentElement />
+        <PaymentElement onLoadError={onLoadError} />
       </section>
       <p role="alert" className="text-sm font-medium text-destructive">
-        {error}
+        {error?.message}{" "}
+        {error?.checkOrders && (
+          <Link href="/dashboard/orders" className="underline">
+            Xem đơn hàng
+          </Link>
+        )}
       </p>
-      {quote.blockReason && (
+      {current && quote.blockReason && (
         <p className="text-sm text-destructive">{quote.blockReason}</p>
       )}
       <Button
         type="submit"
-        className="w-full"
-        disabled={!stripe || !elements || !ready || busy}
+        className="w-full aria-disabled:opacity-50"
+        // aria-disabled while busy: the keyboard focus stays on the button.
+        disabled={!busy && (!stripe || !elements || !ready)}
+        aria-disabled={busy}
       >
         {busy
           ? "Đang xử lý…"
@@ -169,14 +222,35 @@ export default function CheckoutForm() {
   const hydrated = useHydrated();
   const empty = useCartStore((state) => state.lines.length === 0);
   const [coupon, setCoupon] = useState("");
-  const [busy, setBusy] = useState(false);
+  const busy = useCartStore((state) => state.paying);
+  const setBusy = useCartStore((state) => state.setPaying);
   const { quote, loading, failed, retry } = useCartQuote(coupon);
   const { resolvedTheme } = useTheme();
+  const [stripeFailed, setStripeFailed] = useState(false);
+  const lastQuote = useRef<Quote | null>(null);
+  if (quote) lastQuote.current = quote;
+  // The Elements must stay while a payment runs, even if the lines change.
+  const elementsQuote = quote ?? (busy ? lastQuote.current : null);
+
+  useEffect(() => {
+    getStripe().then((stripe) => {
+      if (!stripe) setStripeFailed(true);
+    });
+    // The browser Back button can restore this page as it was: still paying.
+    const unlock = (event: PageTransitionEvent) => {
+      if (event.persisted) setBusy(false);
+    };
+    window.addEventListener("pageshow", unlock);
+    return () => {
+      window.removeEventListener("pageshow", unlock);
+      setBusy(false);
+    };
+  }, [setBusy]);
 
   if (!hydrated) {
     return <p role="status">Đang tải giỏ hàng…</p>;
   }
-  if (empty) {
+  if (empty && !busy) {
     return (
       <div className="space-y-4">
         <p>Giỏ hàng đang trống</p>
@@ -200,24 +274,27 @@ export default function CheckoutForm() {
           onCoupon={setCoupon}
         />
       </fieldset>
-      {quote && (
+      {stripeFailed ? (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          Chưa tải được phần thanh toán. Bạn tải lại trang nhé.
+        </p>
+      ) : elementsQuote && (
         <Elements
           stripe={getStripe()}
           options={{
             mode: "payment",
             currency: "vnd",
             // Stripe refuses less. The button is locked below this anyway.
-            amount: Math.max(quote.total, MIN_ORDER),
+            amount: Math.max(elementsQuote.total, MIN_ORDER),
             locale: "vi",
             appearance: { theme: resolvedTheme === "dark" ? "night" : "flat" },
           }}
         >
           <PaymentForm
-            quote={quote}
-            ready={!loading && !failed && quote.canCheckout}
-            busy={busy}
-            setBusy={setBusy}
+            quote={elementsQuote}
+            current={!loading && !failed}
             refreshQuote={retry}
+            onLoadError={() => setStripeFailed(true)}
           />
         </Elements>
       )}

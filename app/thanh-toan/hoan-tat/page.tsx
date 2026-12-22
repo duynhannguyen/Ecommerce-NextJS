@@ -33,6 +33,15 @@ export default async function Page({ searchParams }: Props) {
       href: "/dashboard/orders",
       link: "Xem đơn hàng",
     },
+    review: {
+      title: "Đơn này đã đóng",
+      text:
+        result.view === "review"
+          ? `Shop đã nhận được tiền nhưng đơn #${result.orderId} đã đóng. Bạn liên hệ shop để được hoàn tiền, và đừng trả thêm lần nữa nhé.`
+          : "",
+      href: "/dashboard/orders",
+      link: "Xem đơn hàng",
+    },
     processing: {
       title: "Ngân hàng đang xử lý",
       text: "Ngân hàng đang xử lý. Bạn không cần trả lại lần nữa.",
@@ -65,7 +74,7 @@ export default async function Page({ searchParams }: Props) {
           <Link href={view.href}>{view.link}</Link>
         )}
       </Button>
-      {result.view === "paid" && result.justPaid && <ClearCart />}
+      {result.view === "paid" && <ClearCart orderId={result.orderId} />}
     </main>
   );
 }
