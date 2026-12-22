@@ -4,6 +4,7 @@ import Google from "next-auth/providers/google";
 import Github from "next-auth/providers/github";
 import { db } from "@/server";
 import Credentials from "@auth/core/providers/credentials";
+import { consumeTwoFactorCode } from "./auth-tokens";
 import { LoginSchema } from "@/types/login-schema";
 import { eq } from "drizzle-orm";
 import { accounts, users } from "./schema";
@@ -14,6 +15,8 @@ export const { handlers, signOut, signIn, auth } = NextAuth({
   adapter: DrizzleAdapter(db),
   secret: process.env.AUTH_SECRET,
   session: { strategy: "jwt" },
+  // OAuth errors such as OAuthAccountNotLinked land on our own login page.
+  pages: { signIn: "/auth/login" },
   events: {
     createUser: async ({ user }) => {
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -70,26 +73,30 @@ export const { handlers, signOut, signIn, auth } = NextAuth({
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      allowDangerousEmailAccountLinking: true,
     }),
     Github({
       clientId: process.env.GITHUB_ID,
       clientSecret: process.env.GITHUB_SECRET,
-      allowDangerousEmailAccountLinking: true,
     }),
     Credentials({
       authorize: async (credentials) => {
         const validatedFields = LoginSchema.safeParse(credentials);
         if (validatedFields.success) {
-          const { email, password } = validatedFields.data;
+          const { email, password, code } = validatedFields.data;
           const user = await db.query.users.findFirst({
             where: eq(users.email, email),
           });
           if (!user || !user.password) return null;
           const matchPassword = await bcrypt.compare(password, user.password);
-          if (matchPassword) {
-            return user;
+          // This is the last gate: /api/auth can be called without emailSignIn.
+          if (!matchPassword || !user.emailVerified) return null;
+          if (user.twoFactorEnabled) {
+            const codeOk =
+              !!code &&
+              (await consumeTwoFactorCode(db, email, code, new Date()));
+            if (!codeOk) return null;
           }
+          return user;
         }
 
         return null;

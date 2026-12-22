@@ -1,38 +1,40 @@
 "use client";
 
-import { newVerification } from "@/server/actions/tokens";
+import { verifyEmail } from "@/server/actions/verify-email";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AuthCard from "./auth-card";
 import FormSuccess from "./form-success";
 import FormError from "./form-error";
 
 const EmailVerificationForm = () => {
-  const email = useSearchParams().get("email");
+  const token = useSearchParams().get("token");
   const router = useRouter();
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const handleVerification = useCallback(() => {
-    if (success || error) return;
-    if (!email) {
-      setError("Email not found");
-      return;
-    }
-    newVerification(email).then((data) => {
-      if (data.error) {
-        setError(data.error);
-      }
-      if (data.success) {
-        setSuccess(data.success);
-        router.push("/auth/login");
-      }
-    });
-  }, []);
+  // The token works once, and React can run an effect twice.
+  const called = useRef(false);
 
   useEffect(() => {
-    handleVerification();
-  }, []);
+    if (called.current) return;
+    called.current = true;
+    if (!token) {
+      setError("Link xác nhận không đúng.");
+      return;
+    }
+    verifyEmail({ token })
+      .then((result) => {
+        if (result?.data?.success) {
+          setSuccess(result.data.success);
+          router.push("/auth/login");
+          return;
+        }
+        setError(result?.data?.error ?? result?.serverError ?? GENERIC_ERROR);
+      })
+      .catch(() => setError(GENERIC_ERROR));
+  }, [token, router]);
 
   return (
     <AuthCard
@@ -42,7 +44,7 @@ const EmailVerificationForm = () => {
       showSocials={false}
     >
       <div className="flex items-center flex-col w-full justify-center ">
-        <p> {!success && !error ? "Verifying email" : null} </p>
+        <p> {!success && !error ? "Đang xác nhận email…" : null} </p>
       </div>
       <FormSuccess message={success} />
       <FormError message={error} />

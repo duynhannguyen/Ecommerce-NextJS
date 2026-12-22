@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 import { useState } from "react";
 import FormError from "./form-error";
 import FormSuccess from "./form-success";
-const LoginForm = () => {
+const LoginForm = ({ oauthError }: { oauthError?: string }) => {
   const form = useForm<z.infer<typeof LoginSchema>>({
     resolver: zodResolver(LoginSchema),
     defaultValues: {
@@ -39,7 +39,7 @@ const LoginForm = () => {
     },
   });
 
-  const [error, setError] = useState("");
+  const [error, setError] = useState(oauthError ?? "");
   const [success, setSuccess] = useState("");
   const [showTwoFactor, setShowTwoFactor] = useState(false);
   const { execute, status } = useAction(emailSignIn, {
@@ -57,6 +57,8 @@ const LoginForm = () => {
   });
 
   const onSubmit = (values: z.infer<typeof LoginSchema>) => {
+    setError("");
+    setSuccess("");
     execute(values);
   };
 

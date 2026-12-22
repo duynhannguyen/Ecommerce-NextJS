@@ -17,44 +17,37 @@ export const settings = userAction
       where: eq(users.id, ctx.userId),
     });
     if (!existingUser) {
-      return { error: "User is not found" };
+      return { error: "Không tìm thấy tài khoản." };
     }
     if (session?.user.isOAuth) {
-      values.email = undefined;
       values.password = undefined;
       values.newPassword = undefined;
       values.isTwoFactorEnabled = undefined;
     }
 
-    if (values.password && values.newPassword && existingUser.password) {
-      const passwordMatch = await bcrypt.compare(
-        values.password,
-        existingUser.password
-      );
-      if (!passwordMatch) {
-        return { error: "Password does not match" };
+    // Stays undefined (not written) unless the old password matched.
+    let passwordHash: string | undefined;
+    if (values.password && values.newPassword) {
+      if (
+        !existingUser.password ||
+        !(await bcrypt.compare(values.password, existingUser.password))
+      ) {
+        return { error: "Mật khẩu cũ không đúng." };
       }
-      const samePassword = await bcrypt.compare(
-        values.newPassword,
-        existingUser.password
-      );
-      if (samePassword) {
-        return { error: "New password is the same as the old password" };
+      if (await bcrypt.compare(values.newPassword, existingUser.password)) {
+        return { error: "Mật khẩu mới trùng với mật khẩu cũ." };
       }
-      const hashPassword = await bcrypt.hash(values.newPassword, 10);
-      values.password = hashPassword;
-      values.newPassword = undefined;
+      passwordHash = await bcrypt.hash(values.newPassword, 10);
     }
-    const updatedUser = await db
+    await db
       .update(users)
       .set({
         twoFactorEnabled: values.isTwoFactorEnabled,
         name: values.name,
-        email: values.email,
-        password: values.password,
+        password: passwordHash,
         image: values.image,
       })
       .where(eq(users.id, existingUser.id));
     revalidatePath("/dashboard/settings");
-    return { success: "Settings Updated" };
+    return { success: "Đã lưu cài đặt." };
   });

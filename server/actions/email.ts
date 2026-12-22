@@ -21,7 +21,7 @@ const send = async (to: string, subject: string, html: string) => {
 };
 
 export const sendPasswordResetEmail = async (email: string, token: string) => {
-  const confirmLink = `${getSiteUrl()}/auth/new-password?token=${token}`;
+  const confirmLink = `${getSiteUrl()}/auth/new-password?token=${encodeURIComponent(token)}`;
   return send(
     email,
     "Đặt lại mật khẩu",
@@ -38,7 +38,7 @@ export const sendTwoFactorTokenEmail = async (email: string, token: string) => {
 };
 
 const sendVerificationEmail = async (email: string, token: string) => {
-  const confirmLink = `${getSiteUrl()}/auth/new-verification?email=${email}`;
+  const confirmLink = `${getSiteUrl()}/auth/new-verification?token=${encodeURIComponent(token)}`;
   return send(
     email,
     "Xác nhận email",
