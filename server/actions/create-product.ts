@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 import { Product } from "../schema";
 import { revalidateProduct } from "../catalog/revalidate";
 
-export const createProduct = adminAction
+const createProduct = adminAction
   .schema(ProductSchema)
   .action(async ({ parsedInput: { descriptions, id, title, price } }) => {
     const Numberprice = parseInt(price.replace(/\./g, ""), 10);
@@ -34,3 +34,5 @@ export const createProduct = adminAction
     await revalidateProduct(db, created.id);
     return { success: `Product ${created.title} has been created ` };
   });
+
+export { createProduct };

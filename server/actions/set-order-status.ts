@@ -27,7 +27,7 @@ async function revalidateOrder(orderId: number, cancelled: boolean) {
   }
 }
 
-export const setOrderStatus = adminAction
+const setOrderStatus = adminAction
   .schema(SetOrderStatusSchema)
   .action(async ({ parsedInput: { orderId, to } }) => {
     const result = await changeOrderStatus(orderDeps, orderId, to);
@@ -45,3 +45,5 @@ export const setOrderStatus = adminAction
     }
     return { success: result.message };
   });
+
+export { setOrderStatus };

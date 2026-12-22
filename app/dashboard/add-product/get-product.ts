@@ -5,7 +5,7 @@ import { requireAdmin } from "@/server/require-admin";
 import { Product } from "@/server/schema";
 import { eq } from "drizzle-orm";
 
-export const getProduct = async (id: number) => {
+export async function getProduct(id: number) {
   await requireAdmin();
   try {
     const product = await db.query.Product.findFirst({
@@ -17,4 +17,4 @@ export const getProduct = async (id: number) => {
   } catch (error) {
     return { error: "Failed to get product" };
   }
-};
+}

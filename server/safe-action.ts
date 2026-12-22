@@ -5,6 +5,12 @@ import { auth } from "./auth";
 /** An error whose message is safe to show to the user. */
 export class ActionError extends Error {}
 
+/**
+ * Declare an action first and export it after: `const x = adminAction...;`
+ * then `export { x };`. With `export const x = adminAction...` Next.js 14 makes
+ * the handler a public endpoint of its own, without the checks below.
+ * `npm run build` fails if one is left (scripts/check-action-endpoints.mjs).
+ */
 export const publicAction = createSafeActionClient({
   handleReturnedServerError: (error) =>
     error instanceof ActionError ? error.message : GENERIC_ERROR,

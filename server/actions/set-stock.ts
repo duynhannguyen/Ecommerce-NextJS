@@ -8,7 +8,7 @@ import { revalidateProduct } from "../catalog/revalidate";
 import { adminAction } from "../safe-action";
 import { productVariants } from "../schema";
 
-export const setStock = adminAction
+const setStock = adminAction
   .schema(SetStockSchema)
   .action(async ({ parsedInput: { variantId, stock, expected } }) => {
     // One conditional write: a number that the admin saw before a sale must
@@ -47,3 +47,5 @@ export const setStock = adminAction
       stock: current.stock,
     };
   });
+
+export { setStock };

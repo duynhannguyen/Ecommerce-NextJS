@@ -8,7 +8,7 @@ import { discountCode, discountCodeProduct } from "../schema";
 import { errorKind } from "../orders/log-failure";
 import { runTx } from "../tx";
 
-export const addDiscountCode = adminAction
+const addDiscountCode = adminAction
   .schema(discountCodeSchema)
   .action(
     async ({
@@ -67,3 +67,5 @@ export const addDiscountCode = adminAction
       }
     }
   );
+
+export { addDiscountCode };

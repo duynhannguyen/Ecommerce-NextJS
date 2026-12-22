@@ -16,7 +16,7 @@ import { users } from "../schema";
 
 type Result = { success?: string; error?: string };
 
-export const verifyEmail = publicAction
+const verifyEmail = publicAction
   .schema(VerifyEmailSchema)
   .action(async ({ parsedInput: { token, password } }): Promise<Result> => {
     const found = await findEmailToken(db, token, new Date());
@@ -52,3 +52,5 @@ export const verifyEmail = publicAction
     }
     return success;
   });
+
+export { verifyEmail };

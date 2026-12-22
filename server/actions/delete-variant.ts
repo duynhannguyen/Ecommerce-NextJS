@@ -20,7 +20,7 @@ const client = algoliasearch(
 
 const algoliaIndex = client.initIndex("products");
 
-export const deleteVariant = adminAction
+const deleteVariant = adminAction
   .schema(z.object({ id: z.number() }))
   .action(async ({ parsedInput: { id } }) => {
     try {
@@ -42,3 +42,5 @@ export const deleteVariant = adminAction
       return { error: "Không xóa được phân loại." };
     }
   });
+
+export { deleteVariant };

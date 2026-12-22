@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { isForeignKeyError } from "../catalog/guards";
 
-export const deleteDiscountCode = adminAction
+const deleteDiscountCode = adminAction
   .schema(
     z.object({
       id: z.string(),
@@ -32,3 +32,5 @@ export const deleteDiscountCode = adminAction
       return { error: "Không xóa được mã." };
     }
   });
+
+export { deleteDiscountCode };

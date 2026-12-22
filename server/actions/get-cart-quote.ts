@@ -8,7 +8,7 @@ import { loadQuote } from "../orders/load-quote";
 import { publicAction } from "../safe-action";
 
 /** Public, because a guest cart needs a quote too. */
-export const getCartQuote = publicAction
+const getCartQuote = publicAction
   .schema(
     z.object({ lines: CartLinesSchema, couponCode: z.string().optional() })
   )
@@ -22,3 +22,5 @@ export const getCartQuote = publicAction
     });
     return { success: quote };
   });
+
+export { getCartQuote };

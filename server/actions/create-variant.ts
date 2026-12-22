@@ -20,7 +20,7 @@ const client = algoliasearch(
 
 const algoliaIndex = client.initIndex("products");
 
-export const createVariant = adminAction
+const createVariant = adminAction
   .schema(VariantSchema)
   .action(
     async ({
@@ -131,3 +131,5 @@ export const createVariant = adminAction
       }
     }
   );
+
+export { createVariant };

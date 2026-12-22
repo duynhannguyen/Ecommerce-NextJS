@@ -9,7 +9,7 @@ import bcrypt from "bcrypt";
 import { createEmailToken } from "../auth-tokens";
 import sendVerificationEmail from "./email";
 
-export const EmailRegister = publicAction
+const EmailRegister = publicAction
   .schema(RegisterSchema)
   .action(async ({ parsedInput: { email, password, name } }) => {
     const exitstingUser = await db.query.users.findFirst({
@@ -53,3 +53,5 @@ export const EmailRegister = publicAction
     }
     return { success: "Bạn mở email và bấm vào link để xác nhận nhé." };
   });
+
+export { EmailRegister };

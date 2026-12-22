@@ -9,7 +9,7 @@ import { users } from "../schema";
 import bcrypt from "bcrypt";
 import { revalidatePath } from "next/cache";
 
-export const settings = userAction
+const settings = userAction
   .schema(SettingSchema)
   .action(async ({ parsedInput: values, ctx }) => {
     const session = await auth();
@@ -59,3 +59,5 @@ export const settings = userAction
     revalidatePath("/dashboard/settings");
     return { success: "Đã lưu cài đặt." };
   });
+
+export { settings };

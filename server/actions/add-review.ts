@@ -7,7 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { Product, reviews } from "../schema";
 import { revalidateProduct } from "../catalog/revalidate";
 
-export const addReviews = userAction
+const addReviews = userAction
   .schema(ReviewSchema)
   .action(async ({ parsedInput: { comments, rating, productId }, ctx }) => {
     const product = await db.query.Product.findFirst({
@@ -35,3 +35,5 @@ export const addReviews = userAction
 
     return { success: "Cảm ơn bạn đã đánh giá." };
   });
+
+export { addReviews };

@@ -14,7 +14,7 @@ import { AuthError } from "next-auth";
 
 const WRONG_PASSWORD = "Email hoặc mật khẩu không đúng.";
 
-export const emailSignIn = publicAction
+const emailSignIn = publicAction
   .schema(LoginSchema.extend({ callbackUrl: z.string().optional() }))
   .action(async ({ parsedInput: { email, password, code, callbackUrl } }) => {
     const user = await db.query.users.findFirst({
@@ -65,3 +65,5 @@ export const emailSignIn = publicAction
       throw error;
     }
   });
+
+export { emailSignIn };

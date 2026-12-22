@@ -60,10 +60,11 @@ const unguardedExports = (code: string) =>
     .filter(({ index }) => {
       const statement = code.slice(index).trimStart();
       if (/^export (type|interface)\b/.test(statement)) return false;
-      if (new RegExp(`^export const \\w+\\s*=\\s*${CLIENT}`).test(statement)) {
-        return false;
-      }
-      const name = statement.match(/^export default (\w+)\s*;/)?.[1];
+      // Not "export const x = adminAction...": Next.js 14 then makes the handler
+      // inside it a second endpoint, which skips the schema and the role check.
+      const name = statement.match(
+        /^export (?:default (\w+)|\{ (\w+) \})\s*;/
+      )?.slice(1).find(Boolean);
       return !(name && new RegExp(`\\bconst ${name}\\s*=\\s*${CLIENT}`).test(code));
     })
     .map(([line]) => line.trim());
@@ -77,11 +78,13 @@ test.each([
   "export async function helper() {}",
   "export const helper = async () => {};",
   "const helper = async () => {};\nexport default helper;",
+  "const helper = async () => {};\nexport { helper };",
+  "export const a = adminAction.schema(s).action(async () => {});",
 ])("không cho export %j", (code) =>
   expect(unguardedExports(code)).toHaveLength(1));
 
 test.each([
-  "export const a = publicAction.schema(s).action(run);",
+  "const a = publicAction.schema(s).action(run);\nexport { a };",
   "const newPassword = publicAction\n  .schema(s);\nexport default newPassword;",
   "export type Result = { error?: string };",
 ])("cho phép export %j", (code) => expect(unguardedExports(code)).toEqual([]));

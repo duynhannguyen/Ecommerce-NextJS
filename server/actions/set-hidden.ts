@@ -7,7 +7,7 @@ import { revalidateProduct } from "../catalog/revalidate";
 import { adminAction } from "../safe-action";
 import { Product, productVariants } from "../schema";
 
-export const setHidden = adminAction
+const setHidden = adminAction
   .schema(SetHiddenSchema)
   .action(async ({ parsedInput: { kind, id, hidden } }) => {
     // Hiding a product leaves each variant's own value, so showing the product
@@ -30,3 +30,5 @@ export const setHidden = adminAction
     const name = kind === "product" ? "sản phẩm" : "phân loại";
     return { success: `Đã ${hidden ? "ẩn" : "hiện"} ${name}.` };
   });
+
+export { setHidden };

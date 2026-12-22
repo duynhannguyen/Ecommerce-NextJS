@@ -12,7 +12,7 @@ import {
 } from "../catalog/guards";
 import { revalidateVariantPages, variantIdsOf } from "../catalog/revalidate";
 
-export const deleteProduct = adminAction
+const deleteProduct = adminAction
   .schema(
     z.object({
       id: z.number(),
@@ -35,3 +35,5 @@ export const deleteProduct = adminAction
       return { error: "Không xóa được sản phẩm." };
     }
   });
+
+export { deleteProduct };

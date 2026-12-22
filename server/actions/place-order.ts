@@ -6,7 +6,7 @@ import { placeOrder as holdOrder } from "../orders/place";
 import { userAction } from "../safe-action";
 
 /** Holds the stock and returns what the browser needs to pay. */
-export const placeOrder = userAction
+const placeOrder = userAction
   .schema(PlaceOrderSchema)
   .action(async ({ parsedInput, ctx }) => {
     const result = await holdOrder(orderDeps, {
@@ -21,3 +21,5 @@ export const placeOrder = userAction
     const { message, quote, paidOrderId, cartPaid } = result;
     return { error: message, quote, paidOrderId, cartPaid };
   });
+
+export { placeOrder };

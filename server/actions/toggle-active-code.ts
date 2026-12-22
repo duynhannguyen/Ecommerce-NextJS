@@ -7,7 +7,7 @@ import { discountCode } from "../schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
-export const toggleActiveCode = adminAction
+const toggleActiveCode = adminAction
   .schema(
     z.object({
       id: z.string(),
@@ -33,3 +33,5 @@ export const toggleActiveCode = adminAction
       return { error: `Failed to ${status ? "deactive" : "active"} coupon  ` };
     }
   });
+
+export { toggleActiveCode };

@@ -10,7 +10,7 @@ import { sendPasswordResetEmail } from "./email";
 
 type Result = { success?: string; error?: string };
 
-export const passwordReset = publicAction
+const passwordReset = publicAction
   .schema(ResetSchema)
   .action(async ({ parsedInput: { email } }): Promise<Result> => {
     // Same answer in every case, so nobody learns which emails have accounts.
@@ -34,3 +34,5 @@ export const passwordReset = publicAction
     }
     return answer;
   });
+
+export { passwordReset };
