@@ -21,6 +21,8 @@ const deleteDiscountCode = adminAction
         .where(eq(discountCode.id, id))
         .returning();
       revalidatePath("/dashboard/coupon");
+      // The product pages list the coupons.
+      revalidatePath("/san-pham/[slug]", "page");
       return { success: `Đã xóa mã ${deletingCode[0].code}.` };
     } catch (error) {
       if (isForeignKeyError(error)) {

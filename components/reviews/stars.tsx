@@ -18,6 +18,7 @@ export default function Stars({
     <div className="flex items-center ">
       {stars.map((star) => (
         <Star
+          aria-hidden="true"
           key={star}
           size={size}
           className={cn(
@@ -26,6 +27,9 @@ export default function Stars({
           )}
         ></Star>
       ))}
+      <span className="sr-only">{`${rating.toLocaleString("vi-VN", {
+        maximumFractionDigits: 1,
+      })} trên 5 sao`}</span>
       {totalReviews ? (
         <span className="text-secondary-foreground text-sm font-bold ml-2">
           {totalReviews} đánh giá

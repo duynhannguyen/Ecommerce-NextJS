@@ -10,7 +10,7 @@ import VariantPicker, { VariantFromUrl } from "./variant-picker";
 type ProductViewProps = {
   title: string;
   variants: VariantView[];
-  coupons: { code: string; label: string }[];
+  coupons: { code: string; label: string; expiresAt: string | null }[];
   /** Server content above the choice of the variant. */
   header: ReactNode;
   /** Server content below the buy box. */
@@ -49,6 +49,7 @@ export default function ProductView({
         <BuyBox
           variantId={selected.id}
           variantIds={variants.map(({ id }) => id)}
+          initialStock={selected.stock}
           name={`${title} ${selected.label}`}
           coupons={coupons}
         />

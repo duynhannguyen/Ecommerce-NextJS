@@ -302,7 +302,7 @@ describe("getProductBySlug", () => {
       ...values,
     });
     await t.db.insert(discountCode).values([
-      code("MOI-MON"),
+      code("MOI-MON", { expiresAt: new Date("2099-01-01T00:00:00Z") }),
       code("RIENG", {
         discountType: "Fixed",
         discountAmount: 20000,
@@ -320,8 +320,12 @@ describe("getProductBySlug", () => {
     ]);
 
     expect((await getProductBySlug(t.db, "mon-1"))?.coupons).toEqual([
-      { code: "MOI-MON", label: "Giảm 10%" },
-      { code: "RIENG", label: "Giảm 20.000\u00a0₫" },
+      {
+        code: "MOI-MON",
+        label: "Giảm 10%",
+        expiresAt: "2099-01-01T00:00:00.000Z",
+      },
+      { code: "RIENG", label: "Giảm 20.000\u00a0₫", expiresAt: null },
     ]);
   });
 });

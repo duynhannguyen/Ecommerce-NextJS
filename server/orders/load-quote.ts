@@ -8,6 +8,7 @@ import {
   type QuoteVariant,
 } from "@/lib/pricing/quote";
 import { isCouponUsable } from "@/lib/pricing/coupon";
+import { variantLabel } from "@/lib/variant-label";
 import type { Db } from "../db-types";
 import {
   discountCode,
@@ -71,7 +72,14 @@ async function loadVariants(
       lines.map((line) => line.variantId)
     ),
     with: {
-      product: true,
+      product: {
+        with: {
+          productVariants: {
+            columns: { id: true },
+            where: eq(productVariants.hidden, false),
+          },
+        },
+      },
       variantsImages: { orderBy: asc(variantsImages.order), limit: 1 },
     },
   });
@@ -79,7 +87,8 @@ async function loadVariants(
     variantId: row.id,
     productId: row.productId,
     title: row.product.title,
-    variantName: row.productType,
+    variantName: variantLabel(row),
+    soleVariant: row.product.productVariants.length === 1,
     image: row.variantsImages[0]?.url ?? null,
     color: row.color,
     price: Math.round(row.product.price),

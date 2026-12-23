@@ -8,6 +8,7 @@ import { useCartStore } from "@/lib/client-store";
 import { formatPrice } from "@/lib/format-price";
 import { MAX_QUANTITY, type Quote, type QuoteLine } from "@/lib/pricing/quote";
 import { useCartQuote } from "@/lib/use-cart-quote";
+import { lineName } from "@/lib/variant-label";
 import emptyBox from "@/public/empty-box.json";
 import { Button } from "../ui/button";
 
@@ -36,7 +37,7 @@ export function CartLines({ quote }: { quote: Quote | null }) {
         const gone = line?.error === "NOT_FOUND";
         let name = "Món trong giỏ";
         if (gone) name = "Sản phẩm không còn bán";
-        else if (line) name = `${line.title} - ${line.variantName}`;
+        else if (line) name = lineName(line);
         const max = line?.maxQuantity ?? MAX_QUANTITY;
         const error = line ? lineErrorText(line) : null;
 

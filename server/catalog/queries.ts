@@ -5,6 +5,7 @@ import { formatDiscount } from "@/lib/format-discount-type";
 import { htmlToText } from "@/lib/plain-text";
 import { getReviewAvarage } from "@/lib/review-avarage";
 import { isCouponUsable } from "@/lib/pricing/coupon";
+import { variantLabel } from "@/lib/variant-label";
 import type { Db } from "../db-types";
 import {
   category,
@@ -78,7 +79,7 @@ async function loadProducts(db: Db, where?: SQL) {
     )
     .map((row): ProductCard => {
       const variants: VariantView[] = row.productVariants.map((variant) => {
-        const label = variant.label?.trim() || variant.productType;
+        const label = variantLabel(variant);
         return {
           id: variant.id,
           label,
@@ -151,9 +152,11 @@ async function couponsFor(db: Db, productId: number) {
   const now = new Date();
   return rows
     .filter((row) => isCouponUsable(row, now))
-    .map(({ code, type, amount }) => ({
+    .map(({ code, type, amount, expiresAt }) => ({
       code,
       label: `Giảm ${formatDiscount(type, amount)}`,
+      // The page is static: the browser hides a code that ended since.
+      expiresAt: expiresAt?.toISOString() ?? null,
     }));
 }
 

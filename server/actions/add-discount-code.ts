@@ -4,6 +4,7 @@ import { discountCodeSchema } from "@/types/discount-code-schema";
 import { adminAction } from "../safe-action";
 import { db } from "..";
 import { sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { discountCode, discountCodeProduct } from "../schema";
 import { errorKind } from "../orders/log-failure";
 import { runTx } from "../tx";
@@ -60,6 +61,9 @@ const addDiscountCode = adminAction
             );
           }
         });
+        revalidatePath("/dashboard/coupon");
+        // The product pages list the coupons.
+        revalidatePath("/san-pham/[slug]", "page");
         return { success: "Đã tạo mã giảm giá." };
       } catch (error) {
         console.error("Could not create a coupon", errorKind(error));

@@ -55,7 +55,7 @@ export type ProductDetail = ProductCard & {
   gtin: string | null;
   reviews: ReviewView[];
   rating: { average: number; count: number } | null;
-  coupons: { code: string; label: string }[];
+  coupons: { code: string; label: string; expiresAt: string | null }[];
   updatedAt: string;
 };
 

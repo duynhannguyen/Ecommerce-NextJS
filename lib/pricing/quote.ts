@@ -10,6 +10,8 @@ export type QuoteVariant = {
   productId: number;
   title: string;
   variantName: string;
+  /** The product has no other variant on sale. */
+  soleVariant?: boolean;
   image: string | null;
   color: string;
   price: number;
@@ -36,6 +38,8 @@ export type QuoteLine = {
   productId: number;
   title: string;
   variantName: string;
+  /** The product has no other variant on sale. */
+  soleVariant?: boolean;
   image: string | null;
   color: string;
   quantity: number;
@@ -103,6 +107,7 @@ function priceLine(
     productId: variant.productId,
     title: variant.title,
     variantName: variant.variantName,
+    soleVariant: variant.soleVariant,
     image: variant.image,
     color: variant.color,
     quantity,

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { MAX_LINES, useCartStore } from "@/lib/client-store";
+import { openCoupons } from "@/lib/coupon-list";
 import { maxToAdd, stockView } from "@/lib/stock";
 import { cn } from "@/lib/utils";
 
@@ -15,13 +16,16 @@ type BuyBoxProps = {
   variantId: number;
   /** All variants of the product: one request gets all their stock. */
   variantIds: number[];
+  /** The stock when the page was built. */
+  initialStock: number | null;
   name: string;
-  coupons: { code: string; label: string }[];
+  coupons: { code: string; label: string; expiresAt: string | null }[];
 };
 
 export default function BuyBox({
   variantId,
   variantIds,
+  initialStock,
   name,
   coupons,
 }: BuyBoxProps) {
@@ -31,8 +35,7 @@ export default function BuyBox({
       state.lines.find((line) => line.variantId === variantId)?.quantity ?? 0,
   );
   const [choice, setChoice] = useState({ variantId, quantity: 1 });
-  // Empty: not known yet, or the request failed. The customer can still buy,
-  // because checkout checks the stock again.
+  // The live stock. Empty: not known yet, or the request failed.
   const [stocks, setStocks] = useState<Record<string, number | null>>({});
   const ids = variantIds.slice(0, MAX_STOCK_IDS).join(",");
 
@@ -50,10 +53,14 @@ export default function BuyBox({
     // A new variant reads again: the stock can be old by now.
   }, [ids, variantId]);
 
-  const stock = stocks[variantId];
-  const view = stock === undefined ? null : stockView(stock);
-  const max = maxToAdd(stock, inCart);
-  const soldOut = view?.level === "out";
+  // The server HTML states the availability, as its JSON-LD does.
+  const view = stockView(
+    variantId in stocks ? stocks[variantId] : initialStock,
+  );
+  // Only the live stock limits the quantity: the cart is not known on the
+  // server, and checkout checks the stock again.
+  const max = maxToAdd(stocks[variantId], inCart);
+  const soldOut = view.level === "out";
   const chosen = choice.variantId === variantId ? choice.quantity : 1;
   const quantity = Math.max(1, Math.min(chosen, max));
   const setQuantity = (next: number) =>
@@ -61,17 +68,17 @@ export default function BuyBox({
 
   return (
     <div>
-      {coupons.length > 0 && <Coupons coupons={coupons} />}
+      <Coupons coupons={coupons} />
       <p
         aria-live="polite"
         className={cn(
           "mt-4 min-h-5 text-sm font-medium",
-          view?.level === "in" && "text-muted-foreground",
-          view?.level === "low" && "text-primary",
+          view.level === "in" && "text-muted-foreground",
+          view.level === "low" && "text-primary",
           soldOut && "text-destructive",
         )}
       >
-        {view?.label}
+        {view.label}
         {!soldOut && max === 0 && ` · Giỏ của bạn đã có ${inCart}`}
       </p>
       <div className="my-4 flex items-center justify-stretch gap-4">
@@ -95,7 +102,7 @@ export default function BuyBox({
           type="button"
           aria-label="Tăng số lượng"
           onClick={() => setQuantity(quantity + 1)}
-          disabled={quantity >= max}
+          disabled={soldOut || quantity >= max}
           className="text-primary"
           variant="secondary"
         >
@@ -105,7 +112,7 @@ export default function BuyBox({
       <Button
         type="button"
         className="w-full"
-        disabled={max === 0}
+        disabled={soldOut || max === 0}
         onClick={() => {
           const { lines } = useCartStore.getState();
           if (
@@ -127,6 +134,9 @@ export default function BuyBox({
 
 function Coupons({ coupons }: { coupons: BuyBoxProps["coupons"] }) {
   const [copied, setCopied] = useState("");
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => setNow(Date.now()), []);
+  const open = openCoupons(coupons, now);
 
   const copy = async (code: string) => {
     try {
@@ -139,11 +149,12 @@ function Coupons({ coupons }: { coupons: BuyBoxProps["coupons"] }) {
     setTimeout(() => setCopied(""), 3000);
   };
 
+  if (open.length === 0) return null;
   return (
     <div>
       <p className="mb-2 text-sm font-medium">Mã giảm giá</p>
       <ul className="flex flex-wrap gap-2">
-        {coupons.map(({ code, label }) => (
+        {open.map(({ code, label }) => (
           <li key={code} className="max-w-full">
             <button
               type="button"

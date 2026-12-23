@@ -4,7 +4,6 @@ import type { ProductDetail } from "@/server/catalog/types";
 
 export default function ProductFacts({ product }: { product: ProductDetail }) {
   const { category, variants } = product;
-  const inStock = variants.some(({ stock }) => stock === null || stock > 0);
   const rows: [string, ReactNode][] = [
     ["Tác giả", product.author],
     ["Nhà xuất bản", product.publisher],
@@ -19,7 +18,6 @@ export default function ProductFacts({ product }: { product: ProductDetail }) {
       ),
     ],
     ["Phân loại", variants.map(({ label }) => label).join(", ")],
-    ["Tình trạng", inStock ? "Còn hàng" : "Hết hàng"],
   ];
 
   return (

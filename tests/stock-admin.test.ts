@@ -44,6 +44,9 @@ vi.mock("@/server", () => ({
 vi.mock("@/server/auth", () => ({
   auth: async () => ({ user: { id: "ad", role: "admin" } }),
 }));
+vi.mock("@/server/tx", () => ({
+  runTx: (fn: (tx: any) => Promise<unknown>) => holder.db.transaction(fn),
+}));
 vi.mock("next/cache", () => ({ revalidatePath }));
 vi.mock("@/server/catalog/guards", async (original) => {
   const actual = await original<typeof import("@/server/catalog/guards")>();
@@ -487,7 +490,11 @@ describe("trang sản phẩm", () => {
     expect(
       coupons.sort((a: any, b: any) => a.code.localeCompare(b.code))
     ).toEqual(
-      ["CONLUOT", "DUNGDUOC"].map((code) => ({ code, label: "Giảm 10%" }))
+      ["CONLUOT", "DUNGDUOC"].map((code) => ({
+        code,
+        label: "Giảm 10%",
+        expiresAt: null,
+      }))
     );
     expect(propsOf(page, Reviews).productId).toBe(shop.products.so);
   });

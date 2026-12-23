@@ -350,3 +350,26 @@ test("variantId lớn hơn int32 bị schema từ chối", () => {
   expect(parse(2147483647)).toBe(true);
   expect(parse(2147483648)).toBe(false);
 });
+
+test("tên phân loại là label khách thấy, không phải tên kho", async () => {
+  await t.db
+    .update(productVariants)
+    .set({ label: "  Xanh dương " })
+    .where(eq(productVariants.id, shop.variants.soLimited));
+  await t.db
+    .update(productVariants)
+    .set({ label: "   " })
+    .where(eq(productVariants.id, shop.variants.but));
+  const { lines } = await quote();
+  expect(lines.map((line) => line.variantName)).toEqual(["Xanh dương", "Đen"]);
+});
+
+test("cho giỏ biết sản phẩm chỉ có một phân loại đang bán", async () => {
+  const flags = async () => (await quote()).lines.map((l) => l.soleVariant);
+  expect(await flags()).toEqual([false, true]);
+  await t.db
+    .update(productVariants)
+    .set({ hidden: true })
+    .where(eq(productVariants.id, shop.variants.soUntracked));
+  expect(await flags()).toEqual([true, true]);
+});
