@@ -51,7 +51,7 @@ export default function ProductGallery({
         ))}
       </CarouselContent>
       {images.length > 1 && (
-        <div className="flex gap-3 overflow-x-auto p-1 py-2">
+        <div className="flex gap-3 overflow-x-auto p-1 py-2 [scrollbar-width:thin]">
           {images.map((image, index) => (
             <button
               type="button"

@@ -18,5 +18,6 @@ export default defineConfig({
     // Each PGlite test applies every migration: slow when files run together.
     testTimeout: 20_000,
     include: ["tests/**/*.test.ts"],
+    setupFiles: ["tests/helpers/react-cache.ts"],
   },
 });

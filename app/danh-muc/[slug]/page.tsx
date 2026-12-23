@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import FilterBar from "@/components/catalog/filter-bar";
 import ProductGrid from "@/components/catalog/product-grid";
 import { SITE } from "@/lib/site";
@@ -18,10 +18,11 @@ export async function generateStaticParams() {
   return categories.map(({ slug }) => ({ slug }));
 }
 
-async function findCategory(slug: string) {
+/** generateMetadata and the page read once. */
+const findCategory = cache(async (slug: string) => {
   const categories = await listCategoryLinks(pageDb);
   return categories.find((category) => category.slug === slug);
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const category = await findCategory(params.slug);

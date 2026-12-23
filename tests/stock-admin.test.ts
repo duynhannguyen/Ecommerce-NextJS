@@ -417,14 +417,13 @@ describe("trang bán hàng bỏ qua mục ẩn", () => {
     await hide();
     const { products } = propsOf(await Home(), ProductGrid);
 
-    expect(
-      products.flatMap((p: { variants: { id: number }[] }) =>
-        p.variants.map((v) => v.id)
-      )
-    ).toEqual(
-      expect.arrayContaining([shop.variants.soUntracked, shop.variants.sach])
+    const ids = products.flatMap((p: { variants: { id: number }[] }) =>
+      p.variants.map((v) => v.id)
     );
-    expect(products).toHaveLength(2);
+    expect(ids.sort((a: number, b: number) => a - b)).toEqual([
+      shop.variants.soUntracked,
+      shop.variants.sach,
+    ]);
   });
 
   test("mục ẩn → 404", async () => {

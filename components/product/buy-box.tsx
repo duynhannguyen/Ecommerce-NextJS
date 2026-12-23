@@ -43,10 +43,12 @@ export default function BuyBox({
       signal: controller.signal,
     })
       .then((response) => (response.ok ? response.json() : null))
-      .then((body) => setStocks(body?.stock ?? {}))
+      // A failed request keeps the last known stock.
+      .then((body) => body?.stock && setStocks(body.stock))
       .catch(() => {});
     return () => controller.abort();
-  }, [ids]);
+    // A new variant reads again: the stock can be old by now.
+  }, [ids, variantId]);
 
   const stock = stocks[variantId];
   const view = stock === undefined ? null : stockView(stock);

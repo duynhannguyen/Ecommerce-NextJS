@@ -56,6 +56,13 @@ export function applyFilter<T extends Filterable>(
   return found;
 }
 
+/** The one of these tags that the filter means by `wanted`. */
+export function findTag(tags: string[], wanted: string | undefined) {
+  if (!wanted) return undefined;
+  const key = tagKey(wanted);
+  return tags.find((tag) => tagKey(tag) === key);
+}
+
 const first = (value: string | string[] | undefined) =>
   Array.isArray(value) ? value[0] : value;
 
@@ -63,6 +70,15 @@ function parsePrice(value: string | undefined): number | undefined {
   if (!value || !/^\d+$/.test(value)) return undefined;
   const price = Number(value);
   return Number.isSafeInteger(price) ? price : undefined;
+}
+
+/**
+ * What a customer types in a price field: "26.000" and "26,000 ₫" are 26000.
+ * Undefined: the field is empty. Null: it is not a price.
+ */
+export function parsePriceInput(text: string): number | undefined | null {
+  if (!text.trim()) return undefined;
+  return parsePrice(text.replace(/[.,\s₫]/g, "")) ?? null;
 }
 
 export function parseCatalogParams(

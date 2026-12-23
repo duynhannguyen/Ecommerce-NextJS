@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
   applyFilter,
+  findTag,
   parseCatalogParams,
+  parsePriceInput,
   toCatalogQuery,
   uniqueTags,
 } from "@/lib/catalog-params";
@@ -113,4 +115,35 @@ describe("applyFilter", () => {
 
 test("uniqueTags: khác hoa thường là một, khác dấu là hai", () => {
   expect(uniqueTags(["sổ", " Sổ ", "so", ""])).toEqual(["so", "sổ"]);
+});
+
+describe("parsePriceInput: ô giá người mua gõ", () => {
+  test.each([
+    ["26000", 26000],
+    ["26.000", 26000],
+    ["26,000", 26000],
+    ["26.000 ₫", 26000],
+    ["26.000\u00a0₫", 26000],
+    [" 1.000.000₫ ", 1000000],
+    ["0", 0],
+  ])("%j → %j", (text, price) => expect(parsePriceInput(text)).toBe(price));
+
+  test.each(["", "  "])("ô trống %j → không lọc", (text) =>
+    expect(parsePriceInput(text)).toBeUndefined(),
+  );
+
+  test.each(["abc", "26k", "-1", "1e3", "₫", ".", "9".repeat(30)])(
+    "%j không phải số → null",
+    (text) => expect(parsePriceInput(text)).toBeNull(),
+  );
+
+  test("URL thì vẫn chặt", () => {
+    expect(parseCatalogParams({ tu: "26.000" })).toEqual({});
+  });
+});
+
+test("findTag: cùng cách so với bộ lọc", () => {
+  expect(findTag(["B5", "Kẻ ngang"], " b5 ")).toBe("B5");
+  expect(findTag(["B5"], "a4")).toBeUndefined();
+  expect(findTag(["B5"], undefined)).toBeUndefined();
 });

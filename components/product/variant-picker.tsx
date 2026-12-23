@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
@@ -44,7 +45,7 @@ export default function VariantPicker({
           <label
             key={variant.id}
             className={cn(
-              "flex max-w-full cursor-pointer items-center gap-2 rounded-md border-2 p-1 pr-3 text-sm focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+              "relative flex max-w-full cursor-pointer items-center gap-2 rounded-md border-2 p-1 pr-3 text-sm focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
               variant.id === selected.id ? "border-primary" : "border-border",
             )}
           >
@@ -70,6 +71,9 @@ export default function VariantPicker({
               )}
             </span>
             <span className="min-w-0 break-words">{variant.label}</span>
+            {variant.id === selected.id && (
+              <Check aria-hidden="true" size={16} className="shrink-0" />
+            )}
           </label>
         ))}
       </div>

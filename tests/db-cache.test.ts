@@ -35,7 +35,9 @@ test("pageDb để trang quyết định, nếu không trang sẽ thành động
   expect(fetchMock.mock.calls[0][1].cache).toBeUndefined();
 });
 
-test("chỉ trang có revalidate dùng pageDb", () => {
+// app/not-found.tsx is allowed too: Next.js renders it with every page, so a
+// no-store read there would make every page dynamic.
+test("chỉ trang có revalidate, và not-found, dùng pageDb", () => {
   const users = ["app", "components", "server", "lib"]
     .flatMap((dir) =>
       readdirSync(dir, { recursive: true, encoding: "utf8" }).map((file) =>

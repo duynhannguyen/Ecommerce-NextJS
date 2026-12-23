@@ -18,9 +18,11 @@ export default function Reviews({
           <ReviewForm productId={productId} />
           <ReviewList reviews={reviews} />
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <ReviewChart reviews={reviews} />
-        </div>
+        {reviews.length > 0 && (
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <ReviewChart reviews={reviews} />
+          </div>
+        )}
       </div>
     </section>
   );

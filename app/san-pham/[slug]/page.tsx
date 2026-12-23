@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import ProductFacts from "@/components/product/product-facts";
 import ProductView from "@/components/product/product-view";
 import Reviews from "@/components/reviews/review";
@@ -16,18 +17,21 @@ export const dynamicParams = true;
 
 type Props = { params: { slug: string } };
 
+/** generateMetadata and the page read once. */
+const findProduct = cache((slug: string) => getProductBySlug(pageDb, slug));
+
 export async function generateStaticParams() {
   const products = await listProducts(pageDb);
   return products.map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const product = await getProductBySlug(pageDb, params.slug);
+  const product = await findProduct(params.slug);
   return product ? { title: `${product.title} | ${SITE.shortName}` } : {};
 }
 
 export default async function ProductPage({ params }: Props) {
-  const product = await getProductBySlug(pageDb, params.slug);
+  const product = await findProduct(params.slug);
   if (!product) notFound();
   const { category, rating } = product;
 
@@ -54,7 +58,7 @@ export default async function ProductPage({ params }: Props) {
               <li aria-hidden="true">/</li>
             </>
           )}
-          <li aria-current="page" className="min-w-0 text-foreground">
+          <li aria-current="page" className="min-w-0 break-words text-foreground">
             {product.title}
           </li>
         </ol>

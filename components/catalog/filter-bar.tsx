@@ -1,12 +1,14 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   applyFilter,
+  findTag,
   parseCatalogParams,
+  parsePriceInput,
   SORTS,
   toCatalogQuery,
   uniqueTags,
@@ -24,9 +26,11 @@ export default function FilterBar({ products }: { products: ProductCard[] }) {
   const filter = parseCatalogParams(Object.fromEntries(useSearchParams()));
   const tags = uniqueTags(products.flatMap((product) => product.tags));
   const found = applyFilter(products, filter);
+  const [priceError, setPriceError] = useState(false);
 
   // Next.js reads the new URL. replaceState adds no history entry.
   const show = (next: Filter) => {
+    setPriceError(false);
     const query = toCatalogQuery(next);
     window.history.replaceState(
       null,
@@ -38,10 +42,16 @@ export default function FilterBar({ products }: { products: ProductCard[] }) {
   const setPrices = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const { min, max } = parseCatalogParams({
-      tu: String(form.get("tu")),
-      den: String(form.get("den")),
-    });
+    let min = parsePriceInput(String(form.get("tu")));
+    let max = parsePriceInput(String(form.get("den")));
+    // The earlier filter stays.
+    if (min === null || max === null) {
+      setPriceError(true);
+      return;
+    }
+    if (min !== undefined && max !== undefined && min > max) {
+      [min, max] = [max, min];
+    }
     show({ ...filter, min, max });
   };
 
@@ -56,7 +66,7 @@ export default function FilterBar({ products }: { products: ProductCard[] }) {
           <select
             aria-label="Nhãn"
             className={select}
-            value={filter.tag ?? ""}
+            value={findTag(tags, filter.tag) ?? ""}
             onChange={(e) =>
               show({ ...filter, tag: e.target.value || undefined })
             }
@@ -92,6 +102,7 @@ export default function FilterBar({ products }: { products: ProductCard[] }) {
             aria-label="Giá từ"
             placeholder="Giá từ"
             defaultValue={filter.min}
+            aria-invalid={priceError}
             className="w-28"
           />
           <Input
@@ -100,11 +111,17 @@ export default function FilterBar({ products }: { products: ProductCard[] }) {
             aria-label="Giá đến"
             placeholder="Giá đến"
             defaultValue={filter.max}
+            aria-invalid={priceError}
             className="w-28"
           />
           <Button type="submit" variant="secondary">
             Lọc giá
           </Button>
+          {priceError && (
+            <p role="alert" className="w-full text-sm text-destructive">
+              Giá chỉ gồm chữ số, ví dụ 26.000.
+            </p>
+          )}
         </form>
         <select
           aria-label="Sắp xếp"
