@@ -92,3 +92,9 @@ export async function revalidateCategory(
     if (product) revalidatePath(`/san-pham/${product}`);
   }
 }
+
+/** The banners are on the home page only. */
+export function revalidateBanners() {
+  revalidatePath("/");
+  revalidatePath("/dashboard/banners");
+}

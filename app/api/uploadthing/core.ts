@@ -35,6 +35,10 @@ export const ourFileRouter = {
   categoryUploader: f({ image: { maxFileSize: "2MB", maxFileCount: 1 } })
     .middleware(adminOnly)
     .onUploadComplete(async () => {}),
+
+  bannerUploader: f({ image: { maxFileSize: "4MB", maxFileCount: 1 } })
+    .middleware(adminOnly)
+    .onUploadComplete(async () => {}),
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof ourFileRouter;

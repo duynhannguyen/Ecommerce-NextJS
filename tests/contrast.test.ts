@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
+import { BANNER_STYLES } from "@/lib/banner";
 
 const CSS = readFileSync(
   fileURLToPath(new URL("../app/globals.css", import.meta.url)),
@@ -73,6 +74,8 @@ const TEXT_PAIRS: [string, string][] = [
     ],
   ),
   ...TILES.map((tile): [string, string] => ["ink", `tile-${tile}`]),
+  // The text and the button of each banner color.
+  ...Object.values(BANNER_STYLES).flatMap(({ pairs }) => pairs),
 ];
 
 /** Focus rings and field borders. */

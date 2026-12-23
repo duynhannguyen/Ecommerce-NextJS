@@ -1,18 +1,8 @@
 import * as z from "zod";
 import { CATEGORY_COLORS } from "@/lib/category-colors";
-import { IMAGE_HOSTS } from "@/lib/image-hosts.mjs";
+import { isShopImage } from "@/lib/image-hosts.mjs";
 import { optionalText } from "./optional-text";
 import { hasSlugText, slugField } from "./slug-field";
-
-/** next/image fails on a host that the config does not list. */
-const isShopImage = (value: string) => {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" && IMAGE_HOSTS.includes(url.hostname);
-  } catch {
-    return false;
-  }
-};
 
 export const CategorySchema = z.object({
   id: z.number().int().positive().optional(),

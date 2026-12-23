@@ -134,6 +134,13 @@
       "when": 1797957163821,
       "tag": "0018_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798037536362,
+      "tag": "0019_banner",
+      "breakpoints": true
     }
   ]
 }

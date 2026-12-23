@@ -25,6 +25,11 @@ const WRITERS: Record<string, Writer> = {
   "scripts/lib/seed-catalog.ts insert category x1": SEED,
   "scripts/lib/seed-catalog.ts update Product x2": SEED,
   "scripts/lib/seed-catalog.ts update productVariants x1": SEED,
+  "server/actions/delete-banner.ts delete banner x1": self("delete-banner"),
+  "server/actions/reorder-banners.ts update banner x1": self("reorder-banners"),
+  "server/actions/save-banner.ts insert banner x1": self("save-banner"),
+  "server/actions/save-banner.ts update banner x1": self("save-banner"),
+  "server/actions/toggle-banner.ts update banner x1": self("toggle-banner"),
   "server/actions/add-discount-code.ts insert discountCode x1":
     self("add-discount-code"),
   "server/actions/create-product.ts insert Product x1": self("create-product"),
@@ -59,7 +64,7 @@ const WRITERS: Record<string, Writer> = {
 };
 
 const WRITE =
-  /\.(insert|update|delete)\(\s*(Product|productVariants|discountCode|category)\s*\)/g;
+  /\.(insert|update|delete)\(\s*(Product|productVariants|discountCode|category|banner)\s*\)/g;
 
 function writes(): Record<string, number> {
   const found: Record<string, number> = {};

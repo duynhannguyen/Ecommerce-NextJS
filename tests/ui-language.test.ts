@@ -34,6 +34,10 @@ const BANNED = [
 const ALLOWED = new Set([
   "Email",
   "Email:",
+  // Loan words that Vietnamese shops use, and a color name without marks.
+  "Banner",
+  "Link",
+  "Xanh",
   "a@gmail.com",
   "GitHub",
   "Tag",

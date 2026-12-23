@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import {
   BarChart,
   ClipboardList,
+  GalleryHorizontal,
   Package,
   PenSquare,
   Settings,
@@ -46,6 +47,11 @@ const DashBoardLayout = async ({ children }: { children: React.ReactNode }) => {
             label: "Danh mục",
             path: "/dashboard/categories",
             icon: <Shapes size={16} />,
+          },
+          {
+            label: "Banner",
+            path: "/dashboard/banners",
+            icon: <GalleryHorizontal size={16} />,
           },
           {
             label: "Mã giảm giá",

@@ -14,6 +14,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
+import { BANNER_COLORS, BANNER_KINDS } from "../lib/banner";
 import { CATEGORY_COLORS } from "../lib/category-colors";
 export const RoleEnum = pgEnum("roles", ["user", "admin"]);
 export const DiscountType = pgEnum("discountType", ["Percented", "Fixed"]);
@@ -462,5 +463,36 @@ export const discountCodeOrderRelation = relations(
       references: [orders.id],
       relationName: "orderOnCode",
     }),
+  })
+);
+
+export const banner = pgTable(
+  "banner",
+  {
+    id: serial("id").primaryKey(),
+    kind: text("kind", { enum: BANNER_KINDS }).notNull(),
+    title: text("title"),
+    buttonLabel: text("buttonLabel"),
+    href: text("href").notNull(),
+    imageUrl: text("imageUrl").notNull(),
+    mobileImageUrl: text("mobileImageUrl"),
+    alt: text("alt"),
+    color: text("color", { enum: BANNER_COLORS }).notNull().default("blue"),
+    startsAt: timestamp("startsAt", { withTimezone: true }),
+    endsAt: timestamp("endsAt", { withTimezone: true }),
+    active: boolean("active").notNull().default(true),
+    order: integer("order").notNull().default(0),
+    createdAt: timestamp("createdAt", { withTimezone: true }).defaultNow(),
+  },
+  (table) => ({
+    orderIdx: index("banner_order_idx").on(table.order, table.id),
+    kindCheck: check(
+      "banner_kind_check",
+      sql`${table.kind} IN ('text', 'image')`
+    ),
+    colorCheck: check(
+      "banner_color_check",
+      sql`${table.color} IN ('blue', 'ink', 'pink', 'mint', 'yellow')`
+    ),
   })
 );
