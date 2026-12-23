@@ -3,7 +3,7 @@ import { LoginSchema } from "@/types/login-schema";
 import { createSafeActionClient } from "next-safe-action";
 import { db } from "@/server/index";
 import { eq } from "drizzle-orm";
-import { twoFactorTokens, users } from "../schema";
+import { users } from "../schema";
 import { Resend } from "resend";
 import generateEmailVerificationToken, {
   generateTwoFactorToken,
@@ -41,9 +41,7 @@ const emailSignIn = action
           if (hasExpired) {
             return { error: "Token has expired" };
           }
-          await db
-            .delete(twoFactorTokens)
-            .where(eq(twoFactorTokens.id, twoFactorToken.id));
+          // authorize() in server/auth.ts checks the code again and deletes it.
         } else {
           const token = await generateTwoFactorToken(exitstingUser.email);
           if (!token) {
@@ -64,6 +62,7 @@ const emailSignIn = action
       await signIn("credentials", {
         email,
         password,
+        ...(code ? { code } : {}),
         redirectTo: "/",
       });
 

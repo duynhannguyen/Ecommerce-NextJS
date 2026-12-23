@@ -29,6 +29,12 @@ const settings = action
       values.isTwoFactorEnabled = undefined;
     }
 
+    // Nobody proves here that a new address is theirs.
+    if (values.email && values.email !== existingUser.email) {
+      return { error: "Email cannot be changed" };
+    }
+    values.email = undefined;
+
     if (values.password && values.newPassword && existingUser.password) {
       const passwordMatch = await bcrypt.compare(
         values.password,

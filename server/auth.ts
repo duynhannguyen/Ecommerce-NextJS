@@ -6,7 +6,8 @@ import { db } from "@/server";
 import Credentials from "@auth/core/providers/credentials";
 import { LoginSchema } from "@/types/login-schema";
 import { eq } from "drizzle-orm";
-import { accounts, users } from "./schema";
+import { accounts, twoFactorTokens, users } from "./schema";
+import { getTwoFactorTokenByEmail } from "./actions/tokens";
 import bcrypt from "bcrypt";
 import Stripe from "stripe";
 
@@ -81,15 +82,28 @@ export const { handlers, signOut, signIn, auth } = NextAuth({
       authorize: async (credentials) => {
         const validatedFields = LoginSchema.safeParse(credentials);
         if (validatedFields.success) {
-          const { email, password } = validatedFields.data;
+          const { email, password, code } = validatedFields.data;
           const user = await db.query.users.findFirst({
             where: eq(users.email, email),
           });
           if (!user || !user.password) return null;
           const matchPassword = await bcrypt.compare(password, user.password);
-          if (matchPassword) {
-            return user;
+          // This is the last gate: /api/auth can be called without emailSignIn.
+          if (!matchPassword || !user.emailVerified) return null;
+          if (user.twoFactorEnabled) {
+            const twoFactorToken = await getTwoFactorTokenByEmail(email);
+            if (
+              !code ||
+              twoFactorToken?.token !== code ||
+              new Date(twoFactorToken.expires) < new Date()
+            ) {
+              return null;
+            }
+            await db
+              .delete(twoFactorTokens)
+              .where(eq(twoFactorTokens.id, twoFactorToken.id));
           }
+          return user;
         }
 
         return null;
