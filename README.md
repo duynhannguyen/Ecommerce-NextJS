@@ -80,7 +80,7 @@ Cần Node.js 22, một database Postgres trên [Neon](https://neon.tech) (nên 
    ```
 
 2. Chép `.env.example` thành `.env.local` rồi điền giá trị.
-3. Tạo bảng trong database. Lệnh này cần biến `MIGRATE_URL` được đặt rõ ràng. PowerShell:
+3. Tạo bảng trong database. Lệnh này cần biến `MIGRATE_URL`. `drizzle.config.ts` cũng đọc `.env.local`, nên biến trong file đó được dùng nếu cửa sổ lệnh chưa đặt. Xem dòng `Migrate host:` mà lệnh in ra, chắc chắn đó là database bạn muốn đổi. PowerShell:
 
    ```powershell
    $env:MIGRATE_URL = "<URL_DATABASE_THU>"
@@ -95,7 +95,7 @@ Cần Node.js 22, một database Postgres trên [Neon](https://neon.tech) (nên 
 
 5. Mở `http://localhost:3000`.
 
-Trang quản lý chỉ mở cho tài khoản có cột `role` là `admin` trong database.
+Trang quản lý chỉ mở cho tài khoản có cột `roles` là `admin` trong database.
 
 ### Chạy bản production trên máy
 
@@ -144,12 +144,12 @@ Test chạy bằng Vitest. Test database dùng PGlite, một Postgres trong bộ
 |---|---|---|
 | `npm run db:generate` | Tạo file migration từ `server/schema.ts` | |
 | `npm run db:migrate` | Chạy migration | `MIGRATE_URL` |
-| `npm run catalog:seed` | Điền slug, danh mục, tác giả, tên phân loại cho dữ liệu cũ của shop. Chỉ xem trước, thêm `-- --apply` để ghi | `MIGRATE_URL` |
+| `npm run catalog:seed` | Điền slug, danh mục, tác giả, tên phân loại cho dữ liệu cũ của shop. Chỉ dùng cho lần phát hành đầu: chạy lại sau đó sẽ điền lại những ô chủ shop đã xóa trống. Chỉ xem trước, thêm `-- --apply` để ghi | `MIGRATE_URL` |
 | `npm run orders:migrate-old` | Chuyển đơn cũ sang trạng thái mới. Chỉ xem trước, thêm `-- --apply` để ghi | `MIGRATE_URL`, `STRIPE_SECRET_KEY` |
 | `npm run redirects:check -- <url> [file]` | Kiểm tra link cũ `/products/{id}` chuyển đúng sang trang mới. Chỉ đọc | `MIGRATE_URL`, hoặc file danh sách id |
 | `npm run stock:race` | Cho 10 người mua món cuối cùng. Có ghi dữ liệu, chỉ chạy trên database thử | `POSTGRES_URL` của database thử, và file `.env` để script biết database thật |
 
-Các script không tự đọc file `.env.local`. Đặt biến trong cửa sổ lệnh trước khi chạy.
+Các script không tự đọc file `.env.local` (riêng `db:migrate` thì có, xem phần "Chạy trên máy"). Đặt biến trong cửa sổ lệnh trước khi chạy.
 
 File danh sách id của `redirects:check` có mỗi dòng một id, có thể thêm tên phân loại sau dấu cách.
 

@@ -1,4 +1,4 @@
-# Phát hành giai đoạn 1: đơn hàng và tồn kho
+# Phát hành giai đoạn 1 và 2: đơn hàng, tồn kho, danh mục và SEO
 
 Làm đúng thứ tự từ trên xuống. Lệnh viết cho PowerShell, chạy ở thư mục gốc của project.
 Không ghi mật khẩu, khóa hay URL database vào file này, vào commit hay vào chat.
@@ -15,15 +15,14 @@ Chọn lúc vắng khách: từ lúc migrate đến lúc bản mới chạy, cod
 
 ## 2. Cấu hình trước khi deploy
 
-- [ ] Trên Vercel (Settings > Environment Variables, môi trường Production), thêm:
-  - `STRIPE_WEBHOOK_SECRET`: lấy ở bước tạo webhook bên dưới.
+Địa chỉ `*.vercel.app` đang dùng còn mang tên cũ của shop. Đặt địa chỉ mới trước khi seed và deploy.
+
+- [ ] Trong Vercel (Settings > Domains), thêm địa chỉ mới. Từ đây `<TEN_MIEN>` là địa chỉ mới đó.
+- [ ] Trên Vercel (Settings > Environment Variables, môi trường Production), đặt `NEXT_PUBLIC_SITE_URL` là `https://<TEN_MIEN>`, và thêm:
+  - `STRIPE_WEBHOOK_SECRET`: lấy khi tạo webhook ở bước dưới.
   - `CRON_SECRET`: một chuỗi ngẫu nhiên, ví dụ từ `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
   - `EMAIL_FROM`: địa chỉ thuộc tên miền đã được Resend xác minh.
-  - Bật "System Environment Variables", hoặc đặt `NEXT_PUBLIC_SITE_URL`.
-- [ ] Trên Stripe (Developers > Webhooks), thêm endpoint `https://<TEN_MIEN>/api/stripe`, sự kiện `payment_intent.succeeded`. Chép signing secret vào `STRIPE_WEBHOOK_SECRET`.
-- [ ] Sửa địa chỉ callback OAuth:
-  - Google: `https://<TEN_MIEN>/api/auth/callback/google`
-  - GitHub: `https://<TEN_MIEN>/api/auth/callback/github`
+- [ ] Sửa địa chỉ callback đăng nhập Google, GitHub và địa chỉ webhook Stripe theo [danh sách trong hướng dẫn SEO](huong-dan-seo.md#đổi-sang-domain-riêng-sau-này). Webhook cần sự kiện `payment_intent.succeeded`.
 
 ## 3. Kiểm tra email trùng
 
@@ -38,24 +37,59 @@ Chọn lúc vắng khách: từ lúc migrate đến lúc bản mới chạy, cod
 
 - [ ] Nếu có dòng nào, xem từng tài khoản rồi xử lý trước khi đi tiếp.
 
-## 4. Migrate rồi deploy
+## 4. Migrate
 
-- [ ] Migrate database thật:
+- [ ] Đặt URL database thật. Dùng cửa sổ PowerShell này cho đến hết bước 8:
 
   ```powershell
   $env:MIGRATE_URL = "<URL_DATABASE_THAT>"
+  ```
+
+- [ ] Migrate. Kiểm tra dòng `Migrate host:` đúng là database thật:
+
+  ```powershell
   npm run db:migrate
   ```
 
-- [ ] Deploy ngay sau đó: merge `feat/shop-redesign` vào `main` (Vercel tự deploy). Ghi lại giờ bắt đầu và giờ deploy xong.
+## 5. Điền dữ liệu danh mục (bắt buộc trước khi deploy)
 
-## 5. Khóa code cũ và dọn dấu vết
+Bản mới chỉ hiện sản phẩm có đường dẫn (slug). Bỏ qua bước này thì shop mở ra trống.
 
-Mỗi bản deploy cũ trên Vercel có link riêng và vẫn dùng database thật. Code cũ cho người lạ lấy mã đặt lại mật khẩu và gọi chức năng quản lý, nên phải khóa các link đó.
+- [ ] Xem trước, chưa ghi gì. Kiểm tra dòng `Host:`:
 
-- [ ] Trên Vercel (Settings > Deployment Protection), bật bảo vệ cho các link deploy, hoặc xóa hết các bản deploy cũ (Deployments > ... > Delete).
-- [ ] Mở thử link của một bản cũ trong cửa sổ ẩn danh: phải bị chặn.
-- [ ] Xóa các mã đã phát trước đó, chạy trong Neon SQL Editor:
+  ```powershell
+  npm run catalog:seed
+  ```
+
+- [ ] Chủ shop xem và đồng ý hai bảng: bảng sản phẩm (slug, danh mục, tác giả, nhà xuất bản, thương hiệu) và bảng tên phân loại. Đọc cả các dòng sửa tag và dòng cảnh báo.
+- [ ] Ghi:
+
+  ```powershell
+  npm run catalog:seed -- --apply
+  ```
+
+## 6. Deploy
+
+- [ ] Nếu có sản phẩm được tạo bằng bản cũ sau bước 5, chạy lại `npm run catalog:seed -- --apply`.
+- [ ] Ngay trước khi deploy, xóa data cache của Vercel (Settings > Data Cache > Purge Everything), hoặc:
+
+  ```powershell
+  npx vercel cache purge --type data
+  ```
+
+  Data cache giữ kết quả đọc database qua các lần deploy. `npm run build` chỉ xóa bản chép trong `.next/cache`, không xóa kho này.
+- [ ] Deploy: merge `feat/shop-redesign` vào `main` (Vercel tự deploy). Ghi lại giờ bắt đầu và giờ deploy xong.
+- [ ] Kiểm tra link cũ `/products/{id}`:
+
+  ```powershell
+  npm run redirects:check -- https://<TEN_MIEN>
+  ```
+
+- [ ] Khi địa chỉ mới chạy ổn, trong Settings > Domains cho địa chỉ cũ chuyển hướng sang địa chỉ mới, mã **308**.
+
+## 7. Xóa các mã đã phát trước đó
+
+- [ ] Chạy trong Neon SQL Editor, trên database thật:
 
   ```sql
   delete from "passwordResetToken";
@@ -63,23 +97,9 @@ Mỗi bản deploy cũ trên Vercel có link riêng và vẫn dùng database th�
   delete from "twoFactorTokens";
   ```
 
-### Xóa data cache của Vercel
+## 8. Chuyển đơn cũ
 
-- [ ] Sau khi deploy xong (Settings > Data Cache > Purge Everything), hoặc:
-
-  ```powershell
-  npx vercel cache purge --type data
-  ```
-
-## 6. Tìm thanh toán lọt giữa lúc deploy
-
-- [ ] Trong Stripe (Payments), lọc các thanh toán thành công trong những giờ deploy.
-- [ ] Thanh toán nào không có `metadata.orderId` là do code cũ tạo: đối chiếu với đơn hàng, rồi xử lý đơn đó hoặc hoàn tiền.
-
-## 7. Chuyển đơn cũ
-
-Vẫn trong cửa sổ PowerShell đã đặt `MIGRATE_URL`.
-
+- [ ] Trong Stripe (Payments), lọc các thanh toán thành công trong những giờ deploy. Thanh toán nào không có `metadata.orderId` là do bản cũ tạo: đối chiếu với đơn hàng, rồi xử lý đơn đó hoặc hoàn tiền.
 - [ ] Đặt khóa Stripe của cùng môi trường với database:
 
   ```powershell
@@ -104,31 +124,19 @@ Vẫn trong cửa sổ PowerShell đã đặt `MIGRATE_URL`.
   Remove-Item Env:MIGRATE_URL, Env:STRIPE_SECRET_KEY
   ```
 
-## 8. Đơn cũ đã thanh toán
+## 9. Đơn cũ đã thanh toán
 
 Đơn cũ không có địa chỉ nhận hàng.
 
 - [ ] Ở trang quản lý đơn hàng, kiểm tra từng đơn "Đã thanh toán" không có địa chỉ.
 - [ ] Đơn nào đã giao xong thì chuyển sang "Đang giao" rồi "Hoàn thành".
 
-## 9. Đổi mật khẩu
-
-Bản cũ gửi mã băm mật khẩu của người đánh giá và người mua ra trình duyệt.
+## 10. Đổi mật khẩu
 
 - [ ] Đổi mật khẩu của mọi tài khoản admin trước.
-- [ ] Nhờ mọi tài khoản có mật khẩu đổi mật khẩu, nhất là người đánh giá bên dưới.
-- [ ] Tìm người đã đánh giá sản phẩm 25 và 26:
+- [ ] Nhờ mọi tài khoản có mật khẩu đổi mật khẩu (dùng "Quên mật khẩu").
 
-  ```sql
-  select distinct u.email
-  from reviews r
-  join "user" u on u.id = r."userId"
-  where r."productId" in (25, 26);
-  ```
-
-- [ ] Nhờ họ đổi mật khẩu (dùng "Quên mật khẩu").
-
-## 10. Thử một thanh toán thật
+## 11. Thử một thanh toán thật
 
 - [ ] Mua một đơn nhỏ (từ 15.000 ₫) bằng thẻ thật.
 - [ ] Đơn chuyển sang "Đã thanh toán", tồn kho giảm đúng.
@@ -136,9 +144,8 @@ Bản cũ gửi mã băm mật khẩu của người đánh giá và người mu
 
 ## Nếu phải lùi lại
 
-- **Cẩn thận:** code cũ mở lại các lỗ hổng ở bước 5. Chỉ lùi khi khẩn cấp, trong thời gian ngắn. Nếu đã phát hành `fix/security-hotfix`, hãy lùi về bản đó, không lùi xa hơn.
-- Lùi code trên Vercel (Deployments > bản trước > Promote) vẫn chạy được, vì migration chỉ thêm cột, index và đổi khóa ngoại.
-- Code cũ không biết giữ hàng và không biết các trạng thái đơn mới, nên ưu tiên sửa tiếp trên bản mới.
+- Lùi code trên Vercel (Deployments > bản trước > Promote) về bản `fix/security-hotfix`, không lùi xa hơn. Bản đó vẫn chạy được, vì migration chỉ thêm cột, index và đổi khóa ngoại.
+- Bản trước không biết giữ hàng và không biết các trạng thái đơn mới, nên ưu tiên sửa tiếp trên bản mới.
 - Chỉ khôi phục database từ nhánh sao lưu khi dữ liệu bị hỏng: các đơn tạo sau lúc sao lưu sẽ mất.
 
 ## Luôn nhớ
