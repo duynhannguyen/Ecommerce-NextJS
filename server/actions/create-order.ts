@@ -8,7 +8,7 @@ import { discountCodeOrder, orderProduct, orders } from "../schema";
 
 const action = createSafeActionClient();
 
-export const createOrder = action
+const createOrder = action
   .schema(CreateOrderSchema)
   .action(
     async ({
@@ -51,3 +51,7 @@ export const createOrder = action
       }
     }
   );
+
+// Not "export const": Next.js 14 then makes the handler below it a public
+// endpoint of its own, which skips the schema and the permission check.
+export { createOrder };

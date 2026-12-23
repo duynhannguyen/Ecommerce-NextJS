@@ -11,7 +11,7 @@ import sendVerificationEmail from "./email";
 
 const action = createSafeActionClient();
 
-export const EmailRegister = action
+const EmailRegister = action
   .schema(RegisterSchema)
   .action(async ({ parsedInput: { email, password, name } }) => {
     const exitstingUser = await db.query.users.findFirst({
@@ -44,3 +44,7 @@ export const EmailRegister = action
     );
     return { success: " Confirmation Email Sent! " };
   });
+
+// Not "export const": Next.js 14 then makes the handler below it a public
+// endpoint of its own, which skips the schema and the permission check.
+export { EmailRegister };

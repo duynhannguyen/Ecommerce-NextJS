@@ -7,7 +7,8 @@ import ReviewChart from "./review-chart";
 
 export default async function Reviews({ productId }: { productId: number }) {
   const data = await db.query.reviews.findMany({
-    with: { user: true },
+    // These rows go to the browser: never the whole user.
+    with: { user: { columns: { name: true, image: true } } },
     where: eq(reviews.productId, productId),
     orderBy: [desc(reviews.created)],
   });

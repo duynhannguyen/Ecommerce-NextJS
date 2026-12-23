@@ -1,7 +1,7 @@
 "use server";
 
 import { VariantSchema } from "@/types/variant-schema";
-import { createSafeActionClient } from "next-safe-action";
+import { adminAction } from "../admin-action";
 import { db } from "..";
 import {
   Product,
@@ -13,8 +13,6 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import algoliasearch from "algoliasearch";
 
-const action = createSafeActionClient();
-
 const client = algoliasearch(
   process.env.NEXT_PUBLIC_ALGOLIA_ID!,
   process.env.ALGOLIA_ADMIN!
@@ -22,7 +20,7 @@ const client = algoliasearch(
 
 const algoliaIndex = client.initIndex("products");
 
-export const createVariant = action
+const createVariant = adminAction
   .schema(VariantSchema)
   .action(
     async ({
@@ -129,3 +127,7 @@ export const createVariant = action
       }
     }
   );
+
+// Not "export const": Next.js 14 then makes the handler below it a public
+// endpoint of its own, which skips the schema and the permission check.
+export { createVariant };

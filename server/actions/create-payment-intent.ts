@@ -7,7 +7,7 @@ import { auth } from "../auth";
 const action = createSafeActionClient();
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
-export const createPaymentIntent = action
+const createPaymentIntent = action
   .schema(PaymentIntentSchema)
   .action(async ({ parsedInput: { amount, currency, discountCodeId } }) => {
     const user = await auth();
@@ -42,3 +42,7 @@ export const createPaymentIntent = action
       return { error: "Something went wrong, Please try again " };
     }
   });
+
+// Not "export const": Next.js 14 then makes the handler below it a public
+// endpoint of its own, which skips the schema and the permission check.
+export { createPaymentIntent };

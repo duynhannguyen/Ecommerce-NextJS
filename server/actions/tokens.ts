@@ -1,4 +1,4 @@
-"use server";
+import "server-only";
 
 import { eq } from "drizzle-orm";
 import { db } from "..";
@@ -44,8 +44,11 @@ const generateEmailVerificationToken = async (email: string) => {
 
 export default generateEmailVerificationToken;
 
-export const newVerification = async (email: string) => {
-  const exitstingToken = await getVerificationTokenByEmail(email);
+/** The token proves that the person can read the mailbox. The email does not. */
+export const newVerification = async (token: string) => {
+  const exitstingToken = await db.query.emailTokens.findFirst({
+    where: eq(emailTokens.token, token),
+  });
 
   if (!exitstingToken) return { error: "Token not found" };
   const hasExpired = new Date(exitstingToken.expires) < new Date();

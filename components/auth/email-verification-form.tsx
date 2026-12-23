@@ -1,6 +1,6 @@
 "use client";
 
-import { newVerification } from "@/server/actions/tokens";
+import { verifyEmail } from "@/server/actions/verify-email";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -9,19 +9,21 @@ import FormSuccess from "./form-success";
 import FormError from "./form-error";
 
 const EmailVerificationForm = () => {
-  const email = useSearchParams().get("email");
+  const token = useSearchParams().get("token");
   const router = useRouter();
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const handleVerification = useCallback(() => {
     if (success || error) return;
-    if (!email) {
-      setError("Email not found");
+    if (!token) {
+      setError("Token not found");
       return;
     }
-    newVerification(email).then((data) => {
-      if (data.error) {
-        setError(data.error);
+    verifyEmail({ token }).then((result) => {
+      const data = result?.data;
+      if (!data || data.error) {
+        setError(data?.error ?? "Something went wrong");
+        return;
       }
       if (data.success) {
         setSuccess(data.success);

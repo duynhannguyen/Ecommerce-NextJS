@@ -15,7 +15,7 @@ import { AuthError } from "next-auth";
 
 const action = createSafeActionClient();
 
-export const emailSignIn = action
+const emailSignIn = action
   .schema(LoginSchema)
   .action(async ({ parsedInput: { email, password, code } }) => {
     try {
@@ -85,3 +85,7 @@ export const emailSignIn = action
       throw error;
     }
   });
+
+// Not "export const": Next.js 14 then makes the handler below it a public
+// endpoint of its own, which skips the schema and the permission check.
+export { emailSignIn };

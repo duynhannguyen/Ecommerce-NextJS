@@ -10,7 +10,7 @@ import { sendPasswordResetEmail } from "./email";
 
 const action = createSafeActionClient();
 
-export const passwordReset = action
+const passwordReset = action
   .schema(ResetSchema)
   .action(async ({ parsedInput: { email } }) => {
     const exitstingUser = db.query.users.findFirst({
@@ -31,3 +31,7 @@ export const passwordReset = action
     );
     return { success: "Reset Email Sent" };
   });
+
+// Not "export const": Next.js 14 then makes the handler below it a public
+// endpoint of its own, which skips the schema and the permission check.
+export { passwordReset };

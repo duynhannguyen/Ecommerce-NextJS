@@ -38,13 +38,16 @@ export type VariantsWithProduct = InferResultType<
   "productVariants",
   { variantsImages: true; variantsTags: true; product: true }
 >;
-export type ReviewsWithUser = InferResultType<"reviews", { user: true }>;
+export type ReviewsWithUser = InferResultType<
+  "reviews",
+  { user: { columns: { name: true; image: true } } }
+>;
 export type TotalOrders = InferResultType<
   "orderProduct",
   {
     orders: {
       with: {
-        user: true;
+        user: { columns: { name: true; image: true } };
       };
     };
     product: true;
