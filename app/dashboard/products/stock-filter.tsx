@@ -17,7 +17,7 @@ export function StockFilter({ current }: { current: StockFilterValue }) {
           aria-current={value === current ? "page" : undefined}
           className={buttonVariants({
             size: "sm",
-            variant: value === current ? "default" : "outline",
+            variant: value === current ? "primary" : "outline",
           })}
         >
           {label}

@@ -33,7 +33,7 @@ export default function CartDrawer() {
         <button
           type="button"
           aria-label={`Mở giỏ hàng${itemCount > 0 ? `, ${itemCount} món` : ""}`}
-          className="relative rounded-md p-2 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="relative inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <AnimatePresence>
             {itemCount > 0 && (

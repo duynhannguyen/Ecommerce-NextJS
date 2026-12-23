@@ -1,7 +1,10 @@
 import { afterEach, expect, test, vi } from "vitest";
 
 // The root layout without its fonts and its header, which need Next.js.
-vi.mock("next/font/google", () => ({ Inter: () => ({ className: "" }) }));
+vi.mock("@/app/fonts", () => ({
+  bodyFont: { variable: "" },
+  displayFont: { variable: "" },
+}));
 vi.mock("@/components/navigation/nav", () => ({ default: () => null }));
 
 afterEach(() => vi.unstubAllEnvs());

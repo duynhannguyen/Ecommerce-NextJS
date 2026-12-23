@@ -70,7 +70,7 @@ export default async function Page({
               aria-current={filter === current ? "page" : undefined}
               className={buttonVariants({
                 size: "sm",
-                variant: filter === current ? "default" : "outline",
+                variant: filter === current ? "primary" : "outline",
               })}
             >
               {filter === "all" ? "Tất cả" : ORDER_STATUS_LABEL[filter]}
