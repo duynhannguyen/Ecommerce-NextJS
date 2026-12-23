@@ -5,6 +5,19 @@ Không ghi mật khẩu, khóa hay URL database vào file này, vào commit hay 
 
 Chọn lúc vắng khách: từ lúc migrate đến lúc bản mới chạy, code cũ vẫn đang phục vụ.
 
+## 0. Nhánh phát hành sẵn sàng
+
+Làm xong bước này rồi mới đụng tới database.
+
+- [ ] Nhánh `feat/shop-redesign` đã có mọi commit của `main`. Lệnh sau phải in `OK`:
+
+  ```powershell
+  git fetch origin; git merge-base --is-ancestor origin/main feat/shop-redesign && "OK"
+  ```
+
+  Nếu không in `OK`: merge `origin/main` vào nhánh, sửa xung đột, rồi chạy lại `npm test` và `npm run build`.
+- [ ] Pull request vào `main` không báo xung đột, và bản preview của Vercel build xong.
+
 ## 1. Sao lưu database
 
 - [ ] Tạo một nhánh Neon từ nhánh đang chạy thật, làm bản sao lưu (Neon Console > Branches > Create branch), hoặc:
@@ -22,7 +35,10 @@ Chọn lúc vắng khách: từ lúc migrate đến lúc bản mới chạy, cod
   - `STRIPE_WEBHOOK_SECRET`: lấy khi tạo webhook ở bước dưới.
   - `CRON_SECRET`: một chuỗi ngẫu nhiên, ví dụ từ `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
   - `EMAIL_FROM`: địa chỉ thuộc tên miền đã được Resend xác minh.
-- [ ] Sửa địa chỉ callback đăng nhập Google, GitHub và địa chỉ webhook Stripe theo [danh sách trong hướng dẫn SEO](huong-dan-seo.md#đổi-sang-domain-riêng-sau-này). Webhook cần sự kiện `payment_intent.succeeded`.
+- [ ] Cũng ở đó, tìm `AUTH_URL` và `NEXTAUTH_URL`. Nếu có biến nào, đặt nó là `https://<TEN_MIEN>`. Nếu giữ địa chỉ cũ, đăng nhập Google và GitHub sẽ hỏng ở địa chỉ mới.
+- [ ] Google: **thêm** địa chỉ callback mới, giữ địa chỉ cũ. Địa chỉ nằm trong [danh sách của hướng dẫn SEO](huong-dan-seo.md#đổi-sang-domain-riêng-sau-này).
+- [ ] GitHub chỉ nhận một địa chỉ callback, nên chưa đổi ở bước này.
+- [ ] Stripe: **tạo thêm** webhook cho `https://<TEN_MIEN>/api/stripe`, sự kiện `payment_intent.succeeded`. Giữ webhook cũ (nếu có) cho đến khi bản mới chạy xong.
 
 ## 3. Kiểm tra email trùng
 
@@ -70,7 +86,7 @@ Bản mới chỉ hiện sản phẩm có đường dẫn (slug). Bỏ qua bư�
 
 ## 6. Deploy
 
-- [ ] Nếu có sản phẩm được tạo bằng bản cũ sau bước 5, chạy lại `npm run catalog:seed -- --apply`.
+- [ ] Chạy lại bản xem trước `npm run catalog:seed`. Nếu có dòng mới (sản phẩm được tạo bằng bản cũ sau bước 5), xem kỹ rồi chạy với `-- --apply`.
 - [ ] Ngay trước khi deploy, xóa data cache của Vercel (Settings > Data Cache > Purge Everything), hoặc:
 
   ```powershell
@@ -79,13 +95,15 @@ Bản mới chỉ hiện sản phẩm có đường dẫn (slug). Bỏ qua bư�
 
   Data cache giữ kết quả đọc database qua các lần deploy. `npm run build` chỉ xóa bản chép trong `.next/cache`, không xóa kho này.
 - [ ] Deploy: merge `feat/shop-redesign` vào `main` (Vercel tự deploy). Ghi lại giờ bắt đầu và giờ deploy xong.
+- [ ] Ngay khi deploy xong, chạy `npm run catalog:seed` lần nữa. Không được còn thay đổi nào. Nếu còn, xem kỹ rồi ghi, và lưu lại sản phẩm đó một lần trong trang quản lý để trang được làm mới.
+- [ ] GitHub: đổi địa chỉ callback sang địa chỉ mới, rồi thử đăng nhập bằng email, Google và GitHub ở địa chỉ mới.
 - [ ] Kiểm tra link cũ `/products/{id}`:
 
   ```powershell
   npm run redirects:check -- https://<TEN_MIEN>
   ```
 
-- [ ] Khi địa chỉ mới chạy ổn, trong Settings > Domains cho địa chỉ cũ chuyển hướng sang địa chỉ mới, mã **308**.
+- [ ] Khi địa chỉ mới chạy ổn, trong Settings > Domains cho địa chỉ cũ chuyển hướng sang địa chỉ mới, mã **308**. Sau đó xóa webhook Stripe cũ (nếu có).
 
 ## 7. Xóa các mã đã phát trước đó
 

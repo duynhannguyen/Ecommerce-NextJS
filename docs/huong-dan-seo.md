@@ -105,11 +105,11 @@ Làm lúc vắng khách. Nếu không quen, nhờ người làm kỹ thuật là
 
 1. Mua domain.
 2. Trong Vercel, vào **Settings > Domains**, thêm domain và làm theo hướng dẫn về DNS.
-3. Vào **Settings > Environment Variables**, đặt `NEXT_PUBLIC_SITE_URL` là `https://<domain-moi>` cho **Production**.
+3. Vào **Settings > Environment Variables**, đặt `NEXT_PUBLIC_SITE_URL` là `https://<domain-moi>` cho **Production**. Nếu ở đó có biến `AUTH_URL` hoặc `NEXTAUTH_URL`, đặt nó cùng địa chỉ này.
 4. **Redeploy**.
 5. Cập nhật địa chỉ mới ở các dịch vụ:
-   - Đăng nhập Google: địa chỉ callback `https://<domain-moi>/api/auth/callback/google`.
-   - Đăng nhập GitHub: địa chỉ callback `https://<domain-moi>/api/auth/callback/github`.
+   - Đăng nhập Google: địa chỉ callback `https://<domain-moi>/api/auth/callback/google`. Thêm địa chỉ mới, chưa xóa địa chỉ cũ.
+   - Đăng nhập GitHub: địa chỉ callback `https://<domain-moi>/api/auth/callback/github`. GitHub chỉ nhận một địa chỉ, nên làm việc này ngay trước bước 6.
    - Stripe: địa chỉ webhook `https://<domain-moi>/api/stripe`. Nếu tạo webhook mới, cập nhật `STRIPE_WEBHOOK_SECRET` rồi redeploy.
    - Email: xác minh domain ở Resend, rồi đặt `EMAIL_FROM`.
 6. Đặt hàng thử và đăng nhập thử.
