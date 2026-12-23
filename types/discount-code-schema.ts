@@ -12,7 +12,8 @@ export const discountCodeSchema = z
       .int("Mức giảm phải là số nguyên.")
       .min(1, { message: "Mức giảm phải từ 1 trở lên." }),
     limit: z.preprocess(
-      (value) => (value === 0 ? undefined : value),
+      // An emptied box means no limit.
+      (value) => (value === 0 || value === "" ? undefined : value),
       z.coerce
         .number({ invalid_type_error: "Số lượt dùng phải là số." })
         .int("Số lượt dùng phải là số nguyên.")

@@ -15,7 +15,6 @@ import AuthCard from "./auth-card";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "../ui/button";
-import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
 import { GENERIC_ERROR } from "@/lib/generic-error";
 import { cn } from "@/lib/utils";
@@ -87,9 +86,6 @@ const ResetForm = () => {
             />
             <FormError message={error} />
             <FormSuccess message={success} />
-            <Button size={"sm"} variant={"link"} asChild>
-              <Link href={"/auth/login"}> Quay lại đăng nhập </Link>
-            </Button>
           </div>
           <Button
             type="submit"

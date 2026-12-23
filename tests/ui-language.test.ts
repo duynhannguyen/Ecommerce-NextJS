@@ -286,8 +286,13 @@ test.each([
   expect(messages.filter((message) => !isVietnamese(message))).toEqual([]);
 });
 
-test("ô ngày hết hạn đã xóa trắng nghĩa là không hết hạn", () => {
-  const result = discountCodeSchema.safeParse({ ...coupon, expiresAt: "" });
+test("ô ngày hết hạn và số lượt dùng đã xóa trắng nghĩa là không giới hạn", () => {
+  const result = discountCodeSchema.safeParse({
+    ...coupon,
+    expiresAt: "",
+    limit: "",
+  });
   expect(result.success).toBe(true);
   expect(result.data?.expiresAt).toBeUndefined();
+  expect(result.data?.limit).toBeUndefined();
 });
