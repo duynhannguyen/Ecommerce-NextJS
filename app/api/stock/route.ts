@@ -2,6 +2,7 @@ import { waitUntil } from "@vercel/functions";
 import { and, eq, inArray } from "drizzle-orm";
 import { type NextRequest } from "next/server";
 import { parseId } from "@/lib/parse-id";
+import { revalidateStock } from "@/server/catalog/revalidate";
 import { orderDeps } from "@/server/orders/deps";
 import { errorKind } from "@/server/orders/log-failure";
 import { releaseExpiredOrders } from "@/server/orders/release";
@@ -16,6 +17,14 @@ const MAX_IDS = 50;
 const RELEASE_WAIT_MS = 3000;
 const headers = { "Cache-Control": "no-store" };
 
+/**
+ * Products whose stock came back and whose pages are not refreshed yet. Next.js
+ * drops a refresh that runs after the answer (app-route/module.js reads the
+ * list when the handler returns). So a release that ends late leaves its
+ * products here, and the next request of this instance refreshes them.
+ */
+const restocked = new Set<number>();
+
 /** The unique ids of "1,2,3", or null if the list is not valid. */
 function parseIds(list: string): number[] | null {
   const parts = list.split(",");
@@ -27,7 +36,11 @@ function parseIds(list: string): number[] | null {
 async function releaseWithin(ms: number) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   // The catch stays on the release, so a late failure is handled too.
-  const release = releaseExpiredOrders(orderDeps).catch((error) => {
+  const release = releaseExpiredOrders(
+    orderDeps,
+    undefined,
+    restocked
+  ).catch((error) => {
     // Old holds only make the numbers too low: still answer.
     console.error("Could not release expired orders", errorKind(error));
   });
@@ -39,6 +52,9 @@ async function releaseWithin(ms: number) {
     new Promise((resolve) => (timer = setTimeout(resolve, ms))),
   ]);
   clearTimeout(timer);
+  const ids = Array.from(restocked);
+  restocked.clear();
+  await revalidateStock(orderDeps.db, ids);
 }
 
 export async function GET(req: NextRequest) {

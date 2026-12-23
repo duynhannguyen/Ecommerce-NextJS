@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { type NextRequest } from "next/server";
+import { revalidateStock } from "@/server/catalog/revalidate";
 import { orderDeps } from "@/server/orders/deps";
 import { releaseExpiredOrders } from "@/server/orders/release";
 
@@ -21,5 +22,8 @@ export async function GET(req: NextRequest) {
   if (!isAuthorized(req.headers.get("authorization"))) {
     return new Response("Unauthorized", { status: 401 });
   }
-  return Response.json({ released: await releaseExpiredOrders(orderDeps) });
+  const restocked = new Set<number>();
+  const released = await releaseExpiredOrders(orderDeps, undefined, restocked);
+  await revalidateStock(orderDeps.db, restocked);
+  return Response.json({ released });
 }

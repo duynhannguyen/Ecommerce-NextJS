@@ -14,17 +14,20 @@ import { settlePayment } from "./settle";
 
 /**
  * Gives back the stock and the coupon use that an order holds. Call it in the
- * transaction that changes the status, after the change succeeded.
+ * transaction that changes the status, after the change succeeded. Returns the
+ * products whose stock came back.
  */
-export async function returnHold(tx: Db, orderId: number): Promise<void> {
+export async function returnHold(tx: Db, orderId: number): Promise<number[]> {
   // Variant order, like placeOrder, so two transactions cannot deadlock.
   const items = await tx
     .select()
     .from(orderProduct)
     .where(eq(orderProduct.orderId, orderId))
     .orderBy(asc(orderProduct.productVariantId));
+  const restocked = new Set<number>();
   for (const item of items) {
     if (item.reservedQuantity === 0) continue;
+    restocked.add(item.productId);
     await tx
       .update(productVariants)
       .set({
@@ -47,7 +50,7 @@ export async function returnHold(tx: Db, orderId: number): Promise<void> {
     .set({ couponHeld: false })
     .where(and(eq(orders.id, orderId), eq(orders.couponHeld, true)))
     .returning({ id: orders.id });
-  if (released.length === 0) return;
+  if (released.length === 0) return Array.from(restocked);
   const codes = await tx
     .select()
     .from(discountCodeOrder)
@@ -58,13 +61,18 @@ export async function returnHold(tx: Db, orderId: number): Promise<void> {
       .set({ uses: sql`greatest(${discountCode.uses} - 1, 0)` })
       .where(eq(discountCode.id, discountCodeId));
   }
+  return Array.from(restocked);
 }
 
-/** Ends an unpaid order. The PaymentIntent is cancelled before anything else. */
+/**
+ * Ends an unpaid order. The PaymentIntent is cancelled before anything else.
+ * Adds to `restocked` the products whose stock came back.
+ */
 export async function releaseOrder(
   d: OrderDeps,
   orderId: number,
-  to: "expired" | "cancelled"
+  to: "expired" | "cancelled",
+  restocked = new Set<number>()
 ): Promise<"released" | "paid" | "skipped"> {
   const [order] = await d.db
     .select()
@@ -100,21 +108,25 @@ export async function releaseOrder(
         )
       )
       .returning({ id: orders.id });
-    if (rows.length === 0) return false;
-    await returnHold(tx, orderId);
-    return true;
+    if (rows.length === 0) return null;
+    return returnHold(tx, orderId);
   });
-  if (released) return "released";
+  // Only after the commit.
+  if (released) {
+    for (const productId of released) restocked.add(productId);
+    return "released";
+  }
 
   // Still waiting means a PaymentIntent appeared: cancel that one first.
-  if (!paymentIntentId) return releaseOrder(d, orderId, to);
+  if (!paymentIntentId) return releaseOrder(d, orderId, to, restocked);
   return "skipped";
 }
 
 /** Releases holds past their time. One failing order does not stop the rest. */
 export async function releaseExpiredOrders(
   d: OrderDeps,
-  limit = 20
+  limit = 20,
+  restocked = new Set<number>()
 ): Promise<number> {
   const expired = await d.db
     .select({ id: orders.id })
@@ -128,7 +140,7 @@ export async function releaseExpiredOrders(
   let count = 0;
   for (const { id } of expired) {
     try {
-      if ((await releaseOrder(d, id, "expired")) === "released") count++;
+      if ((await releaseOrder(d, id, "expired", restocked)) === "released") count++;
     } catch (error) {
       logFailure("Could not release an expired order", id, error);
     }

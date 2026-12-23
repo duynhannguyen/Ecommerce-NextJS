@@ -266,7 +266,11 @@ describe("GET /api/cron/release-orders", () => {
     expect(await response.json()).toEqual({ released: 1 });
     expect(await orderStatus(order.id)).toBe("expired");
     // The default limit.
-    expect(releaseExpiredOrders).toHaveBeenCalledWith(deps);
+    expect(releaseExpiredOrders).toHaveBeenCalledWith(
+      deps,
+      undefined,
+      expect.any(Set)
+    );
   });
 
   test("runs on Node, is never cached and may take 60 seconds", () => {
@@ -292,7 +296,11 @@ describe("GET /api/stock", () => {
     expect(await response.json()).toEqual({
       stock: { [soLimited]: 3, [soUntracked]: null },
     });
-    expect(releaseExpiredOrders).toHaveBeenCalledWith(deps);
+    expect(releaseExpiredOrders).toHaveBeenCalledWith(
+      deps,
+      undefined,
+      expect.any(Set)
+    );
   });
 
   test("leaves out hidden and unknown variants", async () => {

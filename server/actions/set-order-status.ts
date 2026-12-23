@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { SetOrderStatusSchema } from "@/types/order-status-schema";
 import { db } from "..";
-import { revalidateProduct } from "../catalog/revalidate";
+import { revalidateStock } from "../catalog/revalidate";
 import { orderDeps } from "../orders/deps";
 import { logFailure } from "../orders/log-failure";
 import { changeOrderStatus } from "../orders/transition";
@@ -22,9 +22,10 @@ async function revalidateOrder(orderId: number, cancelled: boolean) {
     .selectDistinct({ productId: orderProduct.productId })
     .from(orderProduct)
     .where(eq(orderProduct.orderId, orderId));
-  for (const { productId } of bought) {
-    await revalidateProduct(db, productId);
-  }
+  await revalidateStock(
+    db,
+    bought.map(({ productId }) => productId)
+  );
 }
 
 const setOrderStatus = adminAction

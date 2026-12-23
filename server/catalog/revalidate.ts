@@ -2,6 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import type { Db } from "../db-types";
+import { errorKind } from "../orders/log-failure";
 import { Product, category } from "../schema";
 
 type CatalogSlugs = { product?: string | null; category?: string | null };
@@ -30,6 +31,23 @@ export async function productPages(db: Db, productId: number) {
 
 export async function revalidateProduct(db: Db, productId: number) {
   revalidateCatalog(await productPages(db, productId));
+}
+
+/**
+ * After a hold or a release changed the stock of these products. It never
+ * throws: the order is saved, and the pages refresh themselves later anyway.
+ */
+export async function revalidateStock(db: Db, productIds: Iterable<number>) {
+  for (const productId of Array.from(productIds)) {
+    try {
+      await revalidateProduct(db, productId);
+    } catch (error) {
+      console.error("Could not revalidate after a stock change", {
+        productId,
+        ...errorKind(error),
+      });
+    }
+  }
 }
 
 /** A category and the pages of its products: they show it in the breadcrumb. */

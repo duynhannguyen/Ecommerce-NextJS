@@ -103,7 +103,7 @@ function createHeldOrder(
   input: PlaceInput,
   quote: Quote,
   fingerprint: string
-): Promise<{ id: number; expiresAt: Date }> {
+): Promise<{ id: number; expiresAt: Date; taken: number[] }> {
   const now = d.now();
   const expiresAt = new Date(now.getTime() + HOLD_MINUTES * 60_000);
   return d.tx(async (tx: Db) => {
@@ -125,6 +125,7 @@ function createHeldOrder(
       })
       .returning({ id: orders.id });
 
+    const takenFrom: number[] = [];
     const lines = [...quote.lines].sort((a, b) => a.variantId - b.variantId);
     for (const line of lines) {
       // An untracked (null) stock stays null: null minus a number is null.
@@ -143,6 +144,7 @@ function createHeldOrder(
         )
         .returning({ stock: productVariants.stock });
       if (!taken) throw new HoldFailed("stock");
+      if (taken.stock !== null) takenFrom.push(line.productId);
 
       await tx.insert(orderProduct).values({
         orderId: order.id,
@@ -182,7 +184,7 @@ function createHeldOrder(
         .values({ orderId: order.id, discountCodeId: quote.coupon.id });
     }
 
-    return { id: order.id, expiresAt };
+    return { id: order.id, expiresAt, taken: takenFrom };
   });
 }
 
@@ -244,7 +246,8 @@ async function startPayment(
   d: OrderDeps,
   order: { id: number; amount: number; expiresAt: Date },
   createdHere: boolean,
-  email: string | undefined
+  email: string | undefined,
+  stockChanged: Set<number>
 ): Promise<PlaceResult> {
   const { id: orderId, amount, expiresAt } = order;
   let intent: { id: string; clientSecret: string };
@@ -258,7 +261,12 @@ async function startPayment(
     logFailure("Could not create a PaymentIntent", orderId, error);
     if (!createdHere) return failed(PAYMENT_UNREACHABLE);
     try {
-      const outcome = await releaseOrder(d, orderId, "cancelled");
+      const outcome = await releaseOrder(
+        d,
+        orderId,
+        "cancelled",
+        stockChanged
+      );
       if (outcome === "paid") return alreadyPaid(orderId, true);
     } catch (releaseError) {
       // The hold expires by itself.
@@ -278,13 +286,15 @@ async function startPayment(
 async function resume(
   d: OrderDeps,
   order: WaitingOrder,
-  email: string | undefined
+  email: string | undefined,
+  stockChanged: Set<number>
 ): Promise<PlaceResult | null> {
   const { id: orderId, paymentIntentId } = order;
   const amount = order.amount!;
   if (!paymentIntentId) {
     const expiresAt = order.expiresAt!;
-    return startPayment(d, { id: orderId, amount, expiresAt }, false, email);
+    const unpaid = { id: orderId, amount, expiresAt };
+    return startPayment(d, unpaid, false, email, stockChanged);
   }
 
   try {
@@ -308,13 +318,14 @@ async function resume(
 async function replace(
   d: OrderDeps,
   { id: orderId, fingerprint }: WaitingOrder,
-  cartFingerprint: string
+  cartFingerprint: string,
+  stockChanged: Set<number>
 ): Promise<PlaceResult | null> {
   const paidResult = () =>
     alreadyPaid(orderId, fingerprint === cartFingerprint);
   let outcome: Awaited<ReturnType<typeof releaseOrder>>;
   try {
-    outcome = await releaseOrder(d, orderId, "cancelled");
+    outcome = await releaseOrder(d, orderId, "cancelled", stockChanged);
   } catch (error) {
     logFailure("Could not cancel the previous order", orderId, error);
     return failed(PAYMENT_UNREACHABLE);
@@ -361,7 +372,8 @@ async function attempt(
   d: OrderDeps,
   input: PlaceInput,
   fingerprint: string,
-  canRetry: boolean
+  canRetry: boolean,
+  stockChanged: Set<number>
 ): Promise<PlaceResult> {
   const { userId, lines, couponCode, expectedTotal, email } = input;
   const waiting = await findWaitingOrder(d, userId);
@@ -378,7 +390,7 @@ async function attempt(
     waiting.expiresAt !== null &&
     waiting.expiresAt > d.now()
   ) {
-    const resumed = await resume(d, waiting, email);
+    const resumed = await resume(d, waiting, email, stockChanged);
     if (resumed) return resumed;
   }
 
@@ -393,7 +405,7 @@ async function attempt(
   }
 
   if (waiting) {
-    const blocked = await replace(d, waiting, fingerprint);
+    const blocked = await replace(d, waiting, fingerprint, stockChanged);
     if (blocked) return blocked;
   }
 
@@ -411,26 +423,31 @@ async function attempt(
     }
     // A second request of this customer created its order first.
     if (canRetry && isSecondWaitingOrder(error)) {
-      return attempt(d, input, fingerprint, false);
+      return attempt(d, input, fingerprint, false, stockChanged);
     }
     throw error;
   }
 
+  for (const productId of created.taken) stockChanged.add(productId);
   const order = { ...created, amount: quote.total };
-  return startPayment(d, order, true, email);
+  return startPayment(d, order, true, email, stockChanged);
 }
 
-/** Creates an order and holds its stock, before the customer pays. */
+/**
+ * Creates an order and holds its stock, before the customer pays. Adds to
+ * `stockChanged` each product whose stock it changes, also if it then throws.
+ */
 export async function placeOrder(
   d: OrderDeps,
-  input: PlaceInput
+  input: PlaceInput,
+  stockChanged = new Set<number>()
 ): Promise<PlaceResult> {
   const fingerprint = fingerprintOf(input);
   // The customer's own order first: it can turn out to be paid.
   const own = await findWaitingOrder(d, input.userId);
   if (own?.expiresAt && own.expiresAt <= d.now()) {
     try {
-      const outcome = await releaseOrder(d, own.id, "expired");
+      const outcome = await releaseOrder(d, own.id, "expired", stockChanged);
       if (outcome === "paid") {
         return alreadyPaid(own.id, own.fingerprint === fingerprint);
       }
@@ -438,6 +455,6 @@ export async function placeOrder(
       logFailure("Could not release the expired order", own.id, error);
     }
   }
-  await releaseExpiredOrders(d, RELEASES_PER_CHECKOUT);
-  return attempt(d, input, fingerprint, true);
+  await releaseExpiredOrders(d, RELEASES_PER_CHECKOUT, stockChanged);
+  return attempt(d, input, fingerprint, true, stockChanged);
 }
