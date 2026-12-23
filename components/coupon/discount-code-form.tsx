@@ -98,7 +98,7 @@ export default function DiscountCodeForm({
     <Card>
       <CardHeader>
         <div className=" flex items-center justify-between ">
-          <CardTitle>Create coupon</CardTitle>
+          <CardTitle as="h1">Create coupon</CardTitle>
           <Button>
             <Link href={"/dashboard/coupon"}>Coupon</Link>
           </Button>

@@ -126,7 +126,7 @@ export default function ProductForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{editMode ? "Sửa sản phẩm" : "Thêm sản phẩm"}</CardTitle>
+        <CardTitle as="h1">{editMode ? "Sửa sản phẩm" : "Thêm sản phẩm"}</CardTitle>
         <CardDescription>
           {editMode
             ? "Sửa thông tin sản phẩm."

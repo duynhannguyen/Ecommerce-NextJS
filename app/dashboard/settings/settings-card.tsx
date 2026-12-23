@@ -69,7 +69,7 @@ export default function SettingsCard(session: SettingsForm) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Your Settings</CardTitle>
+        <CardTitle as="h1">Your Settings</CardTitle>
         <CardDescription>Update your account settings</CardDescription>
       </CardHeader>
       <CardContent>

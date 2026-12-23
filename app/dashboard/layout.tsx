@@ -1,5 +1,6 @@
 import { DashBoardNav } from "@/components/navigation/dashboard-nav";
 import { auth } from "@/server/auth";
+import type { Metadata } from "next";
 import {
   BarChart,
   ClipboardList,
@@ -12,6 +13,8 @@ import {
   Truck,
 } from "lucide-react";
 import React from "react";
+
+export const metadata: Metadata = { robots: { index: false } };
 
 const DashBoardLayout = async ({ children }: { children: React.ReactNode }) => {
   const session = await auth();

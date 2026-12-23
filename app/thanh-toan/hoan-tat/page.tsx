@@ -3,14 +3,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import ClearCart from "@/components/checkout/clear-cart";
 import { Button } from "@/components/ui/button";
-import { SITE } from "@/lib/site";
 import { auth } from "@/server/auth";
 import { getConfirmation } from "@/server/orders/confirmation";
 import { orderDeps } from "@/server/orders/deps";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: `Đơn hàng | ${SITE.shortName}` };
+export const metadata: Metadata = {
+  title: "Đơn hàng",
+  robots: { index: false },
+};
 
 type Props = { searchParams: { payment_intent?: string | string[] } };
 

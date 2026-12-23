@@ -29,7 +29,7 @@ const AuthCard = ({
   return (
     <Card className="mx-auto my-8 w-full max-w-md">
       <CardHeader>
-        <CardTitle>{cardTitle}</CardTitle>
+        <CardTitle as="h1">{cardTitle}</CardTitle>
       </CardHeader>
       <CardContent>{children}</CardContent>
       {showSocials && (

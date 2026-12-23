@@ -6,9 +6,12 @@ import ProductFacts from "@/components/product/product-facts";
 import ProductView from "@/components/product/product-view";
 import Reviews from "@/components/reviews/review";
 import Stars from "@/components/reviews/stars";
+import JsonLd from "@/components/seo/json-ld";
 import { Separator } from "@/components/ui/separator";
 import { formatPrice } from "@/lib/format-price";
-import { SITE } from "@/lib/site";
+import { breadcrumbJsonLd, productJsonLd } from "@/lib/seo/json-ld";
+import { productMetadata } from "@/lib/seo/metadata";
+import { getSiteUrl } from "@/lib/site";
 import { pageDb } from "@/server";
 import { getProductBySlug, listProducts } from "@/server/catalog/queries";
 
@@ -27,16 +30,31 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await findProduct(params.slug);
-  return product ? { title: `${product.title} | ${SITE.shortName}` } : {};
+  return product ? productMetadata(product) : {};
 }
 
 export default async function ProductPage({ params }: Props) {
   const product = await findProduct(params.slug);
   if (!product) notFound();
   const { category, rating } = product;
+  const siteUrl = getSiteUrl();
+  const breadcrumb = [
+    { name: "Trang chủ", path: "/" },
+    ...(category
+      ? [{ name: category.name, path: `/danh-muc/${category.slug}` }]
+      : []),
+    { name: product.title, path: `/san-pham/${product.slug}` },
+  ];
+  // The title is the h1 of the page. The editor can make one in the text too.
+  const description = product.descriptionHtml.replace(
+    /<(\/?)h1(?=[\s/>])/gi,
+    "<$1h2",
+  );
 
   return (
     <main className="py-4">
+      <JsonLd data={productJsonLd(product, siteUrl)} />
+      <JsonLd data={breadcrumbJsonLd(breadcrumb, siteUrl)} />
       <nav aria-label="Đường dẫn" className="mb-4 text-sm">
         <ol className="flex flex-wrap gap-2 text-muted-foreground">
           <li>
@@ -82,7 +100,7 @@ export default async function ProductPage({ params }: Props) {
       >
         <div
           className="break-words [&_img]:h-auto [&_img]:max-w-full"
-          dangerouslySetInnerHTML={{ __html: product.descriptionHtml }}
+          dangerouslySetInnerHTML={{ __html: description }}
         />
         <ProductFacts product={product} />
       </ProductView>

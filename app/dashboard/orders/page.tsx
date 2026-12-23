@@ -15,12 +15,11 @@ import {
 import { formatDateTime } from "@/lib/format-date";
 import { formatPrice } from "@/lib/format-price";
 import { customerOrderState } from "@/lib/order-status";
-import { SITE } from "@/lib/site";
 import { db } from "@/server";
 import { auth } from "@/server/auth";
 import { listUserOrders } from "@/server/orders/list";
 
-export const metadata: Metadata = { title: `Đơn của tôi | ${SITE.shortName}` };
+export const metadata: Metadata = { title: "Đơn của tôi" };
 
 export default async function Page() {
   const session = await auth();
@@ -32,7 +31,7 @@ export default async function Page() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Đơn của tôi</CardTitle>
+        <CardTitle as="h1">Đơn của tôi</CardTitle>
         <CardDescription>Theo dõi các đơn bạn đã đặt.</CardDescription>
       </CardHeader>
       <CardContent>

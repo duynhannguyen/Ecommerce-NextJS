@@ -51,5 +51,6 @@ test("chỉ trang có revalidate, và not-found, dùng pageDb", () => {
     "app/not-found.tsx",
     "app/page.tsx",
     "app/san-pham/[slug]/page.tsx",
+    "app/sitemap.ts",
   ]);
 });

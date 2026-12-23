@@ -26,14 +26,14 @@ export default async function Analytics() {
   if (sales.length === 0 && revenue.length === 0) {
     return (
       <Card className="p-6">
-        <CardTitle>Chưa có đơn hàng nào được thanh toán.</CardTitle>
+        <CardTitle as="h1">Chưa có đơn hàng nào được thanh toán.</CardTitle>
       </Card>
     );
   }
 
   return (
     <Card className="p-6">
-      <CardTitle>Thống kê</CardTitle>
+      <CardTitle as="h1">Thống kê</CardTitle>
       <CardDescription className="my-4">
         Xem doanh thu và các món mới bán
       </CardDescription>

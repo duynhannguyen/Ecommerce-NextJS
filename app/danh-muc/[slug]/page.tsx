@@ -4,7 +4,10 @@ import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import FilterBar from "@/components/catalog/filter-bar";
 import ProductGrid from "@/components/catalog/product-grid";
-import { SITE } from "@/lib/site";
+import JsonLd from "@/components/seo/json-ld";
+import { breadcrumbJsonLd } from "@/lib/seo/json-ld";
+import { categoryMetadata } from "@/lib/seo/metadata";
+import { getSiteUrl } from "@/lib/site";
 import { pageDb } from "@/server";
 import { listCategoryLinks, listProducts } from "@/server/catalog/queries";
 
@@ -26,7 +29,7 @@ const findCategory = cache(async (slug: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const category = await findCategory(params.slug);
-  return category ? { title: `${category.name} | ${SITE.shortName}` } : {};
+  return category ? categoryMetadata(category) : {};
 }
 
 export default async function CategoryPage({ params }: Props) {
@@ -36,6 +39,15 @@ export default async function CategoryPage({ params }: Props) {
 
   return (
     <main className="py-4">
+      <JsonLd
+        data={breadcrumbJsonLd(
+          [
+            { name: "Trang chủ", path: "/" },
+            { name: category.name, path: `/danh-muc/${category.slug}` },
+          ],
+          getSiteUrl(),
+        )}
+      />
       <nav aria-label="Đường dẫn" className="mb-4 text-sm">
         <ol className="flex flex-wrap gap-2 text-muted-foreground">
           <li>

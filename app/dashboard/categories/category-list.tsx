@@ -50,7 +50,7 @@ export default function CategoryList({ categories }: { categories: Row[] }) {
     <div className="flex flex-col gap-4">
       <Card>
         <CardHeader>
-          <CardTitle>Danh mục</CardTitle>
+          <CardTitle as="h1">Danh mục</CardTitle>
           <CardDescription>
             Thứ tự ở đây là thứ tự khách thấy. Chỉ xóa được danh mục không còn
             sản phẩm.

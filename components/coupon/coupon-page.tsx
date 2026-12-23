@@ -56,7 +56,7 @@ export default function CouponPage({
     <div className=" flex flex-col gap-5">
       <Card>
         <CardHeader>
-          <CardTitle>
+          <CardTitle as="h1">
             <div className="flex items-center justify-between">
               <span>Coupons</span>
               <Button>

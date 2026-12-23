@@ -17,7 +17,6 @@ import {
   ORDER_STATUS_LABEL,
   type OrderStatus,
 } from "@/lib/order-status";
-import { SITE } from "@/lib/site";
 import { db } from "@/server";
 import {
   listOrders,
@@ -29,7 +28,7 @@ import {
 import { requireAdmin } from "@/server/require-admin";
 import OrderActions from "./order-row";
 
-export const metadata: Metadata = { title: `Quản lý đơn | ${SITE.shortName}` };
+export const metadata: Metadata = { title: "Quản lý đơn" };
 
 const FILTERS = [...ORDER_STATUSES, "all"] as const;
 
@@ -59,7 +58,7 @@ export default async function Page({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Quản lý đơn</CardTitle>
+        <CardTitle as="h1">Quản lý đơn</CardTitle>
         <CardDescription>Đơn của mọi khách, mới nhất trước.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

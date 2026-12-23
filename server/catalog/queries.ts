@@ -296,3 +296,36 @@ export function listCategoryLinks(db: Db) {
     .from(category)
     .orderBy(asc(category.order), asc(category.id));
 }
+
+/**
+ * The home page, the categories with a product on sale and those products. A
+ * list page changed when its newest product changed.
+ */
+export async function listSitemapPages(
+  db: Db,
+): Promise<{ path: string; updatedAt?: Date }[]> {
+  const products = await loadProducts(db);
+  const categories = await listCategoryLinks(db);
+  const rows = await db
+    .select({ id: Product.id, updated: Product.updated })
+    .from(Product);
+  const updated = new Map(rows.map((row) => [row.id, row.updated]));
+  const newest = (list: ProductCard[]) => {
+    const times = list.flatMap(({ id }) => updated.get(id)?.getTime() ?? []);
+    return times.length ? new Date(Math.max(...times)) : undefined;
+  };
+
+  return [
+    { path: "/", updatedAt: newest(products) },
+    ...categories.flatMap(({ slug }) => {
+      const inside = products.filter((p) => p.category?.slug === slug);
+      return inside.length
+        ? [{ path: `/danh-muc/${slug}`, updatedAt: newest(inside) }]
+        : [];
+    }),
+    ...products.map((product) => ({
+      path: `/san-pham/${product.slug}`,
+      updatedAt: newest([product]),
+    })),
+  ];
+}

@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import CategoryLinks from "@/components/catalog/category-links";
 import ProductGrid from "@/components/catalog/product-grid";
 import SearchBox from "@/components/catalog/search-box";
-import { SITE } from "@/lib/site";
 import { db } from "@/server";
 import { listCategoryLinks, listProducts } from "@/server/catalog/queries";
 import { normalizeQuery, searchWithMatch } from "@/server/catalog/search";
 
 export const metadata: Metadata = {
-  title: `Tìm kiếm | ${SITE.shortName}`,
+  title: "Tìm kiếm",
+  alternates: { canonical: "/tim-kiem" },
   robots: { index: false, follow: true },
 };
 

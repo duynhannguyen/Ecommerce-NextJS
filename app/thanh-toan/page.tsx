@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import CheckoutForm from "@/components/checkout/checkout-form";
-import { SITE } from "@/lib/site";
 import { auth } from "@/server/auth";
 
-export const metadata: Metadata = { title: `Thanh toán | ${SITE.shortName}` };
+export const metadata: Metadata = {
+  title: "Thanh toán",
+  robots: { index: false },
+};
 
 export default async function Page() {
   const session = await auth();

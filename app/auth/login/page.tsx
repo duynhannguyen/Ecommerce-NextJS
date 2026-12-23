@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import LoginForm from "@/components/auth/login-form";
 import { safeCallbackUrl } from "@/lib/safe-callback-url";
+
+export const metadata: Metadata = { title: "Đăng nhập" };
 
 // next-auth sends OAuth failures here as ?error=<type>.
 const oauthMessage = (error?: string) => {
