@@ -7,7 +7,7 @@ import { and, eq, gt, gte, isNull, not, or } from "drizzle-orm";
 
 const action = createSafeActionClient();
 
-export const verifyDiscountCode = action
+const verifyDiscountCode = action
   .schema(
     z.object({
       coupon: z.string(),
@@ -83,3 +83,7 @@ export const verifyDiscountCode = action
 
     return { error: "Coupon is not available or expired " };
   });
+
+// Not "export const": Next.js 14 then makes the handler below it a public
+// endpoint of its own, which skips the schema and the permission check.
+export { verifyDiscountCode };

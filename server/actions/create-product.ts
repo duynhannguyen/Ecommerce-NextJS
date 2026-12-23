@@ -1,15 +1,13 @@
 "use server";
 
 import { ProductSchema } from "@/types/product-shema";
-import { createSafeActionClient } from "next-safe-action";
+import { adminAction } from "../admin-action";
 import { db } from "..";
 import { eq } from "drizzle-orm";
 import { Product } from "../schema";
 import { revalidatePath } from "next/cache";
 
-const action = createSafeActionClient();
-
-export const createProduct = action
+const createProduct = adminAction
   .schema(ProductSchema)
   .action(async ({ parsedInput: { descriptions, id, title, price } }) => {
     const Numberprice = parseInt(price.replace(/\./g, ""), 10);
@@ -52,3 +50,7 @@ export const createProduct = action
       return { error: JSON.stringify(error) };
     }
   });
+
+// Not "export const": Next.js 14 then makes the handler below it a public
+// endpoint of its own, which skips the schema and the permission check.
+export { createProduct };

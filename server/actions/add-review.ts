@@ -10,7 +10,7 @@ import { revalidateTag } from "next/cache";
 
 const action = createSafeActionClient();
 
-export const addReviews = action
+const addReviews = action
   .schema(ReviewSchema)
   .action(async ({ parsedInput: { comments, rating, productId } }) => {
     try {
@@ -48,3 +48,7 @@ export const addReviews = action
       return { error: JSON.stringify(error) };
     }
   });
+
+// Not "export const": Next.js 14 then makes the handler below it a public
+// endpoint of its own, which skips the schema and the permission check.
+export { addReviews };

@@ -9,7 +9,7 @@ import { users } from "../schema";
 import bcrypt from "bcrypt";
 import { revalidatePath } from "next/cache";
 const action = createSafeActionClient();
-export const settings = action
+const settings = action
   .schema(SettingSchema)
   .action(async ({ parsedInput: values }) => {
     const user = await auth();
@@ -28,6 +28,12 @@ export const settings = action
       values.newPassword = undefined;
       values.isTwoFactorEnabled = undefined;
     }
+
+    // Nobody proves here that a new address is theirs.
+    if (values.email && values.email !== existingUser.email) {
+      return { error: "Email cannot be changed" };
+    }
+    values.email = undefined;
 
     if (values.password && values.newPassword && existingUser.password) {
       const passwordMatch = await bcrypt.compare(
@@ -61,3 +67,7 @@ export const settings = action
     revalidatePath("/dashboard/settings");
     return { success: "Settings Updated" };
   });
+
+// Not "export const": Next.js 14 then makes the handler below it a public
+// endpoint of its own, which skips the schema and the permission check.
+export { settings };

@@ -1,14 +1,13 @@
 "use server";
 
-import { createSafeActionClient } from "next-safe-action";
+import { adminAction } from "../admin-action";
 import z from "zod";
 import { db } from "..";
 import { Product } from "../schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
-const action = createSafeActionClient();
-export const deleteProduct = action
+const deleteProduct = adminAction
   .schema(
     z.object({
       id: z.number(),
@@ -26,3 +25,7 @@ export const deleteProduct = action
       return { error: "Failed to delete product" };
     }
   });
+
+// Not "export const": Next.js 14 then makes the handler below it a public
+// endpoint of its own, which skips the schema and the permission check.
+export { deleteProduct };

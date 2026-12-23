@@ -1,7 +1,6 @@
-"use server";
-
 import CouponPage from "@/components/coupon/coupon-page";
 import { db } from "@/server";
+import { requireAdmin } from "@/server/admin-action";
 import { discountCode, discountCodeProduct, Product } from "@/server/schema";
 import {
   and,
@@ -123,6 +122,7 @@ export type CouponPageProps = {
 };
 
 export default async function Page() {
+  await requireAdmin();
   const [expiredCode, unExpiredCode] = await Promise.all([
     getExpiredCode(),
     getUnExpiredCode(),

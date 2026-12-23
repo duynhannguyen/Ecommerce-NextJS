@@ -1,13 +1,12 @@
 "use server";
 
-import { createSafeActionClient } from "next-safe-action";
+import { adminAction } from "../admin-action";
 import * as z from "zod";
 import { db } from "..";
 import { eq } from "drizzle-orm";
 import { productVariants } from "../schema";
 import { revalidatePath } from "next/cache";
 import algoliasearch from "algoliasearch";
-const action = createSafeActionClient();
 
 const client = algoliasearch(
   process.env.NEXT_PUBLIC_ALGOLIA_ID!,
@@ -16,7 +15,7 @@ const client = algoliasearch(
 
 const algoliaIndex = client.initIndex("products");
 
-export const deleteVariant = action
+const deleteVariant = adminAction
   .schema(z.object({ id: z.number() }))
   .action(async ({ parsedInput: { id } }) => {
     try {
@@ -33,3 +32,7 @@ export const deleteVariant = action
       return { error: "Failed to delete variant" };
     }
   });
+
+// Not "export const": Next.js 14 then makes the handler below it a public
+// endpoint of its own, which skips the schema and the permission check.
+export { deleteVariant };

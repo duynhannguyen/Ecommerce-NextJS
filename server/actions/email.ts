@@ -1,4 +1,4 @@
-"use server";
+import "server-only";
 import getBaseURL from "@/lib/base-url";
 import { Resend } from "resend";
 
@@ -34,7 +34,7 @@ export const sendTwoFactorTokenEmail = async (email: string, token: string) => {
 };
 
 const sendVerificationEmail = async (email: string, token: string) => {
-  const confirmLink = `${domain}/auth/new-verification?email=${email}`;
+  const confirmLink = `${domain}/auth/new-verification?token=${token}`;
   const { data, error } = await resend.emails.send({
     from: "verificationemail@shopandgo.online",
     to: email,

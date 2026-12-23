@@ -1,14 +1,12 @@
 "use server";
 
 import { discountCodeSchema } from "@/types/discount-code-schema";
-import { createSafeActionClient } from "next-safe-action";
+import { adminAction } from "../admin-action";
 import { db } from "..";
 import { eq } from "drizzle-orm";
 import { discountCode, discountCodeProduct } from "../schema";
 
-const action = createSafeActionClient();
-
-export const addDiscountCode = action
+const addDiscountCode = adminAction
   .schema(discountCodeSchema)
   .action(
     async ({
@@ -54,3 +52,7 @@ export const addDiscountCode = action
       }
     }
   );
+
+// Not "export const": Next.js 14 then makes the handler below it a public
+// endpoint of its own, which skips the schema and the permission check.
+export { addDiscountCode };
