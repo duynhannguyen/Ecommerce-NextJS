@@ -9,7 +9,7 @@ const Socials = ({ callbackUrl = "/" }: { callbackUrl?: string }) => {
     <div className="flex flex-col items-center w-full gap-4 ">
       <Button
         variant={"outline"}
-        className="flex w-full gap-4"
+        className="flex w-full gap-2 px-3 sm:gap-4"
         onClick={() =>
           signIn("google", {
             redirect: false,
@@ -22,7 +22,7 @@ const Socials = ({ callbackUrl = "/" }: { callbackUrl?: string }) => {
       </Button>
       <Button
         variant={"outline"}
-        className="flex w-full gap-4"
+        className="flex w-full gap-2 px-3 sm:gap-4"
         onClick={() =>
           signIn("github", {
             redirect: false,
