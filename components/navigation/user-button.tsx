@@ -20,12 +20,13 @@ import { Switch } from "../ui/switch";
 import { useRouter } from "next/navigation";
 
 const UserButton = ({ user }: { user: Account }) => {
-  const { setTheme, theme } = useTheme();
+  // resolvedTheme: with the system theme, `theme` does not say dark or light.
+  const { setTheme, resolvedTheme } = useTheme();
   const [checked, setChecked] = useState(false);
   const router = useRouter();
   useEffect(() => {
-    setChecked(theme === "dark");
-  }, [theme]);
+    setChecked(resolvedTheme === "dark");
+  }, [resolvedTheme]);
   return (
     <div>
       <DropdownMenu modal={false}>
@@ -93,7 +94,7 @@ const UserButton = ({ user }: { user: Account }) => {
             />{" "}
             Cài đặt
           </DropdownMenuItem>
-          {theme && (
+          {resolvedTheme && (
             <DropdownMenuItem className=" py-2 font-medium cursor-pointer transition-all  ease-in-out ">
               <div
                 onClick={(e) => e.stopPropagation()}

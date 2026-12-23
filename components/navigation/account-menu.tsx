@@ -32,7 +32,8 @@ function LoginLink({ className }: { className: string }) {
   return (
     <Button asChild className={className}>
       <Link href="/auth/login">
-        <LogIn aria-hidden="true" size={16} /> <span>Đăng nhập</span>
+        <LogIn aria-hidden="true" size={16} className="hidden sm:block" />{" "}
+        <span>Đăng nhập</span>
       </Link>
     </Button>
   );
@@ -66,7 +67,7 @@ export default function AccountMenu() {
 
   // One fixed size for every state, so that the header does not move.
   return (
-    <div className="relative flex h-10 w-32 items-center justify-end">
+    <div className="relative flex h-10 w-24 items-center justify-end sm:w-32">
       {account === undefined ? (
         <>
           <div
@@ -74,11 +75,11 @@ export default function AccountMenu() {
             className="h-full w-full animate-pulse rounded-md bg-muted"
           />
           <noscript className="absolute inset-0">
-            <LoginLink className="flex w-full gap-2" />
+            <LoginLink className="flex w-full gap-2 px-2 sm:px-4" />
           </noscript>
         </>
       ) : account === null ? (
-        <LoginLink className="flex w-full gap-2" />
+        <LoginLink className="flex w-full gap-2 px-2 sm:px-4" />
       ) : (
         <UserButton user={account} />
       )}

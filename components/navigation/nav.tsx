@@ -9,7 +9,7 @@ const Nav = () => {
   return (
     <header className="py-2">
       <nav aria-label="Điều hướng chính">
-        <ul className="flex items-center justify-between gap-4 md:gap-8">
+        <ul className="flex items-center justify-between gap-2 sm:gap-4 md:gap-8">
           <li className="flex flex-1">
             <Link
               className="inline-flex h-16 items-center md:h-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-md"

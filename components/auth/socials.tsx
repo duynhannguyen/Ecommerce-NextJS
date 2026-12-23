@@ -30,7 +30,7 @@ const Socials = ({ callbackUrl = "/" }: { callbackUrl?: string }) => {
           })
         }
       >
-        <p>Đăng nhập bằng Github</p>
+        <p>Đăng nhập bằng GitHub</p>
         <FaGithub className="w-5 h-5" />
       </Button>
     </div>

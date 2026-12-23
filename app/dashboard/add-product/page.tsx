@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { asc } from "drizzle-orm";
 import { db } from "@/server";
 import { requireAdmin } from "@/server/require-admin";
 import { category } from "@/server/schema";
 import ProductForm from "./product-form";
+
+export const metadata: Metadata = { title: "Thêm hoặc sửa sản phẩm" };
 
 const AddProduct = async ({
   searchParams,

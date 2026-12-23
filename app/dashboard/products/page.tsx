@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { db } from "@/server";
 import { heldByVariant } from "@/server/catalog/held";
 import { requireAdmin } from "@/server/require-admin";
@@ -6,6 +7,9 @@ import { DataTable } from "./data-table";
 import { columns } from "./columns";
 import { matchesStockFilter, parseStockFilter } from "@/lib/stock";
 import { StockFilter } from "./stock-filter";
+
+export const metadata: Metadata = { title: "Sản phẩm" };
+
 const Products = async ({
   searchParams,
 }: {

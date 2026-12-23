@@ -22,7 +22,8 @@ export const discountCodeSchema = z
     allProduct: z.coerce.boolean(),
     products: z.array(z.number()).optional(),
     expiresAt: z.preprocess(
-      (value) => (value === "" ? "" : value),
+      // An emptied date box means no end date.
+      (value) => (value === "" ? undefined : value),
       z.coerce
         // An unreadable date has its own issue code, so it needs a map.
         .date({ errorMap: () => ({ message: "Ngày hết hạn chưa đúng." }) })
@@ -41,7 +42,7 @@ export const discountCodeSchema = z
   )
   .refine((data) => !data.allProduct || data.products?.length === 0, {
     path: ["products"],
-    message: "Đã áp dụng cho tất cả thì không chọn riêng sản phẩm.",
+    message: "Bạn đã chọn tất cả sản phẩm, nên không chọn riêng từng sản phẩm.",
   })
   .refine((data) => data.allProduct || data.products?.length !== 0, {
     path: ["products"],

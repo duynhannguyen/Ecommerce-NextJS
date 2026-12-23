@@ -88,7 +88,7 @@ const ResetForm = () => {
             <FormError message={error} />
             <FormSuccess message={success} />
             <Button size={"sm"} variant={"link"} asChild>
-              <Link href={"/auth/reset"}> Quên mật khẩu </Link>
+              <Link href={"/auth/login"}> Quay lại đăng nhập </Link>
             </Button>
           </div>
           <Button

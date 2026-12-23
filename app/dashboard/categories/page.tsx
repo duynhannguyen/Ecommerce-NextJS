@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { asc, count, eq } from "drizzle-orm";
 import { db } from "@/server";
 import { requireAdmin } from "@/server/require-admin";
 import { Product, category } from "@/server/schema";
 import CategoryList from "./category-list";
+
+export const metadata: Metadata = { title: "Danh mục" };
 
 const Categories = async () => {
   await requireAdmin();

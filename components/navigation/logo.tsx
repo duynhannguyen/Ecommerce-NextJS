@@ -2,7 +2,7 @@ import { SITE } from "@/lib/site";
 
 const Logo = () => {
   return (
-    <span className="group flex items-center gap-1.5 text-xl font-bold md:gap-2 md:text-2xl">
+    <span className="group flex items-center gap-1.5 whitespace-nowrap text-xl font-bold md:gap-2 md:text-2xl">
       <svg width="24" height="28" viewBox="0 0 24 28" aria-hidden="true">
         <path
           fill="#2453e6"

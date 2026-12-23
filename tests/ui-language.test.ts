@@ -33,8 +33,9 @@ const BANNED = [
 /** Text without a Vietnamese mark that is still correct. */
 const ALLOWED = new Set([
   "Email",
+  "Email:",
   "a@gmail.com",
-  "Github",
+  "GitHub",
   "Tag",
   "MB",
   "sao",
@@ -210,13 +211,38 @@ function textsOf(path: string): string[] {
   return found.map((text) => text.replace(/\s+/g, " ").trim());
 }
 
+/** A letter that only Vietnamese text has here: with a mark, or đ. */
+const VIETNAMESE =
+  /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
+
+const isVietnamese = (text: string) => VIETNAMESE.test(text.normalize("NFC"));
+
 const isEnglish = (text: string) => {
-  if (BANNED.some((word) => text.includes(word))) return true;
+  const lower = text.toLowerCase();
+  if (BANNED.some((word) => lower.includes(word.toLowerCase()))) return true;
   // A piece of a URL is not a sentence.
   if (ALLOWED.has(text) || text.startsWith("/")) return false;
-  // Vietnamese sentences have at least one letter outside ASCII.
-  return /[A-Za-z]{2}/.test(text) && !/[^\x00-\x7F]/.test(text);
+  return /[A-Za-z]{2}/.test(text) && !isVietnamese(text);
 };
+
+test("nhận ra chữ tiếng Anh, kể cả khi có ký tự ngoài ASCII", () => {
+  const english = [
+    "Uploading…",
+    "Create an account 🎉",
+    "Add a new coupon for your product 🎫",
+    "SIGN IN",
+  ];
+  const vietnamese = [
+    "Đang tải…",
+    "Tạo tài khoản 🎉",
+    "đơn",
+    // Marks as separate characters.
+    "Xóa mã".normalize("NFD"),
+    "Email",
+  ];
+  expect(english.filter((text) => !isEnglish(text))).toEqual([]);
+  expect(vietnamese.filter(isEnglish)).toEqual([]);
+});
 
 test("chữ trên giao diện là tiếng Việt", () => {
   const english = FOLDERS.flatMap(sourceFiles).flatMap((path) =>
@@ -257,7 +283,11 @@ test.each([
   const result = schema.safeParse(input);
   expect(result.success).toBe(false);
   const messages = result.error!.issues.map((issue) => issue.message);
-  expect(messages.filter((message) => !/[^\x00-\x7F]/.test(message))).toEqual(
-    [],
-  );
+  expect(messages.filter((message) => !isVietnamese(message))).toEqual([]);
+});
+
+test("ô ngày hết hạn đã xóa trắng nghĩa là không hết hạn", () => {
+  const result = discountCodeSchema.safeParse({ ...coupon, expiresAt: "" });
+  expect(result.success).toBe(true);
+  expect(result.data?.expiresAt).toBeUndefined();
 });

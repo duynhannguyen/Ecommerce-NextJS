@@ -23,7 +23,7 @@ const EmailRegister = publicAction
     if (exitstingUser && !exitstingUser.password) {
       return {
         error:
-          "Email này đã được dùng. Bạn đăng nhập bằng Google hoặc Github như lần đầu nhé.",
+          "Email này đã được dùng. Bạn đăng nhập bằng Google hoặc GitHub như lần đầu nhé.",
       };
     }
 

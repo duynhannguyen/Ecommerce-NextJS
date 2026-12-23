@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Đăng nhập" };
 const oauthMessage = (error?: string) => {
   if (!error) return undefined;
   if (error === "OAuthAccountNotLinked") {
-    return "Email này đã có tài khoản. Bạn đăng nhập bằng cách đã dùng lần đầu (email và mật khẩu, Google hoặc Github). Nếu dùng email mà không nhớ mật khẩu, bạn bấm quên mật khẩu.";
+    return "Email này đã có tài khoản. Bạn đăng nhập bằng cách đã dùng lần đầu (email và mật khẩu, Google hoặc GitHub). Nếu dùng email mà không nhớ mật khẩu, bạn bấm quên mật khẩu.";
   }
   return "Chưa đăng nhập được. Bạn thử lại nhé.";
 };

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import CouponPage from "@/components/coupon/coupon-page";
 import { db } from "@/server";
 import { requireAdmin } from "@/server/require-admin";
@@ -15,6 +16,8 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+
+export const metadata: Metadata = { title: "Mã giảm giá" };
 
 const getExpiredCode = () => {
   return db

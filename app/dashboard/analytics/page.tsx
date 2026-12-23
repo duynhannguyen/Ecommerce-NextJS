@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   Card,
   CardContent,
@@ -9,6 +10,8 @@ import { listRecentSales, listRevenue } from "@/server/orders/revenue";
 import { requireAdmin } from "@/server/require-admin";
 import Sales from "./sales";
 import Revenue from "./revenue";
+
+export const metadata: Metadata = { title: "Thống kê" };
 
 export const revalidate = 0;
 
