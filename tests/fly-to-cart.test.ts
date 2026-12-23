@@ -2,12 +2,15 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { flyToCart } from "@/lib/motion/fly-to-cart";
 
-type Run = { frames: Keyframe[]; finish(): void; cancel: () => void };
+type Run = { on: Element; frames: Keyframe[]; finish(): void; cancel: () => void };
 let runs: Run[] = [];
 
 /** jsdom has no Element.animate. */
 const stubAnimate = () => {
-  Element.prototype.animate = vi.fn(function (frames: Keyframe[]) {
+  Element.prototype.animate = vi.fn(function (
+    this: Element,
+    frames: Keyframe[],
+  ) {
     let finish!: () => void;
     let fail!: (error: Error) => void;
     const finished = new Promise<void>((resolve, reject) => {
@@ -15,7 +18,7 @@ const stubAnimate = () => {
       fail = reject;
     });
     const cancel = () => fail(new Error("cancelled"));
-    runs.push({ frames, finish, cancel });
+    runs.push({ on: this, frames, finish, cancel });
     return { finished, cancel } as unknown as Animation;
   }) as unknown as typeof Element.prototype.animate;
 };
@@ -131,7 +134,7 @@ test("số trên giỏ chỉ nảy khi ảnh tới nơi", async () => {
   flights()[0].finish();
   await done;
   expect(bounces()).toHaveLength(1);
-  expect(badge.animate).toBeDefined();
+  expect(bounces()[0].on).toBe(badge);
 });
 
 test("rời trang giữa chừng: dọn ngay, không nảy", async () => {

@@ -37,6 +37,7 @@ export async function flyToCart(
   for (const name of ["id", "srcset", "sizes", "loading", "class"]) {
     copy.removeAttribute(name);
   }
+  const style = getComputedStyle(picture);
   copy.alt = "";
   copy.setAttribute("aria-hidden", "true");
   copy.setAttribute("data-fly", "");
@@ -47,7 +48,9 @@ export async function flyToCart(
     width: `${box.width}px`,
     height: `${box.height}px`,
     maxWidth: "none",
-    objectFit: getComputedStyle(picture).objectFit || "cover",
+    objectFit: style.objectFit || "cover",
+    // The white of a pen picture stays invisible on the way too.
+    mixBlendMode: style.mixBlendMode || "normal",
     borderRadius: "6px",
     pointerEvents: "none",
     zIndex: "60",

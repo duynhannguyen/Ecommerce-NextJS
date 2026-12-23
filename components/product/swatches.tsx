@@ -1,19 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useId } from "react";
+import { useId, useState } from "react";
+import { stockView } from "@/lib/stock";
 import type { VariantView } from "@/server/catalog/types";
 
 type Swatch = Pick<VariantView, "id" | "label" | "color" | "stock">;
 
-/** One dot for each variant. Arrow keys move between them. */
+/** One dot for each variant; five fit on one row of a card at 320px. Arrow keys move between them. */
 export default function Swatches({
+  label,
   variants,
   value,
   onChange,
   max = 5,
   moreHref,
 }: {
+  /** The name of the group for a screen reader. */
+  label: string;
   variants: Swatch[];
   value: number;
   onChange(id: number): void;
@@ -23,21 +27,23 @@ export default function Swatches({
 }) {
   const name = useId();
   const shown = variants.slice(0, max);
-  // The chosen variant always has its dot.
-  const chosen = variants.find(({ id }) => id === value);
-  if (chosen && !shown.includes(chosen)) shown[shown.length - 1] = chosen;
+  // The variant of the first render always has its dot, also after another
+  // choice: a dot must not change under the pointer.
+  const [firstValue] = useState(value);
+  const first = variants.find(({ id }) => id === firstValue);
+  if (first && !shown.includes(first)) shown[shown.length - 1] = first;
   const rest = variants.length - shown.length;
 
   return (
     <div
       role="radiogroup"
-      aria-label="Phân loại"
-      className="flex flex-wrap items-center gap-0.5"
+      aria-label={label}
+      className="flex flex-wrap items-center"
     >
       {shown.map((variant) => {
-        const soldOut = variant.stock !== null && variant.stock <= 0;
+        const soldOut = stockView(variant.stock).level === "out";
         return (
-          <label key={variant.id} className="relative h-7 w-7 cursor-pointer">
+          <label key={variant.id} className="relative h-7 w-[27px] cursor-pointer">
             <input
               type="radio"
               name={name}
@@ -50,7 +56,7 @@ export default function Swatches({
             />
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-1 rounded-full border border-foreground/40 peer-checked:ring-2 peer-checked:ring-foreground peer-checked:ring-offset-2 peer-checked:ring-offset-background peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring"
+              className="pointer-events-none absolute left-[3.5px] top-1 h-5 w-5 rounded-full border border-foreground/40 peer-checked:ring-2 peer-checked:ring-foreground peer-checked:ring-offset-2 peer-checked:ring-offset-background forced-colors:peer-checked:border-4 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ring"
               style={{ background: variant.color }}
             />
             {soldOut && (

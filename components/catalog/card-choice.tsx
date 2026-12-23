@@ -143,6 +143,7 @@ export function CardVariants() {
       <div className="min-h-7">
         {inBrowser && variants.length > 1 && (
           <Swatches
+            label={`Phân loại của ${title}`}
             variants={variants}
             value={selected.id}
             onChange={select}
@@ -224,10 +225,12 @@ export function CardButton() {
   };
 
   const label = added === selected.id ? "Đã thêm" : ADD;
+  const view = stockView(selected.stock);
+  const left = view.level === "low" ? `, ${view.label.toLowerCase()}` : "";
   return (
     <Button
       type="button"
-      aria-label={`${label}: ${name}`}
+      aria-label={`${label}: ${name}${left}`}
       onClick={add}
       className={buttonClass}
     >
