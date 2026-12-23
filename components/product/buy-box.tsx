@@ -4,7 +4,7 @@ import { Clipboard, ClipboardCheck, Minus, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { MAX_LINES, useCartStore } from "@/lib/client-store";
+import { cartIsFull, MAX_LINES, useCartStore } from "@/lib/client-store";
 import { openCoupons } from "@/lib/coupon-list";
 import { maxToAdd, stockView } from "@/lib/stock";
 import { cn } from "@/lib/utils";
@@ -115,10 +115,7 @@ export default function BuyBox({
         disabled={soldOut || max === 0}
         onClick={() => {
           const { lines } = useCartStore.getState();
-          if (
-            lines.length >= MAX_LINES &&
-            !lines.some((line) => line.variantId === variantId)
-          ) {
+          if (cartIsFull(lines, variantId)) {
             toast.error(`Giỏ hàng chỉ chứa được ${MAX_LINES} món khác nhau.`);
             return;
           }

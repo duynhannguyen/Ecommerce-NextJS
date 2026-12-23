@@ -51,6 +51,11 @@ export function migrateCart(
   };
 }
 
+/** A new variant would be one line too many. */
+export const cartIsFull = (lines: CartLineInput[], variantId: number) =>
+  lines.length >= MAX_LINES &&
+  !lines.some((line) => line.variantId === variantId);
+
 export const cartCount = (state: CartState) =>
   state.lines.reduce((sum, line) => sum + line.quantity, 0);
 

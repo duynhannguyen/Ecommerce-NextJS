@@ -57,6 +57,7 @@ export default function CartDrawer() {
           {/* The space is kept until the saved cart is read. */}
           <span
             aria-hidden="true"
+            data-cart-badge
             className={cn(
               "flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-xs tabular-nums text-ink-foreground",
               !read && "invisible",

@@ -8,3 +8,15 @@ export const TILE_CLASS: Record<CategoryColor, string> = {
   sky: "bg-tile-sky text-ink",
   yellow: "bg-tile-yellow text-ink",
 };
+
+/**
+ * How a product picture sits on its tile. Books and notebooks are covers that
+ * fill their box. Pens and tools keep their shape.
+ */
+export function pictureShape(
+  slug: string | undefined,
+): { fit: "cover"; ratio: "2/3" | "3/4" } | { fit: "contain" } {
+  if (slug === "sach") return { fit: "cover", ratio: "2/3" };
+  if (slug === "so-tay") return { fit: "cover", ratio: "3/4" };
+  return { fit: "contain" };
+}
