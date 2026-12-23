@@ -16,7 +16,8 @@
     "test": "vitest run",
     "orders:migrate-old": "tsx --conditions=react-server scripts/migrate-old-orders.ts",
     "stock:race": "tsx --conditions=react-server scripts/race-last-item.ts",
-    "catalog:seed": "tsx --conditions=react-server scripts/seed-catalog.ts"
+    "catalog:seed": "tsx --conditions=react-server scripts/seed-catalog.ts",
+    "redirects:check": "tsx --conditions=react-server scripts/check-redirects.ts"
   },
   "dependencies": {
     "@auth/core": "^0.34.1",
