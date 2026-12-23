@@ -62,9 +62,9 @@ const NewPasswordForm = () => {
 
   return (
     <AuthCard
-      cardTitle="Enter a new password"
+      cardTitle="Đặt mật khẩu mới"
       BackButtonHref="/auth/login"
-      BackButtonLabel="Back to login"
+      BackButtonLabel="Quay lại đăng nhập"
       showSocials={true}
     >
       <Form {...form}>
@@ -75,12 +75,12 @@ const NewPasswordForm = () => {
               control={form.control}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Password</FormLabel>
+                  <FormLabel>Mật khẩu mới</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="********"
                       type="password"
-                      autoComplete="current-password"
+                      autoComplete="new-password"
                       disabled={status === "executing"}
                       {...field}
                     />
@@ -95,7 +95,7 @@ const NewPasswordForm = () => {
             <FormError message={error} />
             <FormSuccess message={success} />
             <Button size={"sm"} variant={"link"} asChild>
-              <Link href={"/auth/reset"}> Forgot your password </Link>
+              <Link href={"/auth/reset"}> Quên mật khẩu </Link>
             </Button>
           </div>
           <Button
@@ -105,7 +105,7 @@ const NewPasswordForm = () => {
               status === "executing" ? "animate-pulse" : ""
             )}
           >
-            Reset Password
+            Lưu mật khẩu mới
           </Button>
         </form>
       </Form>

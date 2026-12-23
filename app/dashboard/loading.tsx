@@ -1,6 +1,6 @@
 const Loading = () => {
   return (
-    <div className="space-y-6 py-4" aria-busy="true" aria-label="Loading…">
+    <div className="space-y-6 py-4" aria-busy="true" aria-label="Đang tải…">
       <div className="h-10 w-full animate-pulse rounded-md bg-muted" />
       <div className="flex justify-center gap-3">
         {Array.from({ length: 4 }).map((_, index) => (

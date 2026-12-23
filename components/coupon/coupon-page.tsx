@@ -35,7 +35,7 @@ import {
   MoreHorizontal,
   TicketX,
 } from "lucide-react";
-import { formatDate } from "@/lib/format-date";
+import { formatDateTime } from "@/lib/format-date";
 import { formatDiscount } from "@/lib/format-discount-type";
 import { formatNumber } from "@/lib/format-number";
 import { toggleActiveCode } from "@/server/actions/toggle-active-code";
@@ -57,27 +57,27 @@ export default function CouponPage({
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle as="h1">Coupons</CardTitle>
+            <CardTitle as="h1">Mã giảm giá</CardTitle>
             <Button>
               <Link href={"/dashboard/coupon/create-coupon"}>
-                Create coupon
+                Tạo mã mới
               </Link>
             </Button>
           </div>
-          <CardDescription>Manage your coupons here 🗃️ </CardDescription>
+          <CardDescription>Bật, tắt hoặc xóa mã của shop 🗃️ </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[50px]"></TableHead>
-                <TableHead className="w-[100px]">Code</TableHead>
-                <TableHead>Discount</TableHead>
-                <TableHead>Expires</TableHead>
-                <TableHead className="text-left">Remaining</TableHead>
-                <TableHead className="text-left">Orders</TableHead>
-                <TableHead className="text-left">Products</TableHead>
-                <TableHead className="text-left w-[50px] ">Actions</TableHead>
+                <TableHead className="w-[100px]">Mã</TableHead>
+                <TableHead>Mức giảm</TableHead>
+                <TableHead>Hết hạn</TableHead>
+                <TableHead className="text-left">Lượt còn lại</TableHead>
+                <TableHead className="text-left">Đơn đã dùng</TableHead>
+                <TableHead className="text-left">Sản phẩm</TableHead>
+                <TableHead className="text-left w-[50px] ">Thao tác</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -101,7 +101,7 @@ export default function CouponPage({
                       {code.expiresAt === null ? (
                         <Infinity />
                       ) : (
-                        formatDate(code.expiresAt)
+                        formatDateTime(code.expiresAt)
                       )}
                     </TableCell>
                     <TableCell className="text-left">
@@ -119,7 +119,11 @@ export default function CouponPage({
                       {" "}
                       <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
+                          <Button
+                            variant="ghost"
+                            className="h-8 w-8 p-0"
+                            aria-label={`Thao tác cho mã ${code.code}`}
+                          >
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -134,7 +138,7 @@ export default function CouponPage({
                                 )
                               }
                             >
-                              Deactive
+                              Tắt mã
                             </DropdownMenuItem>
                           ) : (
                             <DropdownMenuItem
@@ -146,7 +150,7 @@ export default function CouponPage({
                                 )
                               }
                             >
-                              Active
+                              Bật mã
                             </DropdownMenuItem>
                           )}
 
@@ -156,7 +160,7 @@ export default function CouponPage({
                               HandleDeleteCode(code.discountCodeId)
                             }
                           >
-                            Delete
+                            Xóa mã
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -165,7 +169,7 @@ export default function CouponPage({
                 ))
               ) : (
                 <TableCaption>
-                  No available coupon now <TicketX />{" "}
+                  Chưa có mã nào <TicketX />{" "}
                 </TableCaption>
               )}
             </TableBody>
@@ -175,21 +179,21 @@ export default function CouponPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Expires coupon</CardTitle>
-          <CardDescription> Your expired coupon ❌ </CardDescription>
+          <CardTitle>Mã đã hết hạn</CardTitle>
+          <CardDescription> Mã quá hạn hoặc hết lượt dùng ❌ </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[50px]"></TableHead>
-                <TableHead className="w-[100px]">Code</TableHead>
-                <TableHead>Discount</TableHead>
-                <TableHead>Expires</TableHead>
-                <TableHead className="text-left">Remaining</TableHead>
-                <TableHead className="text-left">Orders</TableHead>
-                <TableHead className="text-left">Products</TableHead>
-                <TableHead className="text-left w-[50px]">Ations</TableHead>
+                <TableHead className="w-[100px]">Mã</TableHead>
+                <TableHead>Mức giảm</TableHead>
+                <TableHead>Hết hạn</TableHead>
+                <TableHead className="text-left">Lượt còn lại</TableHead>
+                <TableHead className="text-left">Đơn đã dùng</TableHead>
+                <TableHead className="text-left">Sản phẩm</TableHead>
+                <TableHead className="text-left w-[50px]">Thao tác</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -215,7 +219,7 @@ export default function CouponPage({
                       {code.expiresAt === null ? (
                         <Infinity />
                       ) : (
-                        formatDate(code.expiresAt)
+                        formatDateTime(code.expiresAt)
                       )}
                     </TableCell>
                     <TableCell className="text-left">
@@ -233,7 +237,11 @@ export default function CouponPage({
                       {code.uses === 0 && (
                         <DropdownMenu modal={false}>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
+                            <Button
+                              variant="ghost"
+                              className="h-8 w-8 p-0"
+                              aria-label={`Thao tác cho mã ${code.code}`}
+                            >
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -244,7 +252,7 @@ export default function CouponPage({
                               }
                               className="dark:focus:bg-destructive focus:bg-destructive/50 cursor-pointer"
                             >
-                              Delete
+                              Xóa mã
                             </DropdownMenuLabel>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -254,7 +262,7 @@ export default function CouponPage({
                 ))
               ) : (
                 <TableCaption>
-                  No available coupon now <TicketX />{" "}
+                  Chưa có mã nào <TicketX />{" "}
                 </TableCaption>
               )}
             </TableBody>

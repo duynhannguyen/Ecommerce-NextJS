@@ -1,9 +1,11 @@
 import * as z from "zod";
 import { optionalText } from "./optional-text";
 
+const WHOLE_STOCK = "Tồn kho phải là số nguyên.";
+
 const stockValue = z
-  .number()
-  .int()
+  .number({ invalid_type_error: WHOLE_STOCK })
+  .int(WHOLE_STOCK)
   .min(0, { message: "Tồn kho không được âm" })
   .max(100000, { message: "Tồn kho tối đa là 100000" })
   .nullable();

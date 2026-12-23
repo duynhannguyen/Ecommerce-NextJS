@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { IMAGE_HOSTS } from "@/lib/image-hosts.mjs";
 
+const SHORT_PASSWORD = "Mật khẩu cần ít nhất 8 ký tự.";
 const BOTH_PASSWORDS = "Bạn cần nhập cả mật khẩu cũ và mật khẩu mới.";
 
 /**
@@ -22,8 +23,8 @@ export const SettingSchema = z
     name: z.optional(z.string()),
     image: z.optional(z.string()),
     isTwoFactorEnabled: z.optional(z.boolean()),
-    password: z.optional(z.string().min(8)),
-    newPassword: z.optional(z.string().min(8)),
+    password: z.optional(z.string().min(8, SHORT_PASSWORD)),
+    newPassword: z.optional(z.string().min(8, SHORT_PASSWORD)),
   })
   .superRefine(({ password, newPassword }, ctx) => {
     if (!password === !newPassword) return;

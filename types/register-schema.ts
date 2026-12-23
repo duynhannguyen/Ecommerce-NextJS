@@ -1,11 +1,11 @@
 import * as z from "zod";
 
 export const RegisterSchema = z.object({
-  email: z.string().email(),
+  email: z.string().email({ message: "Email chưa đúng." }),
   password: z.string().min(8, {
-    message: "Password must be at least 8 characters long",
+    message: "Mật khẩu cần ít nhất 8 ký tự.",
   }),
   name: z.string().min(4, {
-    message: "Please add a name with at least 4 characters ",
+    message: "Tên cần ít nhất 4 ký tự.",
   }),
 });

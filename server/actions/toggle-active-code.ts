@@ -24,13 +24,9 @@ const toggleActiveCode = adminAction
         .where(eq(discountCode.id, id))
         .returning();
       revalidatePath("/dashboard/coupon");
-      return {
-        success: `Coupon ${data[0].code} has been ${
-          status ? "deactive" : "active"
-        } successfully `,
-      };
+      return { success: `Đã ${status ? "tắt" : "bật"} mã ${data[0].code}.` };
     } catch (error) {
-      return { error: `Failed to ${status ? "deactive" : "active"} coupon  ` };
+      return { error: `Chưa ${status ? "tắt" : "bật"} được mã.` };
     }
   });
 

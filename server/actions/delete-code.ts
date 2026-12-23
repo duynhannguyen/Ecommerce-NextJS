@@ -21,7 +21,7 @@ const deleteDiscountCode = adminAction
         .where(eq(discountCode.id, id))
         .returning();
       revalidatePath("/dashboard/coupon");
-      return { success: `Coupon ${deletingCode[0].code} has been deleted ` };
+      return { success: `Đã xóa mã ${deletingCode[0].code}.` };
     } catch (error) {
       if (isForeignKeyError(error)) {
         return {

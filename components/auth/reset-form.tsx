@@ -55,9 +55,9 @@ const ResetForm = () => {
 
   return (
     <AuthCard
-      cardTitle="Forgot your password ?"
+      cardTitle="Quên mật khẩu"
       BackButtonHref="/auth/login"
-      BackButtonLabel="Back to login"
+      BackButtonLabel="Quay lại đăng nhập"
       showSocials={true}
     >
       <Form {...form}>
@@ -71,7 +71,7 @@ const ResetForm = () => {
                   <FormLabel>Email</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="test@gmail.com"
+                      placeholder="a@gmail.com"
                       type="email"
                       disabled={status === "executing"}
                       autoComplete="email"
@@ -88,7 +88,7 @@ const ResetForm = () => {
             <FormError message={error} />
             <FormSuccess message={success} />
             <Button size={"sm"} variant={"link"} asChild>
-              <Link href={"/auth/reset"}> Forgot your password </Link>
+              <Link href={"/auth/reset"}> Quên mật khẩu </Link>
             </Button>
           </div>
           <Button
@@ -98,7 +98,7 @@ const ResetForm = () => {
               status === "executing" ? "animate-pulse" : ""
             )}
           >
-            Reset Password
+            Gửi link đặt lại mật khẩu
           </Button>
         </form>
       </Form>

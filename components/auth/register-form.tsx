@@ -54,9 +54,9 @@ const RegisterForm = () => {
 
   return (
     <AuthCard
-      cardTitle="Create an account 🎉"
+      cardTitle="Tạo tài khoản 🎉"
       BackButtonHref="/auth/login"
-      BackButtonLabel="Already have an account?"
+      BackButtonLabel="Bạn đã có tài khoản? Đăng nhập"
       showSocials={false}
     >
       <Form {...form}>
@@ -67,9 +67,9 @@ const RegisterForm = () => {
               control={form.control}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Username</FormLabel>
+                  <FormLabel>Tên của bạn</FormLabel>
                   <FormControl>
-                    <Input placeholder="username" type="text" {...field} />
+                    <Input placeholder="Ví dụ: Minh Anh" type="text" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -98,7 +98,7 @@ const RegisterForm = () => {
               control={form.control}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Password</FormLabel>
+                  <FormLabel>Mật khẩu</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="********"
@@ -122,7 +122,7 @@ const RegisterForm = () => {
               status === "executing" ? "animate-pulse" : ""
             )}
           >
-            Register
+            Đăng ký
           </Button>
         </form>
       </Form>

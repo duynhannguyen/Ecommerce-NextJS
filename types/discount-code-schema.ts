@@ -5,18 +5,18 @@ export const discountCodeSchema = z
     couponCode: z
       .string()
       .trim()
-      .min(3, { message: "Coupon code must be at least 3 characters" }),
+      .min(3, { message: "Mã cần ít nhất 3 ký tự." }),
     discountType: z.enum(["Percented", "Fixed"]).default("Percented"),
     discountAmount: z.coerce
-      .number()
-      .int()
-      .min(1, { message: "Discount amount must greater than or equal to 1  " }),
+      .number({ invalid_type_error: "Mức giảm phải là số." })
+      .int("Mức giảm phải là số nguyên.")
+      .min(1, { message: "Mức giảm phải từ 1 trở lên." }),
     limit: z.preprocess(
       (value) => (value === 0 ? undefined : value),
       z.coerce
-        .number()
-        .int()
-        .min(1, { message: "Limit must greater than or equal to 1  " })
+        .number({ invalid_type_error: "Số lượt dùng phải là số." })
+        .int("Số lượt dùng phải là số nguyên.")
+        .min(1, { message: "Số lượt dùng phải từ 1 trở lên." })
         .optional()
     ),
     allProduct: z.coerce.boolean(),
@@ -24,9 +24,10 @@ export const discountCodeSchema = z
     expiresAt: z.preprocess(
       (value) => (value === "" ? "" : value),
       z.coerce
-        .date()
+        // An unreadable date has its own issue code, so it needs a map.
+        .date({ errorMap: () => ({ message: "Ngày hết hạn chưa đúng." }) })
         .min(new Date(), {
-          message: "Expiration date must be in the future  ",
+          message: "Ngày hết hạn phải ở tương lai.",
         })
         .optional()
     ),
@@ -35,14 +36,14 @@ export const discountCodeSchema = z
     (data) => data.discountAmount <= 100 || data.discountType !== "Percented",
     {
       path: ["discountAmount"],
-      message: "Percentage discount must be less than or equal to 100",
+      message: "Giảm theo phần trăm thì tối đa là 100.",
     }
   )
   .refine((data) => !data.allProduct || data.products?.length === 0, {
     path: ["products"],
-    message: "Cannot select product when all product is selected",
+    message: "Đã áp dụng cho tất cả thì không chọn riêng sản phẩm.",
   })
   .refine((data) => data.allProduct || data.products?.length !== 0, {
     path: ["products"],
-    message: " Must select product when all product is not selected ",
+    message: "Bạn chọn ít nhất một sản phẩm, hoặc áp dụng cho tất cả.",
   });

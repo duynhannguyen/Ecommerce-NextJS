@@ -32,6 +32,7 @@ import { GENERIC_ERROR } from "@/lib/generic-error";
 import { toast } from "sonner";
 import { settings } from "@/server/actions/settings";
 import { UploadButton } from "@/app/api/uploadthing/upload";
+import { refreshAccount } from "@/components/navigation/account-menu";
 
 type SettingsForm = {
   session: Session;
@@ -54,7 +55,11 @@ export default function SettingsCard(session: SettingsForm) {
   });
   const { execute, status } = useAction(settings, {
     onSuccess: (data) => {
-      if (data.data?.success) setSuccess(data.data.success);
+      if (data.data?.success) {
+        setSuccess(data.data.success);
+        // The header holds its own copy of the name and the avatar.
+        refreshAccount();
+      }
       if (data.data?.error) setError(data.data.error);
     },
     onError: ({ error }) => {
@@ -69,8 +74,8 @@ export default function SettingsCard(session: SettingsForm) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle as="h1">Your Settings</CardTitle>
-        <CardDescription>Update your account settings</CardDescription>
+        <CardTitle as="h1">Cài đặt</CardTitle>
+        <CardDescription>Cập nhật thông tin tài khoản của bạn</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
@@ -80,10 +85,10 @@ export default function SettingsCard(session: SettingsForm) {
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name</FormLabel>
+                  <FormLabel>Tên</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="John Doe"
+                      placeholder="Nguyễn Văn A"
                       autoComplete="name"
                       disabled={status === "executing"}
                       {...field}
@@ -99,7 +104,7 @@ export default function SettingsCard(session: SettingsForm) {
               name="image"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Avatar</FormLabel>
+                  <FormLabel>Ảnh đại diện</FormLabel>
                   <div className="flex items-center gap-4 ">
                     {!form.getValues("image") && (
                       <div className=" font-bold">
@@ -114,7 +119,7 @@ export default function SettingsCard(session: SettingsForm) {
                         src={form.getValues("image")!}
                         width={42}
                         height={42}
-                        alt="User Image"
+                        alt="Ảnh đại diện"
                       />
                     )}
                     <UploadButton
@@ -122,17 +127,18 @@ export default function SettingsCard(session: SettingsForm) {
                       endpoint="avatarUploader"
                       content={{
                         button({ ready }) {
-                          if (ready) return <div> Change Avatar </div>;
-                          return <div> Uploading… </div>;
+                          if (ready) return <div> Đổi ảnh </div>;
+                          return <div> Đang tải… </div>;
                         },
                       }}
                       onUploadBegin={() => {
                         setAvatarUploading(true);
                       }}
-                      onUploadError={(error) => {
+                      onUploadError={() => {
                         form.setError("image", {
                           type: "validate",
-                          message: error.message,
+                          message:
+                            "Chưa tải được ảnh. Bạn chọn ảnh tối đa 2MB rồi thử lại nhé.",
                         });
                         setAvatarUploading(false);
                         return;
@@ -154,7 +160,7 @@ export default function SettingsCard(session: SettingsForm) {
               control={form.control}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Password</FormLabel>
+                  <FormLabel>Mật khẩu hiện tại</FormLabel>
                   <FormControl>
                     <Input
                       type="password"
@@ -177,7 +183,7 @@ export default function SettingsCard(session: SettingsForm) {
               name="newPassword"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>New Password</FormLabel>
+                  <FormLabel>Mật khẩu mới</FormLabel>
                   <FormControl>
                     <Input
                       type="password"
@@ -200,9 +206,9 @@ export default function SettingsCard(session: SettingsForm) {
               name="isTwoFactorEnabled"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Two factor Authentication</FormLabel>
+                  <FormLabel>Xác thực hai bước</FormLabel>
                   <FormDescription>
-                    Enable two factor authentication for your account
+                    Gửi mã đăng nhập qua email mỗi lần bạn đăng nhập
                   </FormDescription>
                   <FormControl>
                     <Switch
@@ -225,7 +231,7 @@ export default function SettingsCard(session: SettingsForm) {
               type="submit"
               disabled={status === "executing" || avatarUploading}
             >
-              Update your settings
+              Lưu cài đặt
             </Button>
           </form>
         </Form>

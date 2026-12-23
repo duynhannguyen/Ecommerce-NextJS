@@ -79,9 +79,9 @@ const LoginForm = ({
 
   return (
     <AuthCard
-      cardTitle="Welcome back"
+      cardTitle="Chào bạn quay lại"
       BackButtonHref="/auth/register"
-      BackButtonLabel="Create new account"
+      BackButtonLabel="Tạo tài khoản mới"
       showSocials={true}
       callbackUrl={callbackUrl}
     >
@@ -95,7 +95,7 @@ const LoginForm = ({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      We have sent you a two factor code to your email
+                      Shop đã gửi mã đăng nhập vào email của bạn
                     </FormLabel>
                     <FormControl>
                       <InputOTP
@@ -148,7 +148,7 @@ const LoginForm = ({
                   control={form.control}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Password</FormLabel>
+                      <FormLabel>Mật khẩu</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="********"
@@ -167,7 +167,7 @@ const LoginForm = ({
             <FormError message={error} />
             <FormSuccess message={success} />
             <Button size={"sm"} variant={"link"} asChild>
-              <Link href={"/auth/reset"}> Forgot your password </Link>
+              <Link href={"/auth/reset"}> Quên mật khẩu </Link>
             </Button>
           </div>
           <Button
@@ -178,7 +178,7 @@ const LoginForm = ({
               status === "executing" ? "animate-pulse" : ""
             )}
           >
-            {showTwoFactor ? "Verify" : "Sign In"}
+            {showTwoFactor ? "Xác nhận mã" : "Đăng nhập"}
           </Button>
         </form>
       </Form>

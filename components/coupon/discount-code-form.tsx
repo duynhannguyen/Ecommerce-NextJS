@@ -59,7 +59,7 @@ export default function DiscountCodeForm({
       toast.error(error.serverError ?? GENERIC_ERROR);
     },
     onExecute: () => {
-      toast.loading("Creating coupon...", { duration: 500 });
+      toast.loading("Đang tạo mã...", { duration: 500 });
     },
     onSuccess: ({ data }) => {
       if (data?.success) {
@@ -98,14 +98,14 @@ export default function DiscountCodeForm({
     <Card>
       <CardHeader>
         <div className=" flex items-center justify-between ">
-          <CardTitle as="h1">Create coupon</CardTitle>
+          <CardTitle as="h1">Tạo mã giảm giá</CardTitle>
           <Button>
-            <Link href={"/dashboard/coupon"}>Coupon</Link>
+            <Link href={"/dashboard/coupon"}>Danh sách mã</Link>
           </Button>
         </div>
         <CardDescription>
           {" "}
-          Add a new coupon for your product 🎫{" "}
+          Tạo mã mới cho sản phẩm của shop 🎫{" "}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -116,9 +116,9 @@ export default function DiscountCodeForm({
               name="couponCode"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Coupon Code</FormLabel>
+                  <FormLabel>Mã giảm giá</FormLabel>
                   <FormControl>
-                    <Input placeholder="Type your code" {...field} />
+                    <Input placeholder="Nhập mã, ví dụ: SACHHAY10" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -130,7 +130,7 @@ export default function DiscountCodeForm({
                 name="discountType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Discount type </FormLabel>
+                    <FormLabel>Kiểu giảm </FormLabel>
                     <FormControl>
                       <RadioGroup
                         id="discountType"
@@ -145,7 +145,7 @@ export default function DiscountCodeForm({
                             }
                             id="Percented"
                           />
-                          <Label htmlFor="Percented">Percented</Label>
+                          <Label htmlFor="Percented">Theo phần trăm</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem
@@ -155,7 +155,7 @@ export default function DiscountCodeForm({
                             }
                             id="Fixed"
                           />
-                          <Label htmlFor="Fixed">Fixed</Label>
+                          <Label htmlFor="Fixed">Số tiền cố định</Label>
                         </div>
                       </RadioGroup>
                     </FormControl>
@@ -168,7 +168,7 @@ export default function DiscountCodeForm({
                 name="discountAmount"
                 render={({ field }) => (
                   <FormItem className="flex-grow">
-                    <FormLabel>Discount amount</FormLabel>
+                    <FormLabel>Mức giảm</FormLabel>
                     <FormControl>
                       <Input type="number" {...field} />
                     </FormControl>
@@ -182,13 +182,13 @@ export default function DiscountCodeForm({
               name="limit"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Limit</FormLabel>
+                  <FormLabel>Số lượt dùng</FormLabel>
                   <FormControl>
                     <Input type="number" {...field} />
                   </FormControl>
                   <FormDescription>
                     {" "}
-                    Leave blank for infinite uses{" "}
+                    Để trống nếu không giới hạn{" "}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -199,7 +199,7 @@ export default function DiscountCodeForm({
               name="expiresAt"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Expiration</FormLabel>
+                  <FormLabel>Ngày hết hạn</FormLabel>
                   <FormControl>
                     <Input
                       {...field}
@@ -210,7 +210,7 @@ export default function DiscountCodeForm({
                     />
                   </FormControl>
                   <FormDescription>
-                    Leave blank for no expiration
+                    Để trống nếu không hết hạn
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -222,7 +222,7 @@ export default function DiscountCodeForm({
               render={({ field }) => (
                 <FormItem className="flex flex-row items-start space-x-2 space-y-0">
                   <FormLabel className="cursor-pointer" htmlFor={field.name}>
-                    All product
+                    Tất cả sản phẩm
                   </FormLabel>
                   <FormControl>
                     <Checkbox
@@ -288,7 +288,7 @@ export default function DiscountCodeForm({
               }
               type="submit"
             >
-              Create coupon
+              Tạo mã
             </Button>
           </form>
         </Form>

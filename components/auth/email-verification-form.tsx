@@ -55,8 +55,8 @@ const EmailVerificationForm = () => {
 
   return (
     <AuthCard
-      cardTitle="Verify your account"
-      BackButtonLabel="Back to login"
+      cardTitle="Xác nhận email"
+      BackButtonLabel="Quay lại đăng nhập"
       BackButtonHref="/auth/login"
       showSocials={false}
     >

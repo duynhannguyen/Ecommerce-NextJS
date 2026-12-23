@@ -35,7 +35,7 @@ export default function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <div className="px-6 md:px-12 max-w-8xl mx-auto ">
             <Nav />
-            <Toaster richColors />
+            <Toaster richColors containerAriaLabel="Thông báo" />
             {children}
           </div>
         </ThemeProvider>

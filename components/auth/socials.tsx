@@ -17,7 +17,7 @@ const Socials = ({ callbackUrl = "/" }: { callbackUrl?: string }) => {
           })
         }
       >
-        <p>Sign in with Google</p>
+        <p>Đăng nhập bằng Google</p>
         <FcGoogle className="w-5 h-5" />
       </Button>
       <Button
@@ -30,7 +30,7 @@ const Socials = ({ callbackUrl = "/" }: { callbackUrl?: string }) => {
           })
         }
       >
-        <p>Sign in with Github</p>
+        <p>Đăng nhập bằng Github</p>
         <FaGithub className="w-5 h-5" />
       </Button>
     </div>

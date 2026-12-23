@@ -16,12 +16,12 @@ const ErrorPage = ({
 
   return (
     <div className="flex min-h-56 w-full flex-col items-center justify-center gap-4 px-4 py-12 text-center">
-      <h2 className="text-xl font-semibold">Something went wrong</h2>
+      <h2 className="text-xl font-semibold">Đã có lỗi xảy ra</h2>
       <p className="max-w-md text-sm text-muted-foreground">
-        We couldn&apos;t load this page. Please try again in a moment.
+        Chưa tải được trang này. Bạn đợi một chút rồi thử lại nhé.
       </p>
       <Button type="button" onClick={() => reset()}>
-        Try again
+        Thử lại
       </Button>
     </div>
   );

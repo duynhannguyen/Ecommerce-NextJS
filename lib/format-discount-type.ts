@@ -13,7 +13,7 @@ export const formatDiscount = (
       return formatPrice(discountAmount);
     default:
       throw new Error(
-        `Invaild discount code type ${discountType satisfies never} `
+        `Invalid discount code type ${discountType satisfies never} `
       );
   }
 };
