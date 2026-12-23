@@ -136,7 +136,6 @@ describe("saveCategory", () => {
         "/danh-muc/sach",
         "/danh-muc/sach-moi",
         "/san-pham/so",
-        `/products/${shop.variants.soLimited}`,
       ])
     );
   });

@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, isNotNull, ne, or, SQL } from "drizzle-orm";
+import { applyFilter, uniqueTags } from "@/lib/catalog-params";
 import { formatDiscount } from "@/lib/format-discount-type";
 import { htmlToText } from "@/lib/plain-text";
 import { isCouponUsable } from "@/lib/pricing/coupon";
@@ -74,7 +75,7 @@ async function loadProducts(db: Db, where?: SQL) {
     .filter((row) =>
       row.productVariants.some((v) => v.variantsImages.length > 0),
     )
-    .map((row) => {
+    .map((row): ProductCard => {
       const variants: VariantView[] = row.productVariants.map((variant) => {
         const label = variant.label?.trim() || variant.productType;
         return {
@@ -89,66 +90,35 @@ async function loadProducts(db: Db, where?: SQL) {
         };
       });
       return {
-        card: {
-          id: row.id,
-          slug: row.slug!,
-          title: row.title,
-          price: Math.round(row.price),
-          category: row.category,
-          variants,
-          createdAt: (row.created ?? new Date(0)).toISOString(),
-        } satisfies ProductCard,
-        tags: row.productVariants.flatMap((v) =>
-          v.variantsTags.map(({ tag }) => tag),
+        id: row.id,
+        slug: row.slug!,
+        title: row.title,
+        price: Math.round(row.price),
+        category: row.category,
+        variants,
+        tags: uniqueTags(
+          row.productVariants.flatMap((v) =>
+            v.variantsTags.map(({ tag }) => tag),
+          ),
         ),
+        createdAt: (row.created ?? new Date(0)).toISOString(),
       };
     });
 }
 
-type Loaded = Awaited<ReturnType<typeof loadProducts>>[number];
-
-const firstImageOnly = ({ card }: Loaded): ProductCard => ({
+const firstImageOnly = (card: ProductCard): ProductCard => ({
   ...card,
   variants: card.variants.map((v) => ({ ...v, images: v.images.slice(0, 1) })),
 });
-
-/** Two tags that differ only in case are one. Accents make another word. */
-const tagKey = (tag: string) => tag.normalize("NFC").trim().toLowerCase();
-
-function uniqueTags(tags: string[]): string[] {
-  const byKey = new Map<string, string>();
-  for (const tag of tags) {
-    const key = tagKey(tag);
-    if (key && !byKey.has(key)) byKey.set(key, tag.trim());
-  }
-  return Array.from(byKey.values()).sort((a, b) => a.localeCompare(b, "vi"));
-}
-
-function matches({ card, tags }: Loaded, filter: CatalogFilter): boolean {
-  const { categorySlug, tag, inStock, min, max } = filter;
-  if (categorySlug && card.category?.slug !== categorySlug) return false;
-  if (tag && !tags.some((t) => tagKey(t) === tagKey(tag))) return false;
-  if (inStock && !card.variants.some((v) => v.stock === null || v.stock > 0)) {
-    return false;
-  }
-  if (min !== undefined && card.price < min) return false;
-  return max === undefined || card.price <= max;
-}
 
 export async function listProducts(
   db: Db,
   filter: CatalogFilter = {},
   limit?: number,
 ): Promise<ProductCard[]> {
-  const cards = (await loadProducts(db))
-    .filter((product) => matches(product, filter))
+  return applyFilter(await loadProducts(db), filter)
+    .slice(0, limit)
     .map(firstImageOnly);
-  if (filter.sort === "gia-tang") {
-    cards.sort((a, b) => a.price - b.price || b.id - a.id);
-  } else if (filter.sort === "gia-giam") {
-    cards.sort((a, b) => b.price - a.price || b.id - a.id);
-  }
-  return cards.slice(0, limit);
 }
 
 /** The usable coupons for all products or for this one. */
@@ -192,7 +162,7 @@ export async function getProductBySlug(
 ): Promise<ProductDetail | null> {
   const [product] = await loadProducts(db, eq(Product.slug, slug));
   if (!product) return null;
-  const { id } = product.card;
+  const { id } = product;
 
   const facts = await db.query.Product.findFirst({
     columns: {
@@ -219,14 +189,13 @@ export async function getProductBySlug(
   const count = facts.reviews.length;
   const total = facts.reviews.reduce((sum, review) => sum + review.rating, 0);
   return {
-    ...product.card,
+    ...product,
     descriptionHtml: facts.description,
     descriptionText: htmlToText(facts.description),
     author: facts.author,
     publisher: facts.publisher,
     brand: facts.brand,
     gtin: facts.gtin,
-    tags: uniqueTags(product.tags),
     reviews: facts.reviews.map((review) => ({
       id: review.id,
       name: review.user.name ?? "Khách hàng",
@@ -239,7 +208,7 @@ export async function getProductBySlug(
       ? { average: Math.round((total / count) * 10) / 10, count }
       : null,
     coupons: await couponsFor(db, id),
-    updatedAt: (facts.updated ?? new Date(product.card.createdAt)).toISOString(),
+    updatedAt: (facts.updated ?? new Date(product.createdAt)).toISOString(),
   };
 }
 
@@ -275,8 +244,7 @@ export async function listCategories(db: Db): Promise<CategoryView[]> {
   const products = await loadProducts(db);
   return categories.map((row) => ({
     ...row,
-    productCount: products.filter(({ card }) => card.category?.id === row.id)
-      .length,
+    productCount: products.filter((p) => p.category?.id === row.id).length,
   }));
 }
 
@@ -287,12 +255,15 @@ export async function listTags(
   const products = await loadProducts(db);
   return uniqueTags(
     products
-      .filter(({ card }) => card.category?.slug === categorySlug)
+      .filter((p) => p.category?.slug === categorySlug)
       .flatMap(({ tags }) => tags),
   );
 }
 
-/** For the old address of a variant. Null if the variant is not on sale. */
+/**
+ * For the old address of a variant. A hidden variant still finds its product,
+ * if the product is on sale. Null if not.
+ */
 export async function findSlugByVariant(
   db: Db,
   variantId: number,
@@ -308,13 +279,20 @@ export async function findSlugByVariant(
       db
         .select({ id: productVariants.productId })
         .from(productVariants)
-        .where(
-          and(
-            eq(productVariants.id, variantId),
-            eq(productVariants.hidden, false),
-          ),
-        ),
+        .where(eq(productVariants.id, variantId)),
     ),
   );
-  return product ? { slug: product.card.slug } : null;
+  return product ? { slug: product.slug } : null;
+}
+
+/** Names and addresses of the categories, in the order of the shop. */
+export function listCategoryLinks(db: Db) {
+  return db
+    .select({
+      name: category.name,
+      slug: category.slug,
+      description: category.description,
+    })
+    .from(category)
+    .orderBy(asc(category.order), asc(category.id));
 }

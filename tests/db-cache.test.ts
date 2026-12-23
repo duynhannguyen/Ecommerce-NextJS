@@ -45,8 +45,9 @@ test("chỉ trang có revalidate dùng pageDb", () => {
     .filter((file) => /\.tsx?$/.test(file) && file !== "server/index.ts")
     .filter((file) => readFileSync(file, "utf8").includes("pageDb"));
   expect(users.sort()).toEqual([
+    "app/danh-muc/[slug]/page.tsx",
+    "app/not-found.tsx",
     "app/page.tsx",
-    "app/products/[slug]/page.tsx",
-    "components/reviews/review.tsx",
+    "app/san-pham/[slug]/page.tsx",
   ]);
 });

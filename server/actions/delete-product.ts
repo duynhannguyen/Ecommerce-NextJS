@@ -10,7 +10,7 @@ import {
   hasOrders,
   isForeignKeyError,
 } from "../catalog/guards";
-import { productPages, revalidateProductPages } from "../catalog/revalidate";
+import { productPages, revalidateCatalog } from "../catalog/revalidate";
 
 const deleteProduct = adminAction
   .schema(
@@ -28,7 +28,7 @@ const deleteProduct = adminAction
         .delete(Product)
         .where(eq(Product.id, id))
         .returning();
-      revalidateProductPages(pages);
+      revalidateCatalog(pages);
       return { success: `Đã xóa sản phẩm ${data[0].title}.` };
     } catch (error) {
       if (isForeignKeyError(error)) return { error: HAS_ORDERS_ERROR };

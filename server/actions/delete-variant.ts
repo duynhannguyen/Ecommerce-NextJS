@@ -11,7 +11,7 @@ import {
   hasOrders,
   isForeignKeyError,
 } from "../catalog/guards";
-import { productPages, revalidateProductPages } from "../catalog/revalidate";
+import { productPages, revalidateCatalog } from "../catalog/revalidate";
 import { touchProduct } from "../catalog/touch";
 
 const client = algoliasearch(
@@ -38,8 +38,7 @@ const deleteVariant = adminAction
       await touchProduct(db, deletedVariant[0].productId);
       const pages = await productPages(db, deletedVariant[0].productId);
       // The deleted variant had a page of its own.
-      pages.variantIds.push(id);
-      revalidateProductPages(pages);
+      revalidateCatalog(pages);
       return { success: `Đã xóa phân loại ${deletedVariant[0].productType}.` };
     } catch (error) {
       if (isForeignKeyError(error)) return { error: HAS_ORDERS_ERROR };

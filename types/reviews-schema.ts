@@ -11,6 +11,6 @@ export const ReviewSchema = z.object({
   comments: z
     .string()
     .trim()
-    .min(1, { message: "Bạn viết vài chữ nhé." })
-    .max(2000, { message: "Đánh giá dài tối đa 2000 ký tự." }),
+    .min(10, { message: "Đánh giá cần ít nhất 10 ký tự." })
+    .max(1000, { message: "Đánh giá dài tối đa 1000 ký tự." }),
 });

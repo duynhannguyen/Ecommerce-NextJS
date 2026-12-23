@@ -2,7 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import type { Db } from "../db-types";
-import { Product, category, productVariants } from "../schema";
+import { Product, category } from "../schema";
 
 type CatalogSlugs = { product?: string | null; category?: string | null };
 
@@ -25,24 +25,11 @@ export async function productPages(db: Db, productId: number) {
     .from(Product)
     .leftJoin(category, eq(category.id, Product.categoryId))
     .where(eq(Product.id, productId));
-  const variants = await db
-    .select({ id: productVariants.id })
-    .from(productVariants)
-    .where(eq(productVariants.productId, productId));
-  return { slugs, variantIds: variants.map(({ id }) => id) };
-}
-
-export function revalidateProductPages({
-  slugs,
-  variantIds,
-}: Awaited<ReturnType<typeof productPages>>) {
-  revalidateCatalog(slugs);
-  // Every page of a product also lists its sibling variants.
-  for (const id of variantIds) revalidatePath(`/products/${id}`);
+  return slugs;
 }
 
 export async function revalidateProduct(db: Db, productId: number) {
-  revalidateProductPages(await productPages(db, productId));
+  revalidateCatalog(await productPages(db, productId));
 }
 
 /** A category and the pages of its products: they show it in the breadcrumb. */
@@ -54,14 +41,10 @@ export async function revalidateCategory(
   revalidatePath("/dashboard/categories");
   for (const slug of slugs) revalidateCatalog({ category: slug });
   const rows = await db
-    .select({ product: Product.slug, variantId: productVariants.id })
+    .select({ product: Product.slug })
     .from(Product)
-    .leftJoin(productVariants, eq(productVariants.productId, Product.id))
     .where(eq(Product.categoryId, categoryId));
-  for (const product of new Set(rows.map((row) => row.product))) {
+  for (const { product } of rows) {
     if (product) revalidatePath(`/san-pham/${product}`);
-  }
-  for (const { variantId } of rows) {
-    if (variantId !== null) revalidatePath(`/products/${variantId}`);
   }
 }

@@ -172,6 +172,7 @@ describe("listProducts", () => {
       price: 26000,
       category: { id: 1, name: "Sổ", slug: "so", color: "mint" },
       createdAt: day(1).toISOString(),
+      tags: ["B5", "Kẻ ngang"],
       variants: [
         {
           id: 10,
@@ -355,9 +356,11 @@ test("listTags: tag của món đang bán, không trùng", async () => {
   expect(await listTags(t.db, "trong")).toEqual([]);
 });
 
-test("findSlugByVariant: chỉ phân loại đang bán", async () => {
+test("findSlugByVariant: chỉ sản phẩm đang bán", async () => {
   expect(await findSlugByVariant(t.db, 11)).toEqual({ slug: "mon-1" });
-  for (const id of [12, 40, 50, 60, 999, -1, 1.5, NaN, 2 ** 40]) {
+  // A hidden variant of a product on sale: the old link still finds it.
+  expect(await findSlugByVariant(t.db, 12)).toEqual({ slug: "mon-1" });
+  for (const id of [40, 50, 60, 80, 999, -1, 1.5, NaN, 2 ** 40]) {
     expect(await findSlugByVariant(t.db, id)).toBeNull();
   }
 });

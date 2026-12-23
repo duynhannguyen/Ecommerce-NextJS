@@ -15,7 +15,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 import * as z from "zod";
@@ -60,7 +59,7 @@ export default function ReviewForm({ productId }: { productId: number }) {
       <PopoverTrigger asChild>
         <div className="w-full">
           <Button className="font-medium w-full" variant={"secondary"}>
-            Leave a review
+            Viết đánh giá
           </Button>
         </div>
       </PopoverTrigger>
@@ -72,9 +71,9 @@ export default function ReviewForm({ productId }: { productId: number }) {
               name="comments"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Leave your review</FormLabel>
+                  <FormLabel>Nhận xét của bạn</FormLabel>
                   <FormControl>
-                    <Textarea {...field} placeholder="Write your review here" />
+                    <Textarea {...field} placeholder="Ít nhất 10 ký tự" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -85,39 +84,35 @@ export default function ReviewForm({ productId }: { productId: number }) {
               name="rating"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Leave your rating</FormLabel>
+                  <FormLabel>Số sao</FormLabel>
                   <FormControl>
                     <div className="flex">
-                      <Input
-                        type="hidden"
-                        placeholder="Star Rating"
-                        {...field}
-                      />
-                      {ratingStars.map((star) => {
-                        return (
-                          <motion.div
-                            className="relative cursor-pointer "
-                            key={star}
-                            whileHover={{ scale: 1.2 }}
-                            whileTap={{ scale: 0.8 }}
-                          >
-                            <Star
-                              key={star}
-                              className={cn(
-                                "text-primary bg-transparent transition-all duration-300 ease-in-out ",
-                                form.getValues("rating") >= star
-                                  ? "fill-primary"
-                                  : "fill-muted"
-                              )}
-                              onClick={() => {
-                                form.setValue("rating", star, {
-                                  shouldValidate: true,
-                                });
-                              }}
-                            />
-                          </motion.div>
-                        );
-                      })}
+                      {ratingStars.map((star) => (
+                        <motion.button
+                          type="button"
+                          key={star}
+                          aria-label={`${star} sao`}
+                          aria-pressed={field.value === star}
+                          className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          whileHover={{ scale: 1.2 }}
+                          whileTap={{ scale: 0.8 }}
+                          onClick={() =>
+                            form.setValue("rating", star, {
+                              shouldValidate: true,
+                            })
+                          }
+                        >
+                          <Star
+                            aria-hidden="true"
+                            className={cn(
+                              "text-primary transition-all duration-300 ease-in-out",
+                              field.value >= star
+                                ? "fill-primary"
+                                : "fill-muted",
+                            )}
+                          />
+                        </motion.button>
+                      ))}
                     </div>
                   </FormControl>
                   <FormMessage />
@@ -129,8 +124,7 @@ export default function ReviewForm({ productId }: { productId: number }) {
               type="submit"
               className="w-full "
             >
-              {" "}
-              {status === "executing" ? "Adding review..." : "Add your review"}
+              {status === "executing" ? "Đang gửi..." : "Gửi đánh giá"}
             </Button>
           </form>
         </Form>

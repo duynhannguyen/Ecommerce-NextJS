@@ -1,7 +1,12 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { setOrderStatus } from "@/server/actions/set-order-status";
-import { orderProduct, orders, productVariants } from "@/server/schema";
+import {
+  orderProduct,
+  orders,
+  Product,
+  productVariants,
+} from "@/server/schema";
 import { createTestDb } from "./helpers/db";
 import { seedShop } from "./helpers/seed";
 
@@ -38,6 +43,10 @@ beforeEach(async () => {
   holder.db = t.db;
   holder.tx = t.tx;
   revalidatePath.mockReset();
+  await t.db
+    .update(Product)
+    .set({ slug: "so" })
+    .where(eq(Product.id, shop.products.so));
   const [order] = await t.db
     .insert(orders)
     .values({ userId: "u1", total: 52000, status: "paid" })
@@ -100,8 +109,7 @@ test("hủy thì trả hàng và làm mới trang sản phẩm", async () => {
     expect.arrayContaining([
       ...DASHBOARD,
       "/",
-      `/products/${shop.variants.soLimited}`,
-      `/products/${shop.variants.soUntracked}`,
+      "/san-pham/so",
     ])
   );
 });

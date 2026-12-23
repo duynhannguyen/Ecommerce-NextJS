@@ -1,0 +1,69 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import FilterBar from "@/components/catalog/filter-bar";
+import ProductGrid from "@/components/catalog/product-grid";
+import { SITE } from "@/lib/site";
+import { pageDb } from "@/server";
+import { listCategoryLinks, listProducts } from "@/server/catalog/queries";
+
+export const revalidate = 60;
+export const dynamicParams = true;
+
+type Props = { params: { slug: string } };
+
+export async function generateStaticParams() {
+  const categories = await listCategoryLinks(pageDb);
+  return categories.map(({ slug }) => ({ slug }));
+}
+
+async function findCategory(slug: string) {
+  const categories = await listCategoryLinks(pageDb);
+  return categories.find((category) => category.slug === slug);
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const category = await findCategory(params.slug);
+  return category ? { title: `${category.name} | ${SITE.shortName}` } : {};
+}
+
+export default async function CategoryPage({ params }: Props) {
+  const category = await findCategory(params.slug);
+  if (!category) notFound();
+  const products = await listProducts(pageDb, { categorySlug: category.slug });
+
+  return (
+    <main className="py-4">
+      <nav aria-label="Đường dẫn" className="mb-4 text-sm">
+        <ol className="flex flex-wrap gap-2 text-muted-foreground">
+          <li>
+            <Link href="/" className="hover:underline">
+              Trang chủ
+            </Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page" className="text-foreground">
+            {category.name}
+          </li>
+        </ol>
+      </nav>
+      <h1 className="text-2xl font-bold">{category.name}</h1>
+      {category.description && (
+        <p className="mt-2 text-muted-foreground">{category.description}</p>
+      )}
+      <div className="mt-6">
+        {products.length === 0 ? (
+          <p className="py-16 text-center text-muted-foreground">
+            Chưa có món nào trong danh mục này.
+          </p>
+        ) : (
+          // The filter reads the URL. The HTML has every product.
+          <Suspense fallback={<ProductGrid products={products} />}>
+            <FilterBar products={products} />
+          </Suspense>
+        )}
+      </div>
+    </main>
+  );
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { ReviewsWithUser } from "@/lib/infer-type";
+import type { ReviewView } from "@/server/catalog/types";
 import { Card, CardDescription, CardTitle } from "../ui/card";
 import { getReviewAvarage } from "@/lib/review-avarage";
 import { useMemo } from "react";
@@ -9,7 +9,7 @@ import { Progress } from "@/components/ui/progress";
 export default function ReviewChart({
   reviews,
 }: {
-  reviews: ReviewsWithUser[];
+  reviews: ReviewView[];
 }) {
   const getRatingByStars = useMemo(() => {
     const ratingValues = Array.from({ length: 5 }, () => 0);
@@ -33,15 +33,15 @@ export default function ReviewChart({
   return (
     <Card className="flex flex-col gap-4 rounded-md p-8">
       <div className="flex flex-col gap-2">
-        <CardTitle>Product Rating:</CardTitle>
+        <CardTitle>Điểm đánh giá</CardTitle>
         <CardDescription className="text-lg font-medium tabular-nums">
-          {totalRating.toFixed(1)} stars
+          {totalRating.toFixed(1)} sao
         </CardDescription>
       </div>
       {getRatingByStars.map((rating, index) => (
         <div key={index} className="flex items-center justify-between gap-3">
           <p className="flex w-14 shrink-0 gap-1 text-xs font-medium tabular-nums">
-            {index + 1} <span>{index === 0 ? "star" : "stars"}</span>
+            {index + 1} <span>sao</span>
           </p>
           <Progress value={rating} />
         </div>

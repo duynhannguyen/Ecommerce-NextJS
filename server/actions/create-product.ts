@@ -8,7 +8,7 @@ import { isForeignKeyError } from "../catalog/guards";
 import {
   productPages,
   revalidateProduct,
-  revalidateProductPages,
+  revalidateCatalog,
 } from "../catalog/revalidate";
 import { withFreeSlug } from "../catalog/slugs";
 import { adminAction } from "../safe-action";
@@ -65,7 +65,7 @@ const createProduct = adminAction
           } else {
             await update();
           }
-          revalidateProductPages(before);
+          revalidateCatalog(before);
           await revalidateProduct(db, id);
           return { success: `Đã lưu sản phẩm ${values.title}.` };
         }

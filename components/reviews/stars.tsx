@@ -28,7 +28,7 @@ export default function Stars({
       ))}
       {totalReviews ? (
         <span className="text-secondary-foreground text-sm font-bold ml-2">
-          {totalReviews} reviews
+          {totalReviews} đánh giá
         </span>
       ) : null}
     </div>

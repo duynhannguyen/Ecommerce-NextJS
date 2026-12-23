@@ -1,12 +1,10 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import Home from "@/app/page";
-import ProductPage from "@/app/products/[slug]/page";
-import AddCart from "@/components/cart/add-cart";
-import Coupon from "@/components/products/coupon";
+import ProductPage from "@/app/san-pham/[slug]/page";
+import ProductGrid from "@/components/catalog/product-grid";
+import ProductView from "@/components/product/product-view";
 import Reviews from "@/components/reviews/review";
-import { ProductShowCase } from "@/components/products/product-showcase";
-import { Products } from "@/components/products/products";
 import { matchesStockFilter, maxToAdd, parseStockFilter } from "@/lib/stock";
 import { createVariant } from "@/server/actions/create-variant";
 import { deleteProduct } from "@/server/actions/delete-product";
@@ -22,6 +20,7 @@ import {
   orders,
   Product,
   productVariants,
+  variantsImages,
 } from "@/server/schema";
 import {
   SetHiddenSchema,
@@ -71,6 +70,19 @@ beforeEach(async () => {
   t = await createTestDb();
   shop = await seedShop(t.db);
   holder.db = t.db;
+  // A product has a page only with a slug and an image.
+  for (const [name, id] of Object.entries(shop.products)) {
+    await t.db.update(Product).set({ slug: name }).where(eq(Product.id, id));
+  }
+  await t.db.insert(variantsImages).values(
+    Object.values(shop.variants).map((variantId) => ({
+      variantId,
+      url: "a",
+      size: 1,
+      name: "a",
+      order: 0,
+    }))
+  );
   revalidatePath.mockClear();
 });
 afterEach(async () => {
@@ -209,8 +221,7 @@ describe("setStock", () => {
       expect.arrayContaining([
         "/",
         "/dashboard/products",
-        `/products/${id()}`,
-        `/products/${shop.variants.soUntracked}`,
+        "/san-pham/so",
       ])
     );
   });
@@ -273,8 +284,7 @@ describe("setHidden", () => {
       expect.arrayContaining([
         "/",
         "/dashboard/products",
-        `/products/${shop.variants.soLimited}`,
-        `/products/${shop.variants.soUntracked}`,
+        "/san-pham/so",
       ])
     );
   });
@@ -285,7 +295,7 @@ describe("setHidden", () => {
 
     expect((await variantRow(id)).hidden).toBe(true);
     expect((await productRow(shop.products.so)).hidden).toBe(false);
-    expect(revalidated()).toContain(`/products/${shop.variants.soUntracked}`);
+    expect(revalidated()).toContain("/san-pham/so");
   });
 });
 
@@ -329,15 +339,14 @@ describe("xóa", () => {
     expect(revalidated()).toEqual(
       expect.arrayContaining([
         "/",
-        `/products/${shop.variants.soLimited}`,
-        `/products/${shop.variants.soUntracked}`,
+        "/san-pham/so",
       ])
     );
 
     revalidatePath.mockClear();
     await deleteProduct({ id: shop.products.so });
     expect(revalidated()).toEqual(
-      expect.arrayContaining(["/", `/products/${shop.variants.soUntracked}`])
+      expect.arrayContaining(["/", "/san-pham/so"])
     );
   });
 });
@@ -402,33 +411,37 @@ describe("trang bán hàng bỏ qua mục ẩn", () => {
       .set({ hidden: true })
       .where(eq(productVariants.id, shop.variants.soLimited));
   };
-  const open = (id: number) => ProductPage({ params: { slug: String(id) } });
+  const open = (slug: string) => ProductPage({ params: { slug } });
 
   test("trang chủ", async () => {
     await hide();
-    const { variants } = propsOf(await Home(), Products);
+    const { products } = propsOf(await Home(), ProductGrid);
 
-    expect(variants.map((v: { id: number }) => v.id).sort()).toEqual(
-      [shop.variants.soUntracked, shop.variants.sach].sort()
+    expect(
+      products.flatMap((p: { variants: { id: number }[] }) =>
+        p.variants.map((v) => v.id)
+      )
+    ).toEqual(
+      expect.arrayContaining([shop.variants.soUntracked, shop.variants.sach])
     );
+    expect(products).toHaveLength(2);
   });
 
   test("mục ẩn → 404", async () => {
     await hide();
     const notFound = { digest: "NEXT_NOT_FOUND" };
 
-    await expect(open(shop.variants.but)).rejects.toMatchObject(notFound);
-    await expect(open(shop.variants.soLimited)).rejects.toMatchObject(notFound);
+    await expect(open("but")).rejects.toMatchObject(notFound);
+    await expect(open("khong-co")).rejects.toMatchObject(notFound);
   });
 
   test("trang sản phẩm không liệt kê phân loại ẩn", async () => {
     await hide();
-    const page = await open(shop.variants.soUntracked);
+    const view = propsOf(await open("so"), ProductView);
 
-    expect(
-      propsOf(page, ProductShowCase).variants.map((v: { id: number }) => v.id)
-    ).toEqual([shop.variants.soUntracked]);
-    expect(propsOf(page, AddCart).variantId).toBe(shop.variants.soUntracked);
+    expect(view.variants.map((v: { id: number }) => v.id)).toEqual([
+      shop.variants.soUntracked,
+    ]);
   });
 });
 
@@ -456,18 +469,8 @@ test("đang giữ: cộng hàng của đơn chờ thanh toán và đơn đã tha
 });
 
 describe("trang sản phẩm", () => {
-  const open = (slug: string) => ProductPage({ params: { slug } });
-
-  test.each(["0", "-1", "1.5", "1e3", "0x1", "abc", "2147483648", "9".repeat(30)])(
-    "địa chỉ %s → 404",
-    async (slug) => {
-      await expect(open(slug)).rejects.toMatchObject({
-        digest: "NEXT_NOT_FOUND",
-      });
-    }
-  );
-
-  test("chỉ hiện mã dùng được, và chỉ gửi id với code", async () => {
+  test("chỉ hiện mã dùng được, và chỉ gửi code với mức giảm", async () => {
+    await t.db.update(discountCode).set({ isActive: false });
     const past = new Date("2000-01-01");
     const codes = await t.db
       .insert(discountCode)
@@ -489,13 +492,15 @@ describe("trang sản phẩm", () => {
       codes.map(({ id }) => ({ discountCodeId: id, productId: shop.products.so }))
     );
 
-    const page = await open(String(shop.variants.soLimited));
-    const { couponList } = propsOf(page, Coupon);
+    const page = await ProductPage({ params: { slug: "so" } });
+    const { coupons } = propsOf(page, ProductView);
 
-    expect(couponList.sort((a: any, b: any) => a.code.localeCompare(b.code))).toEqual(
-      [codes[1], codes[0]].map(({ id, code }) => ({ id, code }))
+    expect(
+      coupons.sort((a: any, b: any) => a.code.localeCompare(b.code))
+    ).toEqual(
+      ["CONLUOT", "DUNGDUOC"].map((code) => ({ code, label: "Giảm 10%" }))
     );
-    expect(propsOf(page, Reviews)).toEqual({ productId: shop.products.so });
+    expect(propsOf(page, Reviews).productId).toBe(shop.products.so);
   });
 });
 
@@ -510,8 +515,7 @@ test("tạo và sửa phân loại làm mới mọi trang của sản phẩm", a
   };
   const pages = [
     "/",
-    `/products/${shop.variants.soLimited}`,
-    `/products/${shop.variants.soUntracked}`,
+    "/san-pham/so",
   ];
   await createVariant({ ...input, editMode: false });
   expect(revalidated()).toEqual(expect.arrayContaining(pages));

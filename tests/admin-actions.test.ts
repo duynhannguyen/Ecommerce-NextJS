@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { addDiscountCode } from "@/server/actions/add-discount-code";
 import { addReviews } from "@/server/actions/add-review";
@@ -40,6 +41,10 @@ let shop: Awaited<ReturnType<typeof seedShop>>;
 beforeEach(async () => {
   t = await createTestDb();
   shop = await seedShop(t.db);
+  await t.db
+    .update(Product)
+    .set({ slug: "so" })
+    .where(eq(Product.id, shop.products.so));
   holder.db = t.db;
   revalidatePath.mockClear();
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -123,17 +128,17 @@ describe("đánh giá", () => {
     addReviews({
       productId: shop.products.so,
       rating: 5,
-      comments: "Giấy đẹp",
+      comments: "Giấy đẹp lắm",
       ...values,
     });
   const all = () => t.db.select().from(reviews);
 
   test("lưu đánh giá đã cắt khoảng trắng và làm mới trang sản phẩm", async () => {
-    const res = await review({ comments: "  Giấy đẹp  " });
+    const res = await review({ comments: "  Giấy đẹp lắm  " });
 
     expect(res?.data?.success).toBeTruthy();
-    expect((await all())[0].comments).toBe("Giấy đẹp");
-    expect(revalidated()).toContain(`/products/${shop.variants.soLimited}`);
+    expect((await all())[0].comments).toBe("Giấy đẹp lắm");
+    expect(revalidated()).toContain("/san-pham/so");
   });
 
   test.each([0, 999999])("sản phẩm %i không có thì từ chối", async (id) => {
@@ -154,7 +159,8 @@ describe("đánh giá", () => {
 
   test.each([
     { comments: "   " },
-    { comments: "a".repeat(2001) },
+    { comments: "  chín chữ  " },
+    { comments: "a".repeat(1001) },
     { rating: 0 },
     { rating: 6 },
     { rating: 4.5 },
@@ -164,7 +170,7 @@ describe("đánh giá", () => {
 
   test("lỗi database không lộ ra ngoài", async () => {
     // Postgres refuses a zero byte in text.
-    const res = await review({ comments: "a\u0000b" });
+    const res = await review({ comments: "a\u0000 đủ mười ký tự" });
     expect(res).toEqual({ serverError: GENERIC_ERROR });
   });
 });
@@ -187,7 +193,7 @@ describe("createProduct", () => {
     revalidatePath.mockClear();
     await createProduct({ ...input, id: shop.products.so });
     expect(revalidated()).toEqual(
-      expect.arrayContaining(["/", `/products/${shop.variants.soLimited}`])
+      expect.arrayContaining(["/", "/san-pham/so"])
     );
   });
 });

@@ -1,17 +1,20 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import ProductPage from "@/app/san-pham/[slug]/page";
+import ProductView from "@/components/product/product-view";
 import Reviews from "@/components/reviews/review";
-import { reviews, users } from "@/server/schema";
+import { Product, reviews, users, variantsImages } from "@/server/schema";
 import { createTestDb } from "./helpers/db";
+import { propsOf } from "./helpers/props";
 import { seedShop } from "./helpers/seed";
 
 const holder = vi.hoisted(() => ({ db: undefined as any }));
+vi.mock("@/components/reviews/review-form", () => ({ default: () => null }));
 vi.mock("@/server", () => ({
   get pageDb() {
     return holder.db;
   },
 }));
-vi.mock("@/components/reviews/review-form", () => ({ default: () => null }));
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
 beforeEach(async () => {
@@ -22,12 +25,23 @@ afterEach(async () => {
   await t.close();
 });
 
-test("đánh giá chỉ gửi tên và ảnh của người viết ra trình duyệt", async () => {
+test("trang sản phẩm chỉ gửi tên và ảnh của người đánh giá ra trình duyệt", async () => {
   const shop = await seedShop(t.db);
   await t.db
     .update(users)
     .set({ name: "Lan", email: "lan@x.test", password: "$2b$10$hash" })
     .where(eq(users.id, "u1"));
+  await t.db
+    .update(Product)
+    .set({ slug: "so" })
+    .where(eq(Product.id, shop.products.so));
+  await t.db.insert(variantsImages).values({
+    variantId: shop.variants.soLimited,
+    url: "a",
+    size: 1,
+    name: "a",
+    order: 0,
+  });
   await t.db.insert(reviews).values({
     userId: "u1",
     productId: shop.products.so,
@@ -35,7 +49,13 @@ test("đánh giá chỉ gửi tên và ảnh của người viết ra trình duy
     comments: "Giấy đẹp",
   });
 
-  const page = JSON.stringify(await Reviews({ productId: shop.products.so }));
+  // What the page gives to its components. Those go to the browser.
+  const tree = await ProductPage({ params: { slug: "so" } });
+  const page = JSON.stringify([
+    propsOf(tree, ProductView).variants,
+    propsOf(tree, ProductView).coupons,
+    propsOf(tree, Reviews),
+  ]);
 
   expect(page).toContain("Lan");
   expect(page).toContain("Giấy đẹp");

@@ -1,26 +1,25 @@
+import CategoryLinks from "@/components/catalog/category-links";
+import ProductGrid from "@/components/catalog/product-grid";
 import Algolia from "@/components/products/algolia";
-import ProductTags from "@/components/products/product-tag";
-import { Products } from "@/components/products/products";
 import { pageDb } from "@/server";
+import { listCategoryLinks, listProducts } from "@/server/catalog/queries";
 
 export const revalidate = 60;
 
 export default async function Home() {
-  const data = await pageDb.query.productVariants.findMany({
-    with: {
-      variantsImages: true,
-      variantsTags: true,
-      product: true,
-    },
-    where: (variant, { eq }) => eq(variant.hidden, false),
-    orderBy: (productVariants, { desc }) => [desc(productVariants.id)],
-  });
-  const variants = data.filter((variant) => !variant.product.hidden);
+  const products = await listProducts(pageDb);
+  const categories = await listCategoryLinks(pageDb);
   return (
     <main>
       <Algolia />
-      <ProductTags />
-      <Products variants={variants} />
+      <CategoryLinks categories={categories} />
+      {products.length === 0 ? (
+        <p className="py-16 text-center text-muted-foreground">
+          Chưa có món nào.
+        </p>
+      ) : (
+        <ProductGrid products={products} />
+      )}
     </main>
   );
 }
