@@ -21,6 +21,9 @@ vi.mock("@/server", () => ({
 vi.mock("@/server/auth", () => ({
   auth: async () => ({ user: { id: "ad", role: "admin" } }),
 }));
+vi.mock("@/server/tx", () => ({
+  runTx: (fn: (tx: any) => Promise<unknown>) => holder.db.transaction(fn),
+}));
 vi.mock("next/cache", () => ({ revalidatePath }));
 
 let t: Awaited<ReturnType<typeof createTestDb>>;

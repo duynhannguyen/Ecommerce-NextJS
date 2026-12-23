@@ -1,8 +1,9 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { addDiscountCode } from "@/server/actions/add-discount-code";
 import { addReviews } from "@/server/actions/add-review";
 import { createProduct } from "@/server/actions/create-product";
+import { createVariant } from "@/server/actions/create-variant";
 import { deleteDiscountCode } from "@/server/actions/delete-code";
 import { setHidden } from "@/server/actions/set-hidden";
 import { setStock } from "@/server/actions/set-stock";
@@ -15,6 +16,8 @@ import {
   orders,
   Product,
   reviews,
+  variantsImages,
+  variantsTags,
 } from "@/server/schema";
 import { GENERIC_ERROR } from "@/lib/generic-error";
 import { createTestDb } from "./helpers/db";
@@ -222,5 +225,48 @@ describe("product.updated", () => {
     await setHidden({ kind: "variant", id: shop.variants.but, hidden: true });
     await setStock({ variantId: shop.variants.sach, stock: 5, expected: 1 });
     expect(await dated()).toEqual([true, true, true]);
+  });
+});
+
+describe("createVariant, khi sửa", () => {
+  const image = (url: string) => ({ url, name: url, size: 1 });
+  const edit = (url: string) =>
+    createVariant({
+      editMode: true,
+      id: shop.variants.soLimited,
+      productId: shop.products.so,
+      productType: "Xanh",
+      color: "#0000ff",
+      tag: ["moi"],
+      variantImages: [image(url)],
+    });
+  const tags = async () =>
+    (await t.db.select().from(variantsTags)).map(({ tag }) => tag);
+  const urls = async () =>
+    (await t.db.select().from(variantsImages)).map(({ url }) => url);
+
+  test("lỗi khi lưu ảnh thì tag và ảnh cũ còn nguyên", async () => {
+    await t.db
+      .insert(variantsTags)
+      .values({ variantId: shop.variants.soLimited, tag: "cu" });
+    await t.db.insert(variantsImages).values({
+      ...image("https://utfs.io/cu.jpg"),
+      variantId: shop.variants.soLimited,
+      order: 0,
+    });
+    await t.db.execute(
+      sql.raw(`create function no_image() returns trigger language plpgsql
+        as $$ begin raise exception 'no image'; end $$`)
+    );
+    await t.db.execute(
+      sql.raw(`create trigger no_image before insert on "variantsImages"
+        for each row execute function no_image()`)
+    );
+
+    const res = await edit("https://utfs.io/moi.jpg");
+
+    expect(res?.data?.error).toBeTruthy();
+    expect(await tags()).toEqual(["cu"]);
+    expect(await urls()).toEqual(["https://utfs.io/cu.jpg"]);
   });
 });

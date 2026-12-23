@@ -11,6 +11,7 @@ import {
 import { eq } from "drizzle-orm";
 import { revalidateProduct } from "../catalog/revalidate";
 import { touchProduct } from "../catalog/touch";
+import { runTx } from "../tx";
 
 const createVariant = adminAction
   .schema(VariantSchema)
@@ -30,39 +31,43 @@ const createVariant = adminAction
     }) => {
       try {
         if (editMode && id) {
-          const editVariant = await db
-            .update(productVariants)
+          // All or nothing: a failed insert must not leave the variant
+          // without its tags or pictures.
+          const editVariant = await runTx(async (tx) => {
+            const saved = await tx
+              .update(productVariants)
+              .set({
+                color,
+                label,
+                productType,
+                updated: new Date(),
+              })
+              .where(eq(productVariants.id, id))
+              .returning();
+            await tx
+              .delete(variantsTags)
+              .where(eq(variantsTags.variantId, saved[0].id));
+            await tx.insert(variantsTags).values(
+              tag.map((tags) => ({
+                tag: tags,
+                variantId: saved[0].id,
+              }))
+            );
 
-            .set({
-              color,
-              label,
-              productType,
-              updated: new Date(),
-            })
-            .where(eq(productVariants.id, id))
-            .returning();
-          await db
-            .delete(variantsTags)
-            .where(eq(variantsTags.variantId, editVariant[0].id));
-          await db.insert(variantsTags).values(
-            tag.map((tags) => ({
-              tag: tags,
-              variantId: editVariant[0].id,
-            }))
-          );
-
-          await db
-            .delete(variantsImages)
-            .where(eq(variantsImages.variantId, editVariant[0].id));
-          await db.insert(variantsImages).values(
-            newImg.map((img, idx) => ({
-              name: img.name,
-              size: img.size,
-              variantId: editVariant[0].id,
-              url: img.url,
-              order: idx,
-            }))
-          );
+            await tx
+              .delete(variantsImages)
+              .where(eq(variantsImages.variantId, saved[0].id));
+            await tx.insert(variantsImages).values(
+              newImg.map((img, idx) => ({
+                name: img.name,
+                size: img.size,
+                variantId: saved[0].id,
+                url: img.url,
+                order: idx,
+              }))
+            );
+            return saved;
+          });
           await touchProduct(db, editVariant[0].productId);
           await revalidateProduct(db, editVariant[0].productId);
           return { success: `Đã lưu phân loại ${productType}.` };
