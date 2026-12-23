@@ -5,7 +5,7 @@ import SearchBox from "@/components/catalog/search-box";
 import { SITE } from "@/lib/site";
 import { db } from "@/server";
 import { listCategoryLinks, listProducts } from "@/server/catalog/queries";
-import { normalizeQuery, searchProducts } from "@/server/catalog/search";
+import { normalizeQuery, searchWithMatch } from "@/server/catalog/search";
 
 export const metadata: Metadata = {
   title: `Tìm kiếm | ${SITE.shortName}`,
@@ -17,7 +17,7 @@ type Props = { searchParams: { q?: string | string[] } };
 export default async function SearchPage({ searchParams }: Props) {
   const { q } = searchParams;
   const query = normalizeQuery((Array.isArray(q) ? q[0] : q) ?? "");
-  const found = await searchProducts(db, query);
+  const { products: found, exact } = await searchWithMatch(db, query);
   const nothing = found.length === 0;
   const [categories, newest] = nothing
     ? await Promise.all([listCategoryLinks(db), listProducts(db, {}, 4)])
@@ -31,7 +31,9 @@ export default async function SearchPage({ searchParams }: Props) {
           ? "Tìm kiếm"
           : nothing
             ? `Không tìm thấy "${query}"`
-            : `Kết quả cho "${query}"`}
+            : exact
+              ? `Kết quả cho "${query}"`
+              : `Không có kết quả đúng cho "${query}". Có thể bạn tìm:`}
       </h1>
       {nothing ? (
         <>

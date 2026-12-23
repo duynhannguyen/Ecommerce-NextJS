@@ -6,7 +6,10 @@ import SearchPage, { metadata } from "@/app/tim-kiem/page";
 import ProductGrid from "@/components/catalog/product-grid";
 import SearchBox from "@/components/catalog/search-box";
 import { CATEGORIES, PRODUCT_FACTS } from "@/scripts/catalog-seed-data";
-import { searchProducts } from "@/server/catalog/search";
+import {
+  searchProducts,
+  searchWithMatch,
+} from "@/server/catalog/search";
 import {
   category,
   Product,
@@ -79,6 +82,10 @@ describe("searchProducts", () => {
     ["maped", "Bút Chì"],
     ["muc tim", "Bút Máy Chipy"],
     ["capybra", "Sổ Lò Xo Capybara"],
+    ["capibara", "Sổ Lò Xo Capybara"],
+    ["murphi", "Định Luật Murphy"],
+    ["murphy ?", "Định Luật Murphy"],
+    ["- maped !", "Bút Chì"],
     ["thu cong", "Kéo"],
     ["dinh luat", "Định Luật Murphy"],
     ["đinh luật", "Định Luật Murphy"],
@@ -88,12 +95,23 @@ describe("searchProducts", () => {
     expect((await titles(query))[0]?.startsWith(start)).toBe(true);
   });
 
-  test.each(["", "   ", "%", "_", "\\", "％", "\u0000", "zzzz không có"])(
+  test.each(["", "   ", "%", "_", "\\", "％", "\u0000", "? - !", "zzqx", "zzzz không có"])(
     "tìm %j không trả gì",
     async (query) => {
       expect(await titles(query)).toEqual([]);
     },
   );
+
+  test("cho biết kết quả khớp đúng hay chỉ gần đúng", async () => {
+    expect((await searchWithMatch(t.db, "maped")).exact).toBe(true);
+    const close = await searchWithMatch(t.db, "murphi");
+    expect(close.exact).toBe(false);
+    expect(close.products).toHaveLength(1);
+  });
+
+  test("từ lặp lại chỉ tính một lần", async () => {
+    expect(await titles("maped MAPED maped")).toHaveLength(1);
+  });
 
   test("mọi từ đều phải khớp", async () => {
     expect(await titles("rosie capybara")).toEqual([]);
@@ -239,6 +257,13 @@ describe("/tim-kiem", () => {
     const tree = await page(["maped", "rosie"]);
     expect(propsOf(tree, SearchBox).defaultValue).toBe("maped");
     expect(propsOf(tree, ProductGrid).products).toHaveLength(1);
+  });
+
+  test("kết quả gần đúng thì tiêu đề nói rõ", async () => {
+    expect(text(await page("murphi"))).toContain(
+      'Không có kết quả đúng cho \\"murphi\\". Có thể bạn tìm:',
+    );
+    expect(text(await page("maped"))).toContain("Kết quả cho");
   });
 
   test("không có kết quả thì gợi ý danh mục và 4 món mới", async () => {

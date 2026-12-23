@@ -6,11 +6,11 @@ import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { formatPrice } from "@/lib/format-price";
 import { cn } from "@/lib/utils";
+import { nextActive, showSuggestions, type Answer } from "./suggestions";
 
 type Item = { slug: string; title: string; price: number; image: string };
 
 const DELAY_MS = 200;
-const FAILED = "Chưa tìm được. Bạn thử lại nhé.";
 
 /**
  * A combobox with suggestions. It is a plain GET form too, so it works before
@@ -26,20 +26,15 @@ export default function SearchBox({
   const [value, setValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  // A Vietnamese keyboard builds a word in steps: do not search half of it.
-  const [composing, setComposing] = useState(false);
-  // The answer of one term. An answer for an older term is not shown.
-  const [answer, setAnswer] = useState<{ term: string; items: Item[] | null }>({
-    term: "",
-    items: [],
-  });
+  const [answer, setAnswer] = useState<Answer<Item> | null>(null);
   const term = value.trim();
+  const answered = answer?.term === term && answer.items !== null;
 
   // Back and forward change the query of the page, not this component.
   useEffect(() => setValue(defaultValue), [defaultValue]);
 
   useEffect(() => {
-    if (!open || composing || !term) return;
+    if (!open || !term || answered) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       let items: Item[] | null = null;
@@ -60,17 +55,12 @@ export default function SearchBox({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [term, open, composing]);
+  }, [term, open, answered]);
 
-  const current = open && term !== "" && answer.term === term;
-  const items = (current && answer.items) || [];
+  const { items, fresh, status } = showSuggestions(open, term, answer);
   const expanded = items.length > 0;
-  let status = "";
-  if (current) {
-    if (!answer.items) status = FAILED;
-    else if (expanded) status = `Có ${items.length} gợi ý.`;
-    else status = "Không có gợi ý nào.";
-  }
+  // An item of an older list is never the active one.
+  const shown = fresh && items[active] ? active : -1;
 
   function close() {
     setOpen(false);
@@ -88,16 +78,16 @@ export default function SearchBox({
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       setOpen(true);
-      if (!expanded) return;
+      if (!expanded || !fresh) return;
       const step = event.key === "ArrowDown" ? 1 : -1;
-      setActive((index) =>
-        index < 0 && step < 0
-          ? items.length - 1
-          : (index + step + items.length) % items.length,
-      );
-    } else if (event.key === "Enter" && items[active]) {
+      const next = nextActive(shown, step, items.length);
+      setActive(next);
+      document
+        .getElementById(`${listId}-${next}`)
+        ?.scrollIntoView({ block: "nearest" });
+    } else if (event.key === "Enter" && shown >= 0) {
       event.preventDefault();
-      go(`/san-pham/${items[active].slug}`);
+      go(`/san-pham/${items[shown].slug}`);
     } else if (event.key === "Escape") {
       event.preventDefault();
       if (open) close();
@@ -128,25 +118,26 @@ export default function SearchBox({
         aria-expanded={expanded}
         aria-controls={listId}
         aria-activedescendant={
-          items[active] ? `${listId}-${active}` : undefined
+          shown >= 0 ? `${listId}-${shown}` : undefined
         }
         autoComplete="off"
         maxLength={80}
         enterKeyHint="search"
         onChange={(event) => {
-          setValue(event.target.value);
+          const next = event.target.value;
+          setValue(next);
           setOpen(true);
-          setActive(-1);
+          if (next.trim() !== term) setActive(-1);
+          // An empty box starts again, without the old list.
+          if (!next.trim()) setAnswer(null);
         }}
-        onCompositionStart={() => setComposing(true)}
-        onCompositionEnd={() => setComposing(false)}
         onKeyDown={onKeyDown}
         onBlur={close}
       />
       <p role="status" className="sr-only">
         {status}
       </p>
-      {current && !expanded && (
+      {status !== "" && !expanded && (
         <p
           aria-hidden="true"
           className="absolute z-50 mt-1 w-full rounded-md border bg-popover p-3 text-sm text-muted-foreground shadow-md"
@@ -159,6 +150,9 @@ export default function SearchBox({
         role="listbox"
         aria-label="Gợi ý"
         hidden={!expanded}
+        // The input keeps the focus, so a click or a drag on the scroll bar
+        // does not close the list.
+        onMouseDown={(event) => event.preventDefault()}
         className="absolute z-50 mt-1 max-h-96 w-full overflow-y-auto rounded-md border bg-popover p-1 shadow-md"
       >
         {items.map((item, index) => (
@@ -166,13 +160,11 @@ export default function SearchBox({
             key={item.slug}
             id={`${listId}-${index}`}
             role="option"
-            aria-selected={index === active}
+            aria-selected={index === shown}
             className={cn(
               "flex cursor-pointer items-center gap-3 rounded-sm p-2 text-sm",
-              index === active && "bg-accent text-accent-foreground",
+              index === shown && "bg-accent text-accent-foreground",
             )}
-            // The input keeps the focus, so a click does not close the list first.
-            onMouseDown={(event) => event.preventDefault()}
             onMouseMove={() => setActive(index)}
             onClick={() => go(`/san-pham/${item.slug}`)}
           >

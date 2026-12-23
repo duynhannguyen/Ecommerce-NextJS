@@ -30,7 +30,7 @@ function hasEveryWord(text: SQL, words: string[], fuzzy: boolean) {
       const literal = sql`replace(replace(replace(${folded}, '\\', '\\\\'), '%', '\\%'), '_', '\\_')`;
       const exact = sql`${text} like '%' || ${literal} || '%' escape '\\'`;
       const match = fuzzy
-        ? sql`(${exact} or word_similarity(${folded}, ${text}) >= 0.4)`
+        ? sql`(${exact} or word_similarity(${folded}, ${text}) >= 0.5)`
         : exact;
       // A word of accent marks only folds to nothing, which is in every text.
       return sql`(${folded} <> '' and ${match})`;
@@ -65,6 +65,8 @@ async function matchRanks(db: Db, words: string[], fuzzy: boolean) {
         ${fold(sql`coalesce(${Product.author}, '')`)} as author,
         ${fold(sql`concat_ws(' ', ${Product.title}, ${Product.author}, ${Product.brand}, ${tags}, ${labels})`)} as body
       from ${Product}
+      -- Stops Postgres from inlining this query and folding the text each time.
+      offset 0
     ) as document
     where ${hasEveryWord(body, words, fuzzy)}
   `);
@@ -75,13 +77,23 @@ async function matchRanks(db: Db, words: string[], fuzzy: boolean) {
   return new Map(rows.map((row) => [row.id, row.rank]));
 }
 
-export async function searchProducts(
+/** The words to search for: each one once, without "?" or "-" on its own. */
+function searchWords(query: string): string[] {
+  const words = normalizeQuery(query).toLowerCase().split(/\s+/);
+  return Array.from(new Set(words.filter((word) => /[\p{L}\p{N}]/u.test(word))));
+}
+
+/**
+ * The products for a query. `exact` is false if no product has every word, and
+ * the products are only close to what was typed.
+ */
+export async function searchWithMatch(
   db: Db,
   query: string,
   limit = 24,
-): Promise<ProductCard[]> {
-  const words = normalizeQuery(query).split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [];
+): Promise<{ products: ProductCard[]; exact: boolean }> {
+  const words = searchWords(query);
+  if (words.length === 0) return { products: [], exact: true };
 
   // The products on sale, newest first. The sort by rank keeps that order.
   const products = await listProducts(db);
@@ -89,10 +101,17 @@ export async function searchProducts(
     const ranks = await matchRanks(db, words, fuzzy);
     const found = products.filter((product) => ranks.has(product.id));
     if (found.length > 0) {
-      return found
-        .sort((a, b) => ranks.get(a.id)! - ranks.get(b.id)!)
-        .slice(0, limit);
+      found.sort((a, b) => ranks.get(a.id)! - ranks.get(b.id)!);
+      return { products: found.slice(0, limit), exact: !fuzzy };
     }
   }
-  return [];
+  return { products: [], exact: true };
+}
+
+export async function searchProducts(
+  db: Db,
+  query: string,
+  limit?: number,
+): Promise<ProductCard[]> {
+  return (await searchWithMatch(db, query, limit)).products;
 }
