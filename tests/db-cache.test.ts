@@ -35,16 +35,33 @@ test("pageDb để trang quyết định, nếu không trang sẽ thành động
   expect(fetchMock.mock.calls[0][1].cache).toBeUndefined();
 });
 
-test("chỉ trang có revalidate dùng pageDb", () => {
-  const users = ["app", "components", "server", "lib"]
+test("headerDb giữ kết quả 60 giây, trang không có revalidate vẫn mới", async () => {
+  const { headerDb } = await import("@/server");
+  await headerDb.query.orders.findMany();
+  expect(fetchMock.mock.calls[0][1]).toMatchObject({
+    next: { revalidate: 60 },
+  });
+});
+
+/** The files that name this client. */
+const usersOf = (client: string) =>
+  ["app", "components", "server", "lib"]
     .flatMap((dir) =>
       readdirSync(dir, { recursive: true, encoding: "utf8" }).map((file) =>
         join(dir, file).replaceAll("\\", "/")
       )
     )
     .filter((file) => /\.tsx?$/.test(file) && file !== "server/index.ts")
-    .filter((file) => readFileSync(file, "utf8").includes("pageDb"));
-  expect(users.sort()).toEqual([
+    .filter((file) => readFileSync(file, "utf8").includes(client))
+    .sort();
+
+test("chỉ header và footer dùng headerDb", () => {
+  // The root layout reads the categories on every page, static or dynamic.
+  expect(usersOf("headerDb")).toEqual(["server/catalog/nav.ts"]);
+});
+
+test("chỉ trang có revalidate dùng pageDb", () => {
+  expect(usersOf("pageDb")).toEqual([
     "app/danh-muc/[slug]/page.tsx",
     "app/page.tsx",
     "app/san-pham/[slug]/page.tsx",

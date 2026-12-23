@@ -49,7 +49,7 @@ export default async function ProductPage({ params }: Props) {
   const description = demoteH1(product.descriptionHtml);
 
   return (
-    <main className="py-4">
+    <div className="py-4">
       <JsonLd data={productJsonLd(product, siteUrl)} />
       <JsonLd data={breadcrumbJsonLd(breadcrumb, siteUrl)} />
       <nav aria-label="Đường dẫn" className="mb-4 text-sm">
@@ -102,6 +102,6 @@ export default async function ProductPage({ params }: Props) {
         <ProductFacts product={product} />
       </ProductView>
       <Reviews productId={product.id} reviews={product.reviews} />
-    </main>
+    </div>
   );
 }

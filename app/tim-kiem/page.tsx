@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import CategoryLinks from "@/components/catalog/category-links";
 import ProductGrid from "@/components/catalog/product-grid";
-import SearchBox from "@/components/catalog/search-box";
 import { db } from "@/server";
-import { listCategoryLinks, listProducts } from "@/server/catalog/queries";
+import { listProducts } from "@/server/catalog/queries";
 import { normalizeQuery, searchWithMatch } from "@/server/catalog/search";
 
 export const metadata: Metadata = {
@@ -19,13 +17,10 @@ export default async function SearchPage({ searchParams }: Props) {
   const query = normalizeQuery((Array.isArray(q) ? q[0] : q) ?? "");
   const { products: found, exact } = await searchWithMatch(db, query);
   const nothing = found.length === 0;
-  const [categories, newest] = nothing
-    ? await Promise.all([listCategoryLinks(db), listProducts(db, {}, 4)])
-    : [[], []];
+  const newest = nothing ? await listProducts(db, {}, 4) : [];
 
   return (
-    <main className="py-4">
-      <SearchBox defaultValue={query} />
+    <div className="py-4">
       <h1 className="break-words text-2xl font-bold">
         {!query
           ? "Tìm kiếm"
@@ -37,7 +32,6 @@ export default async function SearchPage({ searchParams }: Props) {
       </h1>
       {nothing ? (
         <>
-          <CategoryLinks categories={categories} />
           {newest.length > 0 && (
             <>
               <p className="mb-4 font-semibold">Món mới</p>
@@ -50,6 +44,6 @@ export default async function SearchPage({ searchParams }: Props) {
           <ProductGrid products={found} />
         </div>
       )}
-    </main>
+    </div>
   );
 }

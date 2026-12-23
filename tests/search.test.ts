@@ -4,7 +4,6 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { GET } from "@/app/api/tim-kiem/route";
 import SearchPage, { metadata } from "@/app/tim-kiem/page";
 import ProductGrid from "@/components/catalog/product-grid";
-import SearchBox from "@/components/catalog/search-box";
 import { CATEGORIES, PRODUCT_FACTS } from "@/scripts/catalog-seed-data";
 import {
   searchProducts,
@@ -253,9 +252,9 @@ describe("/tim-kiem", () => {
     expect(metadata.robots).toEqual({ index: false, follow: true });
   });
 
-  test("hiện kết quả và giữ từ khóa trong ô", async () => {
+  test("hiện kết quả của từ khóa đầu tiên", async () => {
     const tree = await page(["maped", "rosie"]);
-    expect(propsOf(tree, SearchBox).defaultValue).toBe("maped");
+    expect(text(tree)).toContain('Kết quả cho \\"maped\\"');
     expect(propsOf(tree, ProductGrid).products).toHaveLength(1);
   });
 
@@ -266,7 +265,7 @@ describe("/tim-kiem", () => {
     expect(text(await page("maped"))).toContain("Kết quả cho");
   });
 
-  test("không có kết quả thì gợi ý danh mục và 4 món mới", async () => {
+  test("không có kết quả thì gợi ý 4 món mới", async () => {
     const tree = await page("<b>qqqq</b>");
     expect(text(tree)).toContain("Không tìm thấy");
     expect(text(tree)).toContain("<b>qqqq</b>");

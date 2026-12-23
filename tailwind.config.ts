@@ -20,6 +20,10 @@ const config = withUt({
       },
     },
     extend: {
+      // Only 400 and 600 are loaded: 500 would show as 400.
+      fontWeight: {
+        medium: "600",
+      },
       maxWidth: {
         "8xl": "88rem",
       },
@@ -80,6 +84,7 @@ const config = withUt({
           foreground: "hsl(var(--warning-foreground))",
         },
         sale: "hsl(var(--sale))",
+        brand: "hsl(var(--brand))",
         tile: {
           yellow: "hsl(var(--tile-yellow))",
           pink: "hsl(var(--tile-pink))",

@@ -2,8 +2,10 @@
 
 import dynamic from "next/dynamic";
 import { ShoppingBag } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { cartCount, useCartStore } from "@/lib/client-store";
+import { cn } from "@/lib/utils";
 import {
   Drawer,
   DrawerContent,
@@ -26,31 +28,47 @@ export default function CartDrawer() {
   const { cartOpen, setCartOpen } = useCartStore();
   // 0 on the server and during hydration, then the saved cart.
   const itemCount = useCartStore(cartCount);
+  const [read, setRead] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+
+  useEffect(() => {
+    setRead(true);
+    // Only changes after the page loaded are spoken.
+    return useCartStore.subscribe((state, previous) => {
+      const count = cartCount(state);
+      if (count !== cartCount(previous)) {
+        setAnnouncement(`Giỏ hàng, ${count} món`);
+      }
+    });
+  }, []);
 
   return (
     <Drawer open={cartOpen} onOpenChange={setCartOpen}>
       <DrawerTrigger asChild>
-        <button
+        <Button
           type="button"
-          aria-label={`Mở giỏ hàng${itemCount > 0 ? `, ${itemCount} món` : ""}`}
-          className="relative inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          variant="sun"
+          data-cart-target
+          aria-label={read ? `Giỏ hàng, ${itemCount} món` : "Giỏ hàng"}
+          className="h-11 gap-1.5 px-2.5 sm:px-4"
         >
-          <AnimatePresence>
-            {itemCount > 0 && (
-              <motion.span
-                aria-hidden="true"
-                initial={{ scale: 0, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0, opacity: 0 }}
-                className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold tabular-nums text-primary-foreground"
-              >
-                {itemCount}
-              </motion.span>
+          <ShoppingBag aria-hidden="true" size={18} className="sm:hidden" />
+          <span className="hidden sm:inline">Giỏ</span>
+          {/* The space is kept until the saved cart is read. */}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-xs tabular-nums text-ink-foreground",
+              !read && "invisible",
             )}
-          </AnimatePresence>
-          <ShoppingBag aria-hidden="true" size={20} />
-        </button>
+          >
+            {itemCount}
+          </span>
+        </Button>
       </DrawerTrigger>
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
       <DrawerContent className="fixed bottom-0 left-0 max-h-[85vh] overscroll-contain">
         <DrawerHeader>
           <DrawerTitle className="text-center">Giỏ hàng</DrawerTitle>

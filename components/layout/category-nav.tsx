@@ -1,0 +1,33 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+/** One row. On a narrow screen it scrolls sideways. */
+export default function CategoryNav({
+  categories,
+}: {
+  categories: { name: string; slug: string }[];
+}) {
+  const pathname = usePathname();
+  if (categories.length === 0) return null;
+  return (
+    <nav aria-label="Danh mục">
+      <ul className="flex gap-2 overflow-x-auto px-4 pb-2 md:px-12 md:pb-3">
+        {categories.map(({ name, slug }) => (
+          <li key={slug} className="shrink-0">
+            <Link
+              href={`/danh-muc/${slug}`}
+              aria-current={
+                pathname === `/danh-muc/${slug}` ? "page" : undefined
+              }
+              className="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-secondary px-4 text-sm font-semibold text-secondary-foreground hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground aria-[current=page]:underline aria-[current=page]:underline-offset-4 md:h-9"
+            >
+              {name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

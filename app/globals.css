@@ -34,6 +34,7 @@
     --chart-3: 171.7 78.3% 27.1%; /* #0F7B6C */
     --chart-4: 334 50.8% 46.3%; /* #B23A6E */
     --chart-5: 255.4 50.6% 53.1%; /* #6A4BC4 */
+    --brand: 225.5 79.5% 52.2%; /* #2453E6, the logo in both themes */
     --sun: 47.1 100% 62.5%; /* #FFD640 */
     --sun-foreground: 227.5 59.3% 22.2%; /* #17255A */
     --ink: 227.5 59.3% 22.2%; /* #17255A */
@@ -44,6 +45,8 @@
     --tile-sky: 210 100% 88.6%; /* #C5E2FF */
     --tile-butter: 45.7 100% 82%; /* #FFE9A3 */
     --radius: 0.75rem;
+    /* The sticky header: components/layout/header.tsx. */
+    --header-height: 161px;
   }
 
   .dark {
@@ -77,6 +80,7 @@
     --chart-3: 150.3 61.7% 64.1%; /* #6BDCA4 */
     --chart-4: 343.5 100% 80.8%; /* #FF9DB8 */
     --chart-5: 259.3 100% 82.9%; /* #C4A8FF */
+    --brand: 225.5 79.5% 52.2%; /* #2453E6, the logo in both themes */
     --sun: 47.1 100% 62.5%; /* #FFD640 */
     --sun-foreground: 227.5 59.3% 22.2%; /* #17255A */
     --ink: 227.5 59.3% 22.2%; /* #17255A */
@@ -86,6 +90,23 @@
     --tile-mint: 148.2 59% 83.7%; /* #BDEED4 */
     --tile-sky: 210 100% 88.6%; /* #C5E2FF */
     --tile-butter: 45.7 100% 82%; /* #FFE9A3 */
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --header-height: 121px;
+    }
+  }
+
+  /* A link or the focus must not scroll to a place under the header. */
+  html {
+    scroll-padding-top: var(--header-height);
+  }
+
+  @media (max-height: 500px) {
+    html {
+      scroll-padding-top: 0;
+    }
   }
 
   * {

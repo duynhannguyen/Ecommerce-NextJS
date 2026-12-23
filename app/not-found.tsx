@@ -4,7 +4,7 @@ import Link from "next/link";
 // a list of categories would stay as it was at build time.
 export default function NotFound() {
   return (
-    <main className="flex min-h-56 flex-col items-center justify-center gap-4 py-12 text-center">
+    <div className="flex min-h-56 flex-col items-center justify-center gap-4 py-12 text-center">
       <h1 className="text-xl font-semibold">Không tìm thấy trang này</h1>
       <p className="max-w-md text-sm text-muted-foreground">
         Địa chỉ có thể sai, hoặc món này không còn bán nữa.
@@ -15,6 +15,6 @@ export default function NotFound() {
       <Link href="/tim-kiem" className="font-medium underline">
         Tìm sản phẩm
       </Link>
-    </main>
+    </div>
   );
 }

@@ -21,3 +21,10 @@ export const db = connect({ cache: "no-store" });
  * Its rows can be as old as the page.
  */
 export const pageDb = connect({});
+
+/**
+ * Only for the categories of the header and the footer, which are on every page.
+ * A no-store read would make every page dynamic, and a read without a rule can
+ * stay forever on a page without revalidate.
+ */
+export const headerDb = connect({ next: { revalidate: 60 } });

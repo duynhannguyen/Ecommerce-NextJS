@@ -303,6 +303,28 @@ export function listCategoryLinks(db: Db) {
     .orderBy(asc(category.order), asc(category.id));
 }
 
+/** The categories that have a product on sale, in the order of the shop. */
+export function listNavCategories(db: Db) {
+  const withProduct = db
+    .select({ id: Product.categoryId })
+    .from(Product)
+    .innerJoin(productVariants, eq(productVariants.productId, Product.id))
+    .innerJoin(variantsImages, eq(variantsImages.variantId, productVariants.id))
+    .where(
+      and(
+        eq(Product.hidden, false),
+        isNotNull(Product.slug),
+        isNotNull(Product.categoryId),
+        eq(productVariants.hidden, false),
+      ),
+    );
+  return db
+    .select({ name: category.name, slug: category.slug })
+    .from(category)
+    .where(inArray(category.id, withProduct))
+    .orderBy(asc(category.order), asc(category.id));
+}
+
 /**
  * The home page, the categories with a product on sale and those products. A
  * list page changed when its newest product changed.

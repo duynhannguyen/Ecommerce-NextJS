@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { bodyFont, displayFont } from "./fonts";
-import Nav from "@/components/navigation/nav";
+import Footer from "@/components/layout/footer";
+import Header from "@/components/layout/header";
+import SkipLink from "@/components/layout/skip-link";
 import { getSiteUrl, SITE } from "@/lib/site";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "sonner";
@@ -36,11 +38,13 @@ export default function RootLayout({
     >
       <body className="font-sans">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <div className="px-6 md:px-12 max-w-8xl mx-auto ">
-            <Nav />
-            <Toaster richColors containerAriaLabel="Thông báo" />
+          <SkipLink />
+          <Header />
+          <Toaster richColors containerAriaLabel="Thông báo" />
+          <main id="noi-dung" className="mx-auto max-w-8xl px-4 md:px-12">
             {children}
-          </div>
+          </main>
+          <Footer />
         </ThemeProvider>
       </body>
     </html>

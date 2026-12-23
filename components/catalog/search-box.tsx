@@ -1,7 +1,8 @@
 "use client";
 
+import { Search } from "lucide-react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { formatPrice } from "@/lib/format-price";
@@ -22,6 +23,8 @@ export default function SearchBox({
   defaultValue?: string;
 }) {
   const router = useRouter();
+  // The header keeps this box when the visitor changes pages.
+  const pathname = usePathname();
   const listId = useId();
   const [value, setValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
@@ -30,8 +33,12 @@ export default function SearchBox({
   const term = value.trim();
   const answered = answer?.term === term && answer.items !== null;
 
-  // Back and forward change the query of the page, not this component.
-  useEffect(() => setValue(defaultValue), [defaultValue]);
+  // A new page, or back and forward, start again with the query of the page.
+  useEffect(() => {
+    setValue(defaultValue);
+    setOpen(false);
+    setActive(-1);
+  }, [defaultValue, pathname]);
 
   useEffect(() => {
     if (!open || !term || answered) return;
@@ -101,13 +108,14 @@ export default function SearchBox({
     <form
       action="/tim-kiem"
       role="search"
-      className="relative mb-4"
+      className="relative"
       onSubmit={(event) => {
         event.preventDefault();
         go(`/tim-kiem?q=${encodeURIComponent(term)}`);
       }}
     >
       <Input
+        className="rounded-full bg-secondary pl-4 pr-12 text-secondary-foreground sm:h-11"
         type="search"
         name="q"
         value={value}
@@ -134,6 +142,15 @@ export default function SearchBox({
         onKeyDown={onKeyDown}
         onBlur={close}
       />
+      <button
+        type="submit"
+        aria-label="Tìm"
+        className="group absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-none"
+      >
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2">
+          <Search aria-hidden="true" size={16} />
+        </span>
+      </button>
       <p role="status" className="sr-only">
         {status}
       </p>

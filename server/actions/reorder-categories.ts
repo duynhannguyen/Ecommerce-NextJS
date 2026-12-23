@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { moveCategory } from "@/lib/move-category";
 import { ReorderCategorySchema } from "@/types/category-schema";
 import { db } from "..";
-import { revalidateCatalog } from "../catalog/revalidate";
+import { revalidateCatalog, revalidateNavigation } from "../catalog/revalidate";
 import { adminAction } from "../safe-action";
 import { category } from "../schema";
 import { runTx } from "../tx";
@@ -35,6 +35,7 @@ const reorderCategories = adminAction
     const slugs = await db.select({ slug: category.slug }).from(category);
     for (const { slug } of slugs) revalidateCatalog({ category: slug });
     revalidatePath("/dashboard/categories");
+    revalidateNavigation();
     return { success: "Đã đổi thứ tự." };
   });
 

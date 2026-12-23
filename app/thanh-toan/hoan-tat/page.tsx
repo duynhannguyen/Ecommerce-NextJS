@@ -65,7 +65,7 @@ export default async function Page({ searchParams }: Props) {
   }[result.view];
 
   return (
-    <main className="mx-auto max-w-md space-y-4 py-12 text-center">
+    <div className="mx-auto max-w-md space-y-4 py-12 text-center">
       <h1 className="text-2xl font-bold">{view.title}</h1>
       <p className="break-words">{view.text}</p>
       <Button asChild>
@@ -77,6 +77,6 @@ export default async function Page({ searchParams }: Props) {
         )}
       </Button>
       {result.view === "paid" && <ClearCart orderId={result.orderId} />}
-    </main>
+    </div>
   );
 }

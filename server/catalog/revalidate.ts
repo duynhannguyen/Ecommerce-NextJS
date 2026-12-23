@@ -50,12 +50,18 @@ export async function revalidateStock(db: Db, productIds: Iterable<number>) {
   }
 }
 
+/** The header and the footer list the categories on every page. */
+export function revalidateNavigation() {
+  revalidatePath("/", "layout");
+}
+
 /** A category and the pages of its products: they show it in the breadcrumb. */
 export async function revalidateCategory(
   db: Db,
   categoryId: number,
   ...slugs: string[]
 ) {
+  revalidateNavigation();
   revalidatePath("/dashboard/categories");
   for (const slug of slugs) revalidateCatalog({ category: slug });
   const rows = await db

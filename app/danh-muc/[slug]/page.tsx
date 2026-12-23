@@ -38,7 +38,7 @@ export default async function CategoryPage({ params }: Props) {
   const products = await listProducts(pageDb, { categorySlug: category.slug });
 
   return (
-    <main className="py-4">
+    <div className="py-4">
       <JsonLd
         data={breadcrumbJsonLd(
           [
@@ -77,6 +77,6 @@ export default async function CategoryPage({ params }: Props) {
           </Suspense>
         )}
       </div>
-    </main>
+    </div>
   );
 }
