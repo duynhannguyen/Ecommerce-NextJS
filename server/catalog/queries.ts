@@ -1,0 +1,320 @@
+import "server-only";
+import { and, asc, desc, eq, inArray, isNotNull, ne, or, SQL } from "drizzle-orm";
+import { formatDiscount } from "@/lib/format-discount-type";
+import { htmlToText } from "@/lib/plain-text";
+import { isCouponUsable } from "@/lib/pricing/coupon";
+import type { Db } from "../db-types";
+import {
+  category,
+  discountCode,
+  discountCodeProduct,
+  Product,
+  productVariants,
+  reviews,
+  variantsImages,
+  variantsTags,
+} from "../schema";
+import type {
+  CatalogFilter,
+  CategoryView,
+  ProductCard,
+  ProductDetail,
+  VariantView,
+} from "./types";
+
+const CATEGORY_REF = {
+  id: true,
+  name: true,
+  slug: true,
+  color: true,
+} as const;
+
+/**
+ * The products on sale: not hidden, with a slug, a visible variant and an
+ * image. One query, newest first.
+ */
+async function loadProducts(db: Db, where?: SQL) {
+  const rows = await db.query.Product.findMany({
+    columns: {
+      id: true,
+      slug: true,
+      title: true,
+      price: true,
+      created: true,
+    },
+    where: and(eq(Product.hidden, false), isNotNull(Product.slug), where),
+    orderBy: [desc(Product.created), desc(Product.id)],
+    with: {
+      category: { columns: CATEGORY_REF },
+      productVariants: {
+        columns: {
+          id: true,
+          label: true,
+          productType: true,
+          color: true,
+          stock: true,
+        },
+        where: eq(productVariants.hidden, false),
+        orderBy: asc(productVariants.id),
+        with: {
+          variantsImages: {
+            columns: { url: true },
+            orderBy: [asc(variantsImages.order), asc(variantsImages.id)],
+          },
+          variantsTags: {
+            columns: { tag: true },
+            orderBy: asc(variantsTags.id),
+          },
+        },
+      },
+    },
+  });
+
+  return rows
+    .filter((row) =>
+      row.productVariants.some((v) => v.variantsImages.length > 0),
+    )
+    .map((row) => {
+      const variants: VariantView[] = row.productVariants.map((variant) => {
+        const label = variant.label?.trim() || variant.productType;
+        return {
+          id: variant.id,
+          label,
+          color: variant.color,
+          stock: variant.stock,
+          images: variant.variantsImages.map(({ url }) => ({
+            url,
+            alt: `${row.title}, ${label}`,
+          })),
+        };
+      });
+      return {
+        card: {
+          id: row.id,
+          slug: row.slug!,
+          title: row.title,
+          price: Math.round(row.price),
+          category: row.category,
+          variants,
+          createdAt: (row.created ?? new Date(0)).toISOString(),
+        } satisfies ProductCard,
+        tags: row.productVariants.flatMap((v) =>
+          v.variantsTags.map(({ tag }) => tag),
+        ),
+      };
+    });
+}
+
+type Loaded = Awaited<ReturnType<typeof loadProducts>>[number];
+
+const firstImageOnly = ({ card }: Loaded): ProductCard => ({
+  ...card,
+  variants: card.variants.map((v) => ({ ...v, images: v.images.slice(0, 1) })),
+});
+
+/** Two tags that differ only in case are one. Accents make another word. */
+const tagKey = (tag: string) => tag.normalize("NFC").trim().toLowerCase();
+
+function uniqueTags(tags: string[]): string[] {
+  const byKey = new Map<string, string>();
+  for (const tag of tags) {
+    const key = tagKey(tag);
+    if (key && !byKey.has(key)) byKey.set(key, tag.trim());
+  }
+  return Array.from(byKey.values()).sort((a, b) => a.localeCompare(b, "vi"));
+}
+
+function matches({ card, tags }: Loaded, filter: CatalogFilter): boolean {
+  const { categorySlug, tag, inStock, min, max } = filter;
+  if (categorySlug && card.category?.slug !== categorySlug) return false;
+  if (tag && !tags.some((t) => tagKey(t) === tagKey(tag))) return false;
+  if (inStock && !card.variants.some((v) => v.stock === null || v.stock > 0)) {
+    return false;
+  }
+  if (min !== undefined && card.price < min) return false;
+  return max === undefined || card.price <= max;
+}
+
+export async function listProducts(
+  db: Db,
+  filter: CatalogFilter = {},
+  limit?: number,
+): Promise<ProductCard[]> {
+  const cards = (await loadProducts(db))
+    .filter((product) => matches(product, filter))
+    .map(firstImageOnly);
+  if (filter.sort === "gia-tang") {
+    cards.sort((a, b) => a.price - b.price || b.id - a.id);
+  } else if (filter.sort === "gia-giam") {
+    cards.sort((a, b) => b.price - a.price || b.id - a.id);
+  }
+  return cards.slice(0, limit);
+}
+
+/** The usable coupons for all products or for this one. */
+async function couponsFor(db: Db, productId: number) {
+  const rows = await db
+    .select({
+      code: discountCode.code,
+      type: discountCode.discountType,
+      amount: discountCode.discountAmount,
+      isActive: discountCode.isActive,
+      expiresAt: discountCode.expiresAt,
+      limit: discountCode.limit,
+      uses: discountCode.uses,
+    })
+    .from(discountCode)
+    .where(
+      or(
+        eq(discountCode.allProducts, true),
+        inArray(
+          discountCode.id,
+          db
+            .select({ id: discountCodeProduct.discountCodeId })
+            .from(discountCodeProduct)
+            .where(eq(discountCodeProduct.productId, productId)),
+        ),
+      ),
+    )
+    .orderBy(asc(discountCode.createdAt), asc(discountCode.id));
+  const now = new Date();
+  return rows
+    .filter((row) => isCouponUsable(row, now))
+    .map(({ code, type, amount }) => ({
+      code,
+      label: `Giảm ${formatDiscount(type, amount)}`,
+    }));
+}
+
+export async function getProductBySlug(
+  db: Db,
+  slug: string,
+): Promise<ProductDetail | null> {
+  const [product] = await loadProducts(db, eq(Product.slug, slug));
+  if (!product) return null;
+  const { id } = product.card;
+
+  const facts = await db.query.Product.findFirst({
+    columns: {
+      description: true,
+      author: true,
+      publisher: true,
+      brand: true,
+      gtin: true,
+      updated: true,
+    },
+    where: eq(Product.id, id),
+    with: {
+      reviews: {
+        columns: { id: true, rating: true, comments: true, created: true },
+        orderBy: [desc(reviews.created), desc(reviews.id)],
+        // Never the whole user: it has the email and the password hash.
+        with: { user: { columns: { name: true, image: true } } },
+      },
+    },
+  });
+  // Deleted between the two reads.
+  if (!facts) return null;
+
+  const count = facts.reviews.length;
+  const total = facts.reviews.reduce((sum, review) => sum + review.rating, 0);
+  return {
+    ...product.card,
+    descriptionHtml: facts.description,
+    descriptionText: htmlToText(facts.description),
+    author: facts.author,
+    publisher: facts.publisher,
+    brand: facts.brand,
+    gtin: facts.gtin,
+    tags: uniqueTags(product.tags),
+    reviews: facts.reviews.map((review) => ({
+      id: review.id,
+      name: review.user.name ?? "Khách hàng",
+      image: review.user.image,
+      rating: review.rating,
+      comment: review.comments,
+      createdAt: (review.created ?? new Date(0)).toISOString(),
+    })),
+    rating: count
+      ? { average: Math.round((total / count) * 10) / 10, count }
+      : null,
+    coupons: await couponsFor(db, id),
+    updatedAt: (facts.updated ?? new Date(product.card.createdAt)).toISOString(),
+  };
+}
+
+/** Other products of the same category. */
+export async function getRelatedProducts(
+  db: Db,
+  product: ProductDetail,
+  limit = 4,
+): Promise<ProductCard[]> {
+  if (!product.category) return [];
+  const others = await loadProducts(
+    db,
+    and(
+      eq(Product.categoryId, product.category.id),
+      ne(Product.id, product.id),
+    ),
+  );
+  return others.slice(0, limit).map(firstImageOnly);
+}
+
+export async function listCategories(db: Db): Promise<CategoryView[]> {
+  const categories = await db
+    .select({
+      id: category.id,
+      name: category.name,
+      slug: category.slug,
+      color: category.color,
+      description: category.description,
+      image: category.image,
+    })
+    .from(category)
+    .orderBy(asc(category.order), asc(category.id));
+  const products = await loadProducts(db);
+  return categories.map((row) => ({
+    ...row,
+    productCount: products.filter(({ card }) => card.category?.id === row.id)
+      .length,
+  }));
+}
+
+export async function listTags(
+  db: Db,
+  categorySlug: string,
+): Promise<string[]> {
+  const products = await loadProducts(db);
+  return uniqueTags(
+    products
+      .filter(({ card }) => card.category?.slug === categorySlug)
+      .flatMap(({ tags }) => tags),
+  );
+}
+
+/** For the old address of a variant. Null if the variant is not on sale. */
+export async function findSlugByVariant(
+  db: Db,
+  variantId: number,
+): Promise<{ slug: string } | null> {
+  // The id comes from a URL. Postgres rejects a number that is not an int4.
+  if (!Number.isInteger(variantId) || Math.abs(variantId) > 2147483647) {
+    return null;
+  }
+  const [product] = await loadProducts(
+    db,
+    inArray(
+      Product.id,
+      db
+        .select({ id: productVariants.productId })
+        .from(productVariants)
+        .where(
+          and(
+            eq(productVariants.id, variantId),
+            eq(productVariants.hidden, false),
+          ),
+        ),
+    ),
+  );
+  return product ? { slug: product.card.slug } : null;
+}
