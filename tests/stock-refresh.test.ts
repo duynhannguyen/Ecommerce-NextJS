@@ -4,6 +4,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import * as cron from "@/app/api/cron/release-orders/route";
 import * as stockRoute from "@/app/api/stock/route";
 import { placeOrder } from "@/server/actions/place-order";
+import { revalidateStock } from "@/server/catalog/revalidate";
+import type { Db } from "@/server/db-types";
 import type { OrderDeps } from "@/server/orders/deps";
 import { orders, Product } from "@/server/schema";
 import { createTestDb } from "./helpers/db";
@@ -119,8 +121,23 @@ test("làm mới lỗi thì đơn vẫn được tạo", async () => {
   expect(result?.data?.success).toBeTruthy();
   expect(console.error).toHaveBeenCalledWith(
     "Could not revalidate after a stock change",
-    { productId: shop.products.but, type: "Error", code: undefined }
+    { productIds: [shop.products.but], type: "Error", code: undefined }
   );
+});
+
+test("database chậm thì khách không phải chờ quá 1,5 giây", async () => {
+  const never = {
+    select: () => ({
+      from: () => ({ leftJoin: () => ({ where: () => new Promise(() => {}) }) }),
+    }),
+  } as unknown as Db;
+  const start = performance.now();
+
+  await revalidateStock(never, [1, 2]);
+
+  expect(performance.now() - start).toBeLessThan(3000);
+  expect(revalidated()).toEqual([]);
+  expect(console.error).toHaveBeenCalledTimes(1);
 });
 
 test("cron trả hàng thì làm mới trang", async () => {

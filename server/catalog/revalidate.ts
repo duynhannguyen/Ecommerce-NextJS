@@ -1,5 +1,5 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import type { Db } from "../db-types";
 import { errorKind } from "../orders/log-failure";
@@ -33,20 +33,40 @@ export async function revalidateProduct(db: Db, productId: number) {
   revalidateCatalog(await productPages(db, productId));
 }
 
+/** The customer waits for the answer, so the refresh gets only this long. */
+const STOCK_REFRESH_MS = 1500;
+
 /**
  * After a hold or a release changed the stock of these products. It never
  * throws: the order is saved, and the pages refresh themselves later anyway.
  */
 export async function revalidateStock(db: Db, productIds: Iterable<number>) {
-  for (const productId of Array.from(productIds)) {
-    try {
-      await revalidateProduct(db, productId);
-    } catch (error) {
-      console.error("Could not revalidate after a stock change", {
-        productId,
-        ...errorKind(error),
-      });
-    }
+  const ids = Array.from(new Set(productIds));
+  if (ids.length === 0) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const read = db
+      .select({ product: Product.slug, category: category.slug })
+      .from(Product)
+      .leftJoin(category, eq(category.id, Product.categoryId))
+      .where(inArray(Product.id, ids));
+    const pages = await Promise.race([
+      read,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("Stock refresh timed out")),
+          STOCK_REFRESH_MS,
+        );
+      }),
+    ]);
+    pages.forEach(revalidateCatalog);
+  } catch (error) {
+    console.error("Could not revalidate after a stock change", {
+      productIds: ids,
+      ...errorKind(error),
+    });
+  } finally {
+    clearTimeout(timer);
   }
 }
 
