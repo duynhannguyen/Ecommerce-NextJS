@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-/** One row. On a narrow screen it scrolls sideways. */
+/**
+ * One row. On a narrow screen it scrolls sideways; the link cut at the edge
+ * shows it. A scroll bar would change --header-height.
+ */
 export default function CategoryNav({
   categories,
 }: {
@@ -13,7 +16,7 @@ export default function CategoryNav({
   if (categories.length === 0) return null;
   return (
     <nav aria-label="Danh mục">
-      <ul className="flex gap-2 overflow-x-auto px-4 pb-2 md:px-12 md:pb-3">
+      <ul className="flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:px-12 md:pb-3">
         {categories.map(({ name, slug }) => (
           <li key={slug} className="shrink-0">
             <Link
