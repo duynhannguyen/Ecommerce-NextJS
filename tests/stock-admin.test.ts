@@ -45,16 +45,6 @@ vi.mock("@/server/auth", () => ({
   auth: async () => ({ user: { id: "ad", role: "admin" } }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath }));
-vi.mock("algoliasearch", () => ({
-  default: () => ({
-    initIndex: () => ({
-      saveObject: vi.fn(),
-      partialUpdateObject: vi.fn(),
-      deleteObject: vi.fn(),
-    }),
-  }),
-}));
-vi.mock("@/components/products/algolia", () => ({ default: () => null }));
 vi.mock("@/server/catalog/guards", async (original) => {
   const actual = await original<typeof import("@/server/catalog/guards")>();
   return { ...actual, hasOrders: vi.fn(actual.hasOrders) };

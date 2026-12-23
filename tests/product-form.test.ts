@@ -22,11 +22,6 @@ vi.mock("@/server/auth", () => ({
   auth: async () => ({ user: { id: "ad", role: "admin" } }),
 }));
 vi.mock("next/cache", () => ({ revalidatePath }));
-vi.mock("algoliasearch", () => ({
-  default: () => ({
-    initIndex: () => ({ saveObject: vi.fn(), partialUpdateObject: vi.fn() }),
-  }),
-}));
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
 let shop: Awaited<ReturnType<typeof seedShop>>;

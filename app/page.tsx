@@ -1,6 +1,6 @@
 import CategoryLinks from "@/components/catalog/category-links";
 import ProductGrid from "@/components/catalog/product-grid";
-import Algolia from "@/components/products/algolia";
+import SearchBox from "@/components/catalog/search-box";
 import { pageDb } from "@/server";
 import { listCategoryLinks, listProducts } from "@/server/catalog/queries";
 
@@ -11,7 +11,7 @@ export default async function Home() {
   const categories = await listCategoryLinks(pageDb);
   return (
     <main>
-      <Algolia />
+      <SearchBox />
       <CategoryLinks categories={categories} />
       {products.length === 0 ? (
         <p className="py-16 text-center text-muted-foreground">

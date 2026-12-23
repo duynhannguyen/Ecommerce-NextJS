@@ -4,7 +4,6 @@ import { VariantSchema } from "@/types/variant-schema";
 import { adminAction } from "../safe-action";
 import { db } from "..";
 import {
-  Product,
   productVariants,
   variantsImages,
   variantsTags,
@@ -12,14 +11,6 @@ import {
 import { eq } from "drizzle-orm";
 import { revalidateProduct } from "../catalog/revalidate";
 import { touchProduct } from "../catalog/touch";
-import algoliasearch from "algoliasearch";
-
-const client = algoliasearch(
-  process.env.NEXT_PUBLIC_ALGOLIA_ID!,
-  process.env.ALGOLIA_ADMIN!
-);
-
-const algoliaIndex = client.initIndex("products");
 
 const createVariant = adminAction
   .schema(VariantSchema)
@@ -72,13 +63,6 @@ const createVariant = adminAction
               order: idx,
             }))
           );
-
-          algoliaIndex.partialUpdateObject({
-            objectID: editVariant[0].id.toString(),
-            id: editVariant[0].productId,
-            productType: editVariant[0].productType,
-            variantImages: newImg[0].url,
-          });
           await touchProduct(db, editVariant[0].productId);
           await revalidateProduct(db, editVariant[0].productId);
           return { success: `Đã lưu phân loại ${productType}.` };
@@ -98,10 +82,6 @@ const createVariant = adminAction
             })
             .returning();
 
-          const product = await db.query.Product.findFirst({
-            where: eq(Product.id, productId),
-          });
-
           await db.insert(variantsTags).values(
             tag.map((tags) => ({
               tag: tags,
@@ -117,17 +97,6 @@ const createVariant = adminAction
               order: idx,
             }))
           );
-          if (product) {
-            algoliaIndex.saveObject({
-              objectID: newVariant[0].id.toString(),
-              id: newVariant[0].productId,
-              title: product?.title,
-              description: product?.description,
-              price: product.price,
-              productType: newVariant[0].productType,
-              variantImages: newImg[0].url,
-            });
-          }
           await touchProduct(db, newVariant[0].productId);
           await revalidateProduct(db, newVariant[0].productId);
           return { success: `Đã thêm phân loại ${productType}.` };

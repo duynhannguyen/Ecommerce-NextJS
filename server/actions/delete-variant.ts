@@ -5,7 +5,6 @@ import * as z from "zod";
 import { db } from "..";
 import { eq } from "drizzle-orm";
 import { productVariants } from "../schema";
-import algoliasearch from "algoliasearch";
 import {
   HAS_ORDERS_ERROR,
   hasOrders,
@@ -13,13 +12,6 @@ import {
 } from "../catalog/guards";
 import { productPages, revalidateCatalog } from "../catalog/revalidate";
 import { touchProduct } from "../catalog/touch";
-
-const client = algoliasearch(
-  process.env.NEXT_PUBLIC_ALGOLIA_ID!,
-  process.env.ALGOLIA_ADMIN!
-);
-
-const algoliaIndex = client.initIndex("products");
 
 const deleteVariant = adminAction
   .schema(z.object({ id: z.number() }))
@@ -32,8 +24,6 @@ const deleteVariant = adminAction
         .delete(productVariants)
         .where(eq(productVariants.id, id))
         .returning();
-
-      algoliaIndex.deleteObject(deletedVariant[0].id.toString());
 
       await touchProduct(db, deletedVariant[0].productId);
       const pages = await productPages(db, deletedVariant[0].productId);

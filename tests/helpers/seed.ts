@@ -58,7 +58,7 @@ export async function seedShop(db: Db) {
 }
 
 // [product id, title, price]
-const CATALOG_PRODUCTS: [number, string, number][] = [
+export const CATALOG_PRODUCTS: [number, string, number][] = [
   [25, "Bạn Đắt Giá Bao Nhiêu?", 90000],
   [26, "Manifest - 7 Bước Để Thay Đổi Cuộc Đời Bạn Mãi Mãi", 90000],
   [27, "Định Luật Murphy", 90000],
