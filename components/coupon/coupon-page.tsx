@@ -56,16 +56,14 @@ export default function CouponPage({
     <div className=" flex flex-col gap-5">
       <Card>
         <CardHeader>
-          <CardTitle as="h1">
-            <div className="flex items-center justify-between">
-              <span>Coupons</span>
-              <Button>
-                <Link href={"/dashboard/coupon/create-coupon"}>
-                  Create coupon
-                </Link>
-              </Button>
-            </div>
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle as="h1">Coupons</CardTitle>
+            <Button>
+              <Link href={"/dashboard/coupon/create-coupon"}>
+                Create coupon
+              </Link>
+            </Button>
+          </div>
           <CardDescription>Manage your coupons here 🗃️ </CardDescription>
         </CardHeader>
         <CardContent>

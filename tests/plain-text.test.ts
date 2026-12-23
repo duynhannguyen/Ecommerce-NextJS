@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { excerpt, htmlToText } from "@/lib/plain-text";
+import { demoteH1, excerpt, htmlToText } from "@/lib/plain-text";
 
 describe("htmlToText", () => {
   test("giải mã ký tự và tách các khối", () => {
@@ -61,5 +61,18 @@ describe("excerpt", () => {
     const result = excerpt("chữ ".repeat(100));
     expect(result.length).toBeLessThanOrEqual(155);
     expect(result.endsWith("chữ…")).toBe(true);
+  });
+});
+
+describe("demoteH1", () => {
+  test.each([
+    ["<h1>A</h1>", "<h2>A</h2>"],
+    ['<h1 class="a" id="b">A</h1>', '<h2 class="a" id="b">A</h2>'],
+    ['<H1\nstyle="x">A</H1 >', '<h2\nstyle="x">A</h2 >'],
+  ])("%j", (input, output) => expect(demoteH1(input)).toBe(output));
+
+  test("không đổi thẻ khác", () => {
+    const html = "<h10>A</h10><header>B</header><h2>C</h2><h1x>D</h1x> h1";
+    expect(demoteH1(html)).toBe(html);
   });
 });

@@ -89,3 +89,8 @@ export function excerpt(text: string, max = 155): string {
         text.slice(0, max - 1).replace(/[\ud800-\udbff]$/, "");
   return `${cut.replace(/[\s,;:.–—-]+$/, "")}…`;
 }
+
+/** A page has one h1, its title. The editor can make one in a description. */
+export function demoteH1(html: string): string {
+  return html.replace(/<(\/?)h1(?=[\s/>])/gi, "<$1h2");
+}

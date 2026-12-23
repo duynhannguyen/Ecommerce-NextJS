@@ -9,6 +9,7 @@ import Stars from "@/components/reviews/stars";
 import JsonLd from "@/components/seo/json-ld";
 import { Separator } from "@/components/ui/separator";
 import { formatPrice } from "@/lib/format-price";
+import { demoteH1 } from "@/lib/plain-text";
 import { breadcrumbJsonLd, productJsonLd } from "@/lib/seo/json-ld";
 import { productMetadata } from "@/lib/seo/metadata";
 import { getSiteUrl } from "@/lib/site";
@@ -45,11 +46,7 @@ export default async function ProductPage({ params }: Props) {
       : []),
     { name: product.title, path: `/san-pham/${product.slug}` },
   ];
-  // The title is the h1 of the page. The editor can make one in the text too.
-  const description = product.descriptionHtml.replace(
-    /<(\/?)h1(?=[\s/>])/gi,
-    "<$1h2",
-  );
+  const description = demoteH1(product.descriptionHtml);
 
   return (
     <main className="py-4">

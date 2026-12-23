@@ -35,10 +35,17 @@ beforeAll(async () => {
       updated: new Date("2026-03-04T05:06:07Z"),
     },
     { ...base, id: 2, title: "Ẩn", slug: "an", hidden: true },
+    {
+      ...base,
+      id: 3,
+      title: "Mới Hơn",
+      slug: "moi-hon",
+      updated: new Date("2026-05-06T07:08:09Z"),
+    },
   ]);
   const variants = await t.db
     .insert(productVariants)
-    .values([1, 2].map((productId) => ({ productId, productType: "A", color: "#000" })))
+    .values([1, 2, 3].map((productId) => ({ productId, productType: "A", color: "#000" })))
     .returning();
   await t.db.insert(variantsImages).values(
     variants.map(({ id }) => ({
@@ -95,14 +102,18 @@ test("robots chặn hết trên bản preview", () => {
 test("sitemap không có hàng ẩn, danh mục trống, hay link tương đối", async () => {
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://x.vn");
   const entries = await sitemap();
-  expect(entries.map((e) => e.url)).toEqual([
-    "https://x.vn/",
-    "https://x.vn/danh-muc/sach",
-    "https://x.vn/san-pham/tuoi-tre-dang-gia-bao-nhieu",
+  const older = new Date("2026-03-04T05:06:07Z");
+  const newer = new Date("2026-05-06T07:08:09Z");
+  // The home page and the category take the newest date of their products.
+  expect(entries).toEqual([
+    { url: "https://x.vn/", lastModified: newer },
+    { url: "https://x.vn/danh-muc/sach", lastModified: newer },
+    { url: "https://x.vn/san-pham/moi-hon", lastModified: newer },
+    {
+      url: "https://x.vn/san-pham/tuoi-tre-dang-gia-bao-nhieu",
+      lastModified: older,
+    },
   ]);
-  for (const entry of entries) {
-    expect(entry.lastModified).toEqual(new Date("2026-03-04T05:06:07Z"));
-  }
 });
 
 describe("fetchPicture", () => {
@@ -157,13 +168,41 @@ describe("fetchPicture", () => {
     expect(await fetchPicture("https://utfs.io/f/a.webp", 400, 500)).not.toBeNull();
   });
 
-  test.each([
-    ["quá lớn", () => new Response(new Uint8Array(9 * 1024 * 1024))],
-    ["không phải ảnh", () => new Response("nope")],
-    ["lỗi 500", () => new Response("", { status: 500 })],
-  ])("ảnh %s thì bỏ qua", async (_name, response) => {
+  // A real picture: without the checks, sharp would accept each of these.
+  const picture = (side: number, compressionLevel: number) =>
+    sharp({
+      create: { width: side, height: side, channels: 3, background: "#00f" },
+    })
+      .png({ compressionLevel })
+      .toBuffer();
+
+  test("ảnh đúng nhưng status lỗi thì bỏ qua", async () => {
+    stub(new Response(new Uint8Array(await picture(20, 6)), { status: 500 }));
+    expect(await fetchPicture("https://utfs.io/f/a.png", 400, 500)).toBeNull();
+  });
+
+  test("ảnh đúng nhưng quá lớn thì bỏ qua và hủy stream", async () => {
+    // Not compressed: 1700 x 1700 x 3 bytes, more than 8 MB.
+    const bytes = new Uint8Array(await picture(1700, 0));
+    expect(bytes.length).toBeGreaterThan(8 * 1024 * 1024);
+    const cancel = vi.fn();
+    let offset = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (offset >= bytes.length) return controller.close();
+        controller.enqueue(bytes.slice(offset, (offset += 64 * 1024)));
+      },
+      cancel,
+    });
+    stub(new Response(body));
+    expect(await fetchPicture("https://utfs.io/f/a.png", 400, 500)).toBeNull();
+    expect(cancel).toHaveBeenCalled();
+    expect(offset).toBeLessThan(bytes.length);
+  });
+
+  test("không phải ảnh thì bỏ qua", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    stub(response());
+    stub(new Response("nope"));
     expect(await fetchPicture("https://utfs.io/f/a.png", 400, 500)).toBeNull();
     vi.restoreAllMocks();
   });

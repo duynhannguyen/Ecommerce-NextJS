@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, isNotNull, ne, or, SQL } from "drizzle-orm
 import { applyFilter, uniqueTags } from "@/lib/catalog-params";
 import { formatDiscount } from "@/lib/format-discount-type";
 import { htmlToText } from "@/lib/plain-text";
+import { getReviewAvarage } from "@/lib/review-avarage";
 import { isCouponUsable } from "@/lib/pricing/coupon";
 import type { Db } from "../db-types";
 import {
@@ -187,7 +188,6 @@ export async function getProductBySlug(
   if (!facts) return null;
 
   const count = facts.reviews.length;
-  const total = facts.reviews.reduce((sum, review) => sum + review.rating, 0);
   return {
     ...product,
     descriptionHtml: facts.description,
@@ -205,7 +205,10 @@ export async function getProductBySlug(
       createdAt: (review.created ?? new Date(0)).toISOString(),
     })),
     rating: count
-      ? { average: Math.round((total / count) * 10) / 10, count }
+      ? {
+          average: getReviewAvarage(facts.reviews.map(({ rating }) => rating)),
+          count,
+        }
       : null,
     coupons: await couponsFor(db, id),
     updatedAt: (facts.updated ?? new Date(product.createdAt)).toISOString(),

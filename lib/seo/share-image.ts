@@ -45,7 +45,8 @@ export async function shareImage(element: ReactNode): Promise<Response> {
   return new Response(new Uint8Array(png), {
     headers: {
       "content-type": "image/png",
-      "cache-control": "public, max-age=3600",
+      // Without s-maxage the CDN does not keep the picture.
+      "cache-control": "public, max-age=3600, s-maxage=3600",
     },
   });
 }
