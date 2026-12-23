@@ -123,7 +123,7 @@ export default function SettingsCard(session: SettingsForm) {
                       />
                     )}
                     <UploadButton
-                      className=" scale-75 ut-button:ring-primary ut-button:bg-primary/75 hover:ut:button:bg-primary/100 ut:button:transition-all ut-button:duration-500 ut-label:hidden ut-allowed-content:hidden"
+                      className=" scale-75 ut-button:ring-primary ut-button:bg-primary ut-button:text-primary-foreground ut-button:duration-500 ut-label:hidden ut-allowed-content:hidden"
                       endpoint="avatarUploader"
                       content={{
                         button({ ready }) {

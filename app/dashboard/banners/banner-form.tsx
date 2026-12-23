@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAction } from "next-safe-action/hooks";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useForm, type Control } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -58,6 +58,7 @@ export type BannerRow = {
 };
 
 type Values = z.input<typeof BannerSchema>;
+type PictureName = "imageUrl" | "mobileImageUrl";
 
 const KIND_LABELS: Record<BannerKind, string> = {
   text: "Chữ và ảnh sản phẩm",
@@ -105,7 +106,7 @@ function PictureField({
   onBusy,
 }: {
   control: Control<Values>;
-  name: "imageUrl" | "mobileImageUrl";
+  name: PictureName;
   label: string;
   onChange: (url: string) => void;
   onBusy: (busy: boolean) => void;
@@ -115,8 +116,8 @@ function PictureField({
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem>
-          <FormLabel>{label}</FormLabel>
+        <FormItem role="group" aria-label={label} data-picture={name}>
+          <p className="text-sm font-medium leading-none">{label}</p>
           {field.value && (
             <div className="flex items-center gap-3">
               <Image
@@ -138,7 +139,7 @@ function PictureField({
           )}
           <UploadButton
             endpoint="bannerUploader"
-            className="items-start ut-button:h-11 ut-button:bg-primary ut-allowed-content:text-muted-foreground"
+            className="items-start ut-button:h-11 ut-button:bg-primary ut-button:text-primary-foreground ut-allowed-content:text-muted-foreground"
             content={{
               button: ({ ready, isUploading }) =>
                 isUploading
@@ -193,8 +194,11 @@ export default function BannerForm({
   const values = form.watch();
   const isImage = values.kind === "image";
   // A save during an upload would store the banner without the new picture.
-  const [uploads, setUploads] = useState(0);
-  const onBusy = (busy: boolean) => setUploads((n) => n + (busy ? 1 : -1));
+  // One flag for each picture: a refused file reports an error without a begin.
+  const [busy, setBusy] = useState<Partial<Record<PictureName, boolean>>>({});
+  const uploading = Boolean(busy.imageUrl || busy.mobileImageUrl);
+  const onBusy = (name: PictureName) => (value: boolean) =>
+    setBusy((current) => ({ ...current, [name]: value }));
 
   // The form is below the list: the focus shows where the edit happens.
   const { setFocus } = form;
@@ -217,7 +221,36 @@ export default function BannerForm({
     },
   });
 
-  const setPicture = (name: "imageUrl" | "mobileImageUrl") => (url: string) =>
+  const submit = form.handleSubmit(
+    (data) => execute(data),
+    (errors) => {
+      // The upload button is not a field that the form can focus.
+      const first = Object.keys(errors)[0];
+      if (first === "imageUrl" || first === "mobileImageUrl") {
+        document
+          .querySelector<HTMLInputElement>(`[data-picture="${first}"] input`)
+          ?.focus();
+      }
+    }
+  );
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    // A half-filled date box has the value "", which would mean "now".
+    const halfFilled = Array.from(
+      event.currentTarget.querySelectorAll<HTMLInputElement>(
+        "input[type=datetime-local]"
+      )
+    ).filter((input) => input.validity.badInput);
+    if (halfFilled.length === 0) return submit(event);
+    event.preventDefault();
+    for (const { name } of halfFilled) {
+      form.setError(name as "startsAt" | "endsAt", {
+        message: "Bạn điền đủ ngày và giờ, hoặc xóa trắng ô này.",
+      });
+    }
+    halfFilled[0].focus();
+  };
+
+  const setPicture = (name: PictureName) => (url: string) =>
     form.setValue(name, url, { shouldDirty: true, shouldValidate: true });
 
   const preview: BannerView = {
@@ -243,7 +276,7 @@ export default function BannerForm({
         <Form {...form}>
           <form
             noValidate
-            onSubmit={form.handleSubmit((data) => execute(data))}
+            onSubmit={onSubmit}
             className="space-y-4"
           >
             <FormField
@@ -314,7 +347,7 @@ export default function BannerForm({
               name="imageUrl"
               label={isImage ? "Ảnh desktop" : "Ảnh sản phẩm"}
               onChange={setPicture("imageUrl")}
-              onBusy={onBusy}
+              onBusy={onBusy("imageUrl")}
             />
             {isImage && (
               <PictureField
@@ -322,7 +355,7 @@ export default function BannerForm({
                 name="mobileImageUrl"
                 label="Ảnh mobile (không bắt buộc)"
                 onChange={setPicture("mobileImageUrl")}
-                onBusy={onBusy}
+                onBusy={onBusy("mobileImageUrl")}
               />
             )}
             <TextField
@@ -389,9 +422,9 @@ export default function BannerForm({
               <Button
                 type="submit"
                 className="h-11"
-                disabled={uploads > 0 || status === "executing"}
+                disabled={uploading || status === "executing"}
               >
-                {uploads > 0 ? "Đang tải ảnh…" : "Lưu"}
+                {uploading ? "Đang tải ảnh…" : "Lưu"}
               </Button>
               {banner && (
                 <Button

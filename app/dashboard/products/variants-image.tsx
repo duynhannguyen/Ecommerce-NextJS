@@ -46,7 +46,7 @@ const VariantsImages = () => {
             <FormLabel>Ảnh</FormLabel>
             <FormControl>
               <UploadDropzone
-                className="ut-allowed-content:text-secondary-foreground ut-label:text-primary ut-upload-icon:text-primary/50  hover:bg-primary/10 transition-all duration-500 ease-in-out border-secondary ut-button:bg-primary ut-button:ut-readying:bg-secondary "
+                className="ut-allowed-content:text-secondary-foreground ut-label:text-primary ut-upload-icon:text-primary/50  hover:bg-primary/10 transition-all duration-500 ease-in-out border-secondary ut-button:bg-primary ut-button:text-primary-foreground ut-button:ut-readying:bg-secondary "
                 endpoint="variantUploader"
                 config={{
                   mode: "auto",

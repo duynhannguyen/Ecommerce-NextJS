@@ -200,7 +200,7 @@ export default function CategoryForm({
                   )}
                   <UploadButton
                     endpoint="categoryUploader"
-                    className="items-start ut-button:bg-primary"
+                    className="items-start ut-button:bg-primary ut-button:text-primary-foreground"
                     content={{
                       button: ({ ready, isUploading }) =>
                         isUploading

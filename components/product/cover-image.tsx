@@ -42,7 +42,7 @@ export default function CoverImage({
   const [ready, setReady] = useState(src);
   const waiting = src !== ready;
   const picture = cn(
-    "transition-transform duration-[450ms] ease-bounce-out motion-safe:[@media(hover:hover)]:group-hover:-rotate-[5deg] motion-safe:[@media(hover:hover)]:group-hover:scale-[1.07]",
+    "transition-transform [transition-duration:450ms] ease-bounce-out motion-safe:[@media(hover:hover)]:group-hover:-rotate-[5deg] motion-safe:[@media(hover:hover)]:group-hover:scale-[1.07]",
     fit === "cover"
       ? "rounded-cover object-cover"
       : "object-contain mix-blend-multiply",

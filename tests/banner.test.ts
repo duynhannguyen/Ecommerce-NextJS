@@ -58,6 +58,8 @@ describe("isSafeHref", () => {
     "//evil.com",
     "http://a.vn",
     "/\\evil.com",
+    "/..//evil.com",
+    "/.//evil.com",
     " ",
     "https://",
     "https:///evil.com",
@@ -223,9 +225,16 @@ describe("database", () => {
 
   test("banner không còn", async () => {
     const gone = { error: "Không tìm thấy banner này." };
-    expect((await saveBanner(input({ id: 999 })))?.data).toEqual(gone);
-    expect((await toggleBanner({ id: 999, active: true }))?.data).toEqual(gone);
-    expect((await deleteBanner({ id: 999 }))?.data).toEqual(gone);
+    for (const action of [
+      () => saveBanner(input({ id: 999 })),
+      () => toggleBanner({ id: 999, active: true }),
+      () => deleteBanner({ id: 999 }),
+    ]) {
+      revalidatePath.mockClear();
+      expect((await action())?.data).toEqual(gone);
+      // Another admin deleted it: the old list must go.
+      expect(revalidatePath).toHaveBeenCalledWith("/dashboard/banners");
+    }
     expect(await rows()).toEqual([]);
   });
 

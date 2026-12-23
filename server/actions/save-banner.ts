@@ -22,7 +22,11 @@ const saveBanner = adminAction
         .set(values)
         .where(eq(banner.id, id))
         .returning({ id: banner.id });
-      if (!saved) return { error: "Không tìm thấy banner này." };
+      if (!saved) {
+        // The list on the screen is old.
+        revalidateBanners();
+        return { error: "Không tìm thấy banner này." };
+      }
     } else {
       const [last] = await db.select({ order: max(banner.order) }).from(banner);
       await db

@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, Pencil, Trash } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -55,6 +55,7 @@ export default function BannerList({ banners }: { banners: BannerListRow[] }) {
   const [created, setCreated] = useState(0);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<BannerListRow | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const editing = banners.find((row) => row.id === editingId);
   const live = banners.filter((row) => row.status === "live").length;
 
@@ -71,9 +72,11 @@ export default function BannerList({ banners }: { banners: BannerListRow[] }) {
     run("Đang lưu...", () =>
       toggleBanner({ id: row.id, active: !row.active })
     );
-  const remove = (id: number) => {
+  const remove = async (id: number) => {
     setDeleting(null);
-    run("Đang xóa banner...", () => deleteBanner({ id }));
+    await run("Đang xóa banner...", () => deleteBanner({ id }));
+    // The button that had the focus is gone with its row.
+    listRef.current?.focus();
   };
 
   return (
@@ -86,7 +89,13 @@ export default function BannerList({ banners }: { banners: BannerListRow[] }) {
             giờ Việt Nam.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent
+          ref={listRef}
+          tabIndex={-1}
+          role="group"
+          aria-label="Danh sách banner"
+          className="focus-visible:outline-none"
+        >
           {live > MAX_LIVE_BANNERS && (
             <p role="status" className="mb-2 text-sm font-semibold text-warning">
               Chỉ {MAX_LIVE_BANNERS} banner đầu được hiện.

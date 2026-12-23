@@ -84,7 +84,13 @@ export function isSafeHref(href: string): boolean {
   const value = href.trim();
   // Browsers drop tabs and new lines and read "\" as "/", so "/\t/x" is "//x".
   if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029\\]/.test(value)) return false;
-  if (value.startsWith("/")) return !value.startsWith("//");
+  if (value.startsWith("/")) {
+    // "/..//x" only turns into "//x" when the dots are resolved.
+    return (
+      !value.startsWith("//") &&
+      !new URL(value, "http://n").pathname.startsWith("//")
+    );
+  }
   if (!/^https:\/\/[^/?#]/i.test(value)) return false;
   try {
     const { username, password } = new URL(value);

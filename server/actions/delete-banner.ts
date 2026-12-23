@@ -14,8 +14,9 @@ const deleteBanner = adminAction
       .delete(banner)
       .where(eq(banner.id, id))
       .returning({ id: banner.id });
-    if (!deleted) return { error: "Không tìm thấy banner này." };
+    // Also when it is gone: the list on the screen is old.
     revalidateBanners();
+    if (!deleted) return { error: "Không tìm thấy banner này." };
     return { success: "Đã xóa banner." };
   });
 
