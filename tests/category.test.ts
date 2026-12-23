@@ -100,6 +100,8 @@ describe("saveCategory", () => {
         "/dashboard/categories",
       ])
     );
+    // The header and the footer of every page list the categories.
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 
   test("đổi tên không đổi slug, ô trống thì xóa mô tả", async () => {
@@ -206,6 +208,8 @@ describe("deleteCategory", () => {
     expect(revalidated()).toEqual(
       expect.arrayContaining(["/", "/danh-muc/sach", "/sitemap.xml"])
     );
+    // The header and the footer of every page list the categories.
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 });
 
@@ -219,8 +223,11 @@ describe("reorderCategories", () => {
     reorderCategories({ id: await idOf(name), direction });
 
   test("lên và xuống", async () => {
+    revalidatePath.mockClear();
     await move("Ca", "up");
     expect(await names()).toEqual(["An", "Ca", "Ba"]);
+    // The header and the footer of every page list the categories.
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
     await move("An", "down");
     expect(await names()).toEqual(["Ca", "An", "Ba"]);
     expect(revalidated()).toContain("/");

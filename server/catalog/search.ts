@@ -1,19 +1,10 @@
 import "server-only";
 import { SQL, sql } from "drizzle-orm";
+import { normalizeQuery } from "@/lib/search-query";
 import type { Db } from "../db-types";
 import { Product, productVariants, variantsTags } from "../schema";
 import { listProducts } from "./queries";
 import type { ProductCard } from "./types";
-
-export const MAX_QUERY_LENGTH = 80;
-
-/** What the search reads from a text that a customer typed. */
-export function normalizeQuery(query: string): string {
-  // Postgres rejects a NUL byte.
-  const clean = query.replace(/\0/g, "").trim().normalize("NFC");
-  // By code point: half of an emoji is not valid text.
-  return Array.from(clean).slice(0, MAX_QUERY_LENGTH).join("").trim();
-}
 
 /** The same for a word and for the text: no case, no accents, "đ" is "d". */
 const fold = (text: SQL) => sql`lower(unaccent(normalize(${text}, NFC)))`;

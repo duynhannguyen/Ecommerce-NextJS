@@ -103,6 +103,11 @@
     scroll-padding-top: var(--header-height);
   }
 
+  /* The header is inside the padding: typing in it would scroll the page. */
+  html:has([data-site-header]:focus-within) {
+    scroll-padding-top: 0;
+  }
+
   @media (max-height: 500px) {
     html {
       scroll-padding-top: 0;

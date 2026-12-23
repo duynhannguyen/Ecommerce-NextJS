@@ -3,12 +3,13 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import SearchBox from "@/components/catalog/search-box";
+import { normalizeQuery } from "@/lib/search-query";
 
 const SEARCH_PATH = "/tim-kiem";
 
 function QuerySearchBox() {
   const query = useSearchParams().get("q") ?? "";
-  return <SearchBox defaultValue={query.trim().slice(0, 80)} />;
+  return <SearchBox defaultValue={normalizeQuery(query)} />;
 }
 
 /**

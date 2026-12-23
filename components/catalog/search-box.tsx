@@ -23,7 +23,7 @@ export default function SearchBox({
   defaultValue?: string;
 }) {
   const router = useRouter();
-  // The header keeps this box when the visitor changes pages.
+  // The header keeps this box between pages, except to or from the search page.
   const pathname = usePathname();
   const listId = useId();
   const [value, setValue] = useState(defaultValue);

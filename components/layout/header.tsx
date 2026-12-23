@@ -17,7 +17,7 @@ export default async function Header() {
   return (
     // Not sticky on a short screen (a phone on its side), where it would cover
     // too much of the page.
-    <header className="sticky top-0 z-40 border-b bg-background [@media(max-height:500px)]:static">
+    <header data-site-header className="sticky top-0 z-40 border-b bg-background [@media(max-height:500px)]:static">
       <div className="mx-auto max-w-8xl">
         <div className="flex flex-wrap items-center gap-x-1 px-4 sm:gap-x-3 md:h-[72px] md:flex-nowrap md:gap-x-4 md:px-12">
           <Link

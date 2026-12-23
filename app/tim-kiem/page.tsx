@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import ProductGrid from "@/components/catalog/product-grid";
 import { db } from "@/server";
 import { listProducts } from "@/server/catalog/queries";
-import { normalizeQuery, searchWithMatch } from "@/server/catalog/search";
+import { normalizeQuery } from "@/lib/search-query";
+import { searchWithMatch } from "@/server/catalog/search";
 
 export const metadata: Metadata = {
   title: "Tìm kiếm",
