@@ -36,9 +36,8 @@ type ProductColumn = {
 const toggleHidden = (
   kind: "product" | "variant",
   id: number,
-  hidden: boolean
-) =>
-  runWithToast("Đang lưu...", () => setHidden({ kind, id, hidden }));
+  hidden: boolean,
+) => runWithToast("Đang lưu...", () => setHidden({ kind, id, hidden }));
 
 const VariantRow = ({ variant }: { variant: VariantWithHeld }) => {
   const name = variant.productType;
@@ -122,7 +121,7 @@ const ActionCell = ({ row }: { row: Row<ProductColumn> }) => {
           className=" dark:focus:bg-destructive focus:bg-destructive/50 cursor-pointer "
           onClick={() =>
             runWithToast("Đang xóa sản phẩm...", () =>
-              deleteProduct({ id: product.id })
+              deleteProduct({ id: product.id }),
             )
           }
         >
@@ -173,7 +172,11 @@ export const columns: ColumnDef<ProductColumn>[] = [
     cell: ({ row }) => {
       const prices = parseInt(row.getValue("price"));
 
-      return <div className="whitespace-nowrap text-xs font-medium">{formatPrice(prices)}</div>;
+      return (
+        <div className="whitespace-nowrap text-xs font-medium">
+          {formatPrice(prices)}
+        </div>
+      );
     },
   },
   {

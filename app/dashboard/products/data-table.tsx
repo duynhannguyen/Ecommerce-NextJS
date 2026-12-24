@@ -74,97 +74,97 @@ export function DataTable<TData extends { id: number }, TValue>({
   }, [lastPage, pagination.pageIndex]);
 
   return (
-      <Card>
-        <CardHeader>
-          <CardTitle as="h1">Sản phẩm của bạn</CardTitle>
-          <CardDescription>
-            Sửa, ẩn, xóa sản phẩm và cập nhật tồn kho. Số còn bán được, không tính
-            hàng đang giữ.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="max-sm:px-3">
+    <Card>
+      <CardHeader>
+        <CardTitle as="h1">Sản phẩm của bạn</CardTitle>
+        <CardDescription>
+          Sửa, ẩn, xóa sản phẩm và cập nhật tồn kho. Số còn bán được, không tính
+          hàng đang giữ.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="max-sm:px-3">
+        <div>
           <div>
-            <div>
-              <Input
-                placeholder="Tìm theo tên"
-                aria-label="Tìm sản phẩm theo tên"
-                value={
-                  (table.getColumn("title")?.getFilterValue() as string) ?? ""
-                }
-                onChange={(e) => {
-                  table.getColumn("title")?.setFilterValue(e.target.value);
-                  table.setPageIndex(0);
-                }}
-              />
-            </div>
-            <Table label="Danh sách sản phẩm">
-              <TableHeader>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => {
-                      return (
-                        <TableHead key={header.id}>
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(
-                                header.column.columnDef.header,
-                                header.getContext()
-                              )}
-                        </TableHead>
-                      );
-                    })}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody>
-                {table.getRowModel().rows?.length ? (
-                  table.getRowModel().rows.map((row) => (
-                    <TableRow
-                      key={row.id}
-                      data-state={row.getIsSelected() && "selected"}
-                    >
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext()
-                          )}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={columns.length}
-                      className="h-24 text-center"
-                    >
-                      Không có sản phẩm nào.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            <div className="flex flex-wrap items-center justify-end gap-4 pt-4">
-              <Button
-                variant={"outline"}
-                disabled={!table.getCanPreviousPage()}
-                onClick={() => table.previousPage()}
-              >
-                <ChevronLeftIcon className="w-4 h-4" />
-                <span>Trang trước</span>
-              </Button>
-              <Button
-                variant={"outline"}
-                disabled={!table.getCanNextPage()}
-                onClick={() => table.nextPage()}
-              >
-                <span>Trang sau</span>
-                <ChevronRightIcon className="w-4 h-4" />
-              </Button>
-            </div>
+            <Input
+              placeholder="Tìm theo tên"
+              aria-label="Tìm sản phẩm theo tên"
+              value={
+                (table.getColumn("title")?.getFilterValue() as string) ?? ""
+              }
+              onChange={(e) => {
+                table.getColumn("title")?.setFilterValue(e.target.value);
+                table.setPageIndex(0);
+              }}
+            />
           </div>
-        </CardContent>
-      </Card>
+          <Table label="Danh sách sản phẩm">
+            <TableHeader>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => {
+                    return (
+                      <TableHead key={header.id}>
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )}
+                      </TableHead>
+                    );
+                  })}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {table.getRowModel().rows?.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    data-state={row.getIsSelected() && "selected"}
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell key={cell.id}>
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
+                        )}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-24 text-center"
+                  >
+                    Không có sản phẩm nào.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+          <div className="flex flex-wrap items-center justify-end gap-4 pt-4">
+            <Button
+              variant={"outline"}
+              disabled={!table.getCanPreviousPage()}
+              onClick={() => table.previousPage()}
+            >
+              <ChevronLeftIcon className="w-4 h-4" />
+              <span>Trang trước</span>
+            </Button>
+            <Button
+              variant={"outline"}
+              disabled={!table.getCanNextPage()}
+              onClick={() => table.nextPage()}
+            >
+              <span>Trang sau</span>
+              <ChevronRightIcon className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

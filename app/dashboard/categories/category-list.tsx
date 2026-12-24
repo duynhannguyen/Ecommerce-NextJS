@@ -65,63 +65,65 @@ export default function CategoryList({ categories }: { categories: Row[] }) {
                 className="flex flex-col gap-2 py-3 md:flex-row md:items-center"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                {row.image && (
-                  <Image
-                    src={row.image}
-                    alt=""
-                    width={40}
-                    height={40}
-                    className="h-10 w-10 rounded-md object-cover"
-                  />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium [overflow-wrap:anywhere]">{row.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    /danh-muc/{row.slug} · {row.products} sản phẩm
-                  </p>
-                </div>
+                  {row.image && (
+                    <Image
+                      src={row.image}
+                      alt=""
+                      width={40}
+                      height={40}
+                      className="h-10 w-10 rounded-md object-cover"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium [overflow-wrap:anywhere]">
+                      {row.name}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      /danh-muc/{row.slug} · {row.products} sản phẩm
+                    </p>
+                  </div>
                 </div>
                 <div className="flex justify-end gap-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-11 w-11 p-0"
-                  aria-label={`Đưa danh mục ${row.name} lên`}
-                  disabled={busy || index === 0}
-                  onClick={() => move(row.id, "up")}
-                >
-                  <ArrowUp aria-hidden="true" className="h-4 w-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-11 w-11 p-0"
-                  aria-label={`Đưa danh mục ${row.name} xuống`}
-                  disabled={busy || index === categories.length - 1}
-                  onClick={() => move(row.id, "down")}
-                >
-                  <ArrowDown aria-hidden="true" className="h-4 w-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-11 w-11 p-0"
-                  aria-label={`Sửa danh mục ${row.name}`}
-                  disabled={busy}
-                  onClick={() => setEditingId(row.id)}
-                >
-                  <Pencil aria-hidden="true" className="h-4 w-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-11 w-11 p-0"
-                  aria-label={`Xóa danh mục ${row.name}`}
-                  disabled={busy}
-                  onClick={() => setDeleting(row)}
-                >
-                  <Trash aria-hidden="true" className="h-4 w-4" />
-                </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-11 w-11 p-0"
+                    aria-label={`Đưa danh mục ${row.name} lên`}
+                    disabled={busy || index === 0}
+                    onClick={() => move(row.id, "up")}
+                  >
+                    <ArrowUp aria-hidden="true" className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-11 w-11 p-0"
+                    aria-label={`Đưa danh mục ${row.name} xuống`}
+                    disabled={busy || index === categories.length - 1}
+                    onClick={() => move(row.id, "down")}
+                  >
+                    <ArrowDown aria-hidden="true" className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-11 w-11 p-0"
+                    aria-label={`Sửa danh mục ${row.name}`}
+                    disabled={busy}
+                    onClick={() => setEditingId(row.id)}
+                  >
+                    <Pencil aria-hidden="true" className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-11 w-11 p-0"
+                    aria-label={`Xóa danh mục ${row.name}`}
+                    disabled={busy}
+                    onClick={() => setDeleting(row)}
+                  >
+                    <Trash aria-hidden="true" className="h-4 w-4" />
+                  </Button>
                 </div>
               </li>
             ))}

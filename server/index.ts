@@ -23,7 +23,8 @@ export const db = connect({ cache: "no-store" });
 export const pageDb = connect({});
 
 /**
- * Only for the categories of the header and the footer, which are on every page.
+ * Only for what every page reads: the categories of the header and the footer, and
+ * the newest products of the 404 page.
  * A no-store read would make every page dynamic, and a read without a rule can
  * stay forever on a page without revalidate.
  */

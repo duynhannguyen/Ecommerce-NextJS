@@ -55,7 +55,7 @@ const usersOf = (client: string) =>
     .filter((file) => readFileSync(file, "utf8").includes(client))
     .sort();
 
-test("chỉ header và footer dùng headerDb", () => {
+test("chỉ phần có trên mọi trang (header, footer, 404) dùng headerDb", () => {
   // The root layout reads the categories on every page, static or dynamic.
   expect(usersOf("headerDb")).toEqual(["server/catalog/nav.ts"]);
 });

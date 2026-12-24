@@ -157,6 +157,8 @@ export default function FilterBar({ products }: { products: ProductCard[] }) {
   const tags = uniqueTags(products.flatMap((product) => product.tags));
   const found = applyFilter(products, filter);
   const active = countFilters(filter);
+  // A new number gives new fields, without the error of the old price.
+  const [resets, setResets] = useState(0);
 
   // Next.js reads the new URL. replaceState adds no history entry.
   const show = (next: Filter) => {
@@ -167,7 +169,13 @@ export default function FilterBar({ products }: { products: ProductCard[] }) {
       query ? `?${query}` : window.location.pathname,
     );
   };
-  const fields = <FilterFields filter={filter} tags={tags} show={show} />;
+  const clear = () => {
+    setResets((count) => count + 1);
+    show({});
+  };
+  const fields = (
+    <FilterFields key={resets} filter={filter} tags={tags} show={show} />
+  );
 
   return (
     <>
@@ -203,7 +211,7 @@ export default function FilterBar({ products }: { products: ProductCard[] }) {
                 type="button"
                 variant="outline"
                 className="h-11"
-                onClick={() => show({})}
+                onClick={clear}
               >
                 Bỏ lọc
               </Button>
@@ -221,7 +229,7 @@ export default function FilterBar({ products }: { products: ProductCard[] }) {
       ) : (
         <div className="flex flex-col items-center gap-4 py-16 text-muted-foreground">
           <p>Không có món nào hợp bộ lọc này</p>
-          <Button type="button" variant="secondary" onClick={() => show({})}>
+          <Button type="button" variant="secondary" onClick={clear}>
             Bỏ lọc
           </Button>
         </div>
