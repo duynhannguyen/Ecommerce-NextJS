@@ -24,10 +24,12 @@ export function buildShelves(
 export const pictureOf = (product: ProductCard | undefined) =>
   product?.variants.find((variant) => variant.images.length > 0)?.images[0].url;
 
-/** What the big box shows when no banner runs: the newest product. */
-export function fallbackBanner(
-  newest: ProductCard | undefined,
-): BannerView | null {
+/**
+ * What the big box shows when no banner runs: the newest product that has a
+ * picture. `products` has the newest first.
+ */
+export function fallbackBanner(products: ProductCard[]): BannerView | null {
+  const newest = products.find((product) => pictureOf(product));
   const imageUrl = pictureOf(newest);
   if (!newest || !imageUrl) return null;
   return {

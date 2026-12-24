@@ -31,7 +31,7 @@ export default async function Home() {
       </h1>
       <Hero
         banners={banners}
-        fallback={fallbackBanner(products[0])}
+        fallback={fallbackBanner(products)}
         categories={categories}
         products={products}
       />

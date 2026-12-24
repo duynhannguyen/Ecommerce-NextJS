@@ -49,7 +49,7 @@ const setUp = (cartRect = rect(900, 10, 100, 40)) => {
   cart.getBoundingClientRect = () => cartRect;
 };
 
-const clones = () => document.querySelectorAll<HTMLImageElement>("[data-fly]");
+const clones = () => document.querySelectorAll<HTMLElement>("[data-fly]");
 const flights = () =>
   runs.filter(({ frames }) => String(frames.at(-1)?.transform).includes("px"));
 const bounces = () =>
@@ -101,10 +101,10 @@ test("animate ném lỗi thì ảnh bản sao vẫn được dọn", async () =>
 test("bản sao chỉ là ảnh: ẩn với trình đọc màn hình, không chặn chuột", async () => {
   const done = flyToCart(source);
   const [clone] = Array.from(clones());
-  expect(clone.tagName).toBe("IMG");
+  const image = clone.querySelector("img")!;
   expect(clone.id).toBe("");
   expect(clone.getAttribute("aria-hidden")).toBe("true");
-  expect(clone.alt).toBe("");
+  expect(image.alt).toBe("");
   expect(clone.style.pointerEvents).toBe("none");
   expect(clone.style.position).toBe("fixed");
   // Three points: the middle one is higher than the straight line.
@@ -115,6 +115,19 @@ test("bản sao chỉ là ảnh: ẩn với trình đọc màn hình, không ch�
   flights()[0].finish();
   await done;
   expect(clones()).toHaveLength(0);
+});
+
+test("ảnh bay mang theo nền ô: nền trang tối không nuốt ảnh bút", async () => {
+  source.style.backgroundColor = "rgb(190, 238, 212)";
+  source.querySelector("img")!.style.mixBlendMode = "multiply";
+  const done = flyToCart(source);
+  const [clone] = Array.from(clones());
+  expect(clone.style.backgroundColor).toBe("rgb(190, 238, 212)");
+  // The blend is inside the copy. On the copy it would darken into the page.
+  expect(clone.style.mixBlendMode).toBe("");
+  expect(clone.querySelector("img")!.style.mixBlendMode).toBe("multiply");
+  flights()[0].finish();
+  await done;
 });
 
 test("giỏ cuộn khỏi màn hình thì điểm đến được kéo vào trong màn hình", async () => {

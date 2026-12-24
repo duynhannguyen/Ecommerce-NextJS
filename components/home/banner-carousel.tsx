@@ -82,7 +82,8 @@ export default function BannerCarousel({
     const wait = Math.min(Math.max(nextEnd - Date.now(), 0), MAX_WAIT);
     const timer = setTimeout(() => setNow(Date.now()), wait);
     return () => clearTimeout(timer);
-  }, [now, nextEnd]);
+    // `hidden`: a timer can be late after the device sleeps.
+  }, [now, nextEnd, hidden]);
 
   const [position, setPosition] = useState(0);
   const index = position < count ? position : 0;
@@ -91,12 +92,21 @@ export default function BannerCarousel({
   const [stopped, setStopped] = useState(false);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
+  const [touch, setTouch] = useState(false);
   const track = useRef<HTMLDivElement>(null);
   const settle = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(settle.current), []);
+  // The row can scroll before the script runs, and then no event says so.
+  useEffect(() => {
+    const element = track.current;
+    if (element?.clientWidth) {
+      setPosition(Math.round(element.scrollLeft / element.clientWidth));
+    }
+  }, []);
 
   const many = mounted && count > 1;
-  const playing = many && !reduced && !stopped && !hover && !focus && !hidden;
+  const playing =
+    many && !reduced && !stopped && !hover && !focus && !touch && !hidden;
 
   const arrive = (next: number) => {
     if (next === index) return;
@@ -142,6 +152,10 @@ export default function BannerCarousel({
       className="relative h-full min-w-0 overflow-hidden rounded-tile"
       onPointerEnter={hold(true)}
       onPointerLeave={hold(false)}
+      // The row must not move under a finger.
+      onTouchStart={() => setTouch(true)}
+      onTouchEnd={() => setTouch(false)}
+      onTouchCancel={() => setTouch(false)}
       onFocus={() => setFocus(true)}
       onBlur={(event: FocusEvent) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocus(false);

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
 import { act } from "react-dom/test-utils";
-import { createRoot, type Root } from "react-dom/client";
+import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import BannerCarousel from "@/components/home/banner-carousel";
@@ -73,8 +73,10 @@ test("kệ: bỏ danh mục dưới 2 món, mỗi kệ tối đa 4, giữ thứ 
 });
 
 test("banner thay thế: từ món mới nhất, không có món thì null", () => {
-  expect(fallbackBanner(undefined)).toBeNull();
-  expect(fallbackBanner(product(5))).toMatchObject({
+  expect(fallbackBanner([])).toBeNull();
+  expect(fallbackBanner([product(9, 1, false)])).toBeNull();
+  // The newest product has no picture: the next one with a picture.
+  expect(fallbackBanner([product(9, 1, false), product(5)])).toMatchObject({
     kind: "text",
     title: "Món 5",
     buttonLabel: "Xem ngay",
@@ -284,6 +286,34 @@ test("giảm chuyển động: không tự chạy, không có nút dừng", asyn
   await tick(30000);
   expect(current()).toBe(0);
   expect(named("Banner 2 trong 3")).not.toBeNull();
+});
+
+test("vuốt trước khi trang chạy script thì slide đang thấy không bị khóa", async () => {
+  const server = document.body.appendChild(document.createElement("div"));
+  server.innerHTML = renderToStaticMarkup(carousel(three));
+  server.querySelector("[data-slide]")!.parentElement!.scrollLeft = 300;
+  let hydrated!: Root;
+  await act(async () => {
+    hydrated = hydrateRoot(server, carousel(three));
+  });
+  expect(
+    Array.from(server.querySelectorAll("[data-slide]"), (s) =>
+      s.hasAttribute("inert"),
+    ),
+  ).toEqual([true, false, true]);
+  act(() => hydrated.unmount());
+  server.remove();
+});
+
+test("ngón tay đang chạm thì không tự chuyển", async () => {
+  await show(three);
+  const region = host.querySelector("section")!;
+  await fire(region, new Event("touchstart", { bubbles: true }));
+  await tick(30000);
+  expect(current()).toBe(0);
+  await fire(region, new Event("touchend", { bubbles: true }));
+  await tick(6000);
+  expect(current()).toBe(1);
 });
 
 test("một banner thì không có điều khiển", async () => {

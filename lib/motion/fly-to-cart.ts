@@ -13,6 +13,18 @@ function endPoint(target: Element) {
   };
 }
 
+/** The colour of the tile behind a picture, or "" on a bare page. */
+function tileColor(picture: Element) {
+  for (let node = picture.parentElement; node; node = node.parentElement) {
+    if (node === document.body) break;
+    const color = getComputedStyle(node).backgroundColor;
+    if (color && color !== "transparent" && color !== "rgba(0, 0, 0, 0)") {
+      return color;
+    }
+  }
+  return "";
+}
+
 /**
  * A copy of the picture in `from` flies into `[data-cart-target]`. It always
  * resolves and removes the copy. The cart itself does not wait for it.
@@ -31,14 +43,26 @@ export async function flyToCart(
   if (document.querySelectorAll("[data-fly]").length >= MAX_FLYING) return;
 
   const box = picture.getBoundingClientRect();
-  const copy = picture.cloneNode() as HTMLImageElement;
+  const image = picture.cloneNode() as HTMLImageElement;
   // The file that is on the screen: no second request.
-  if (picture.currentSrc) copy.src = picture.currentSrc;
-  for (const name of ["id", "srcset", "sizes", "loading", "class"]) {
-    copy.removeAttribute(name);
+  if (picture.currentSrc) image.src = picture.currentSrc;
+  for (const name of ["id", "srcset", "sizes", "loading", "class", "style"]) {
+    image.removeAttribute(name);
   }
   const style = getComputedStyle(picture);
-  copy.alt = "";
+  image.alt = "";
+  Object.assign(image.style, {
+    width: "100%",
+    height: "100%",
+    maxWidth: "none",
+    objectFit: style.objectFit || "cover",
+    // The white of a pen picture stays invisible on the way too.
+    mixBlendMode: style.mixBlendMode || "normal",
+  });
+  // The picture takes its tile with it: over a dark page a blend has nothing
+  // light to blend into.
+  const copy = document.createElement("div");
+  copy.append(image);
   copy.setAttribute("aria-hidden", "true");
   copy.setAttribute("data-fly", "");
   Object.assign(copy.style, {
@@ -47,10 +71,8 @@ export async function flyToCart(
     top: `${box.top}px`,
     width: `${box.width}px`,
     height: `${box.height}px`,
-    maxWidth: "none",
-    objectFit: style.objectFit || "cover",
-    // The white of a pen picture stays invisible on the way too.
-    mixBlendMode: style.mixBlendMode || "normal",
+    backgroundColor: tileColor(picture),
+    overflow: "hidden",
     borderRadius: "6px",
     pointerEvents: "none",
     zIndex: "60",
