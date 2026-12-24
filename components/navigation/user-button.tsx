@@ -2,7 +2,7 @@
 
 import { signOut } from "next-auth/react";
 import type { Account } from "./account-menu";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/user-avatar";
 
 import {
   DropdownMenu,
@@ -12,7 +12,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import Image from "next/image";
 import { LogOut, SettingsIcon, TruckIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -25,37 +24,15 @@ const UserButton = ({ user }: { user: Account }) => {
           aria-label="Tài khoản của bạn"
           className="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Avatar className="bg-primary/25 w-7 h-7 ">
-            {user.image && (
-              <Image
-                src={user.image}
-                alt={user.name ?? "Ảnh đại diện"}
-                fill={true}
-                sizes="(max-width: 40px) 100vw, (max-width: 40) 50vw, 33vw"
-                priority={true}
-              />
-            )}
-            {!user.image && (
-              <AvatarFallback>
-                <div className="font-bold ">
-                  {user.name?.charAt(0).toLocaleUpperCase()}
-                </div>
-              </AvatarFallback>
-            )}
-          </Avatar>
+          <UserAvatar
+            src={user.image}
+            name={user.name}
+            className="h-7 w-7"
+          />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-64 p-6 " align="end">
           <div className="mb-4 p-4 flex flex-col gap-1 items-center rounded-lg  bg-primary/10">
-            {user.image && (
-              <Image
-                className="rounded-full"
-                src={user.image}
-                alt={user.name ?? "Ảnh đại diện"}
-                width={36}
-                height={36}
-                sizes="36px"
-              />
-            )}
+            <UserAvatar src={user.image} name={user.name} className="h-9 w-9" />
             <p className=" font-bold text-xs"> {user.name} </p>
             <span className="text-xs font-medium text-secondary-foreground ">
               {" "}

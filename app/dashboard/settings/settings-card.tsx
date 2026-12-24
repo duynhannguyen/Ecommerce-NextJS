@@ -22,7 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { SettingSchema } from "@/types/settings-shema";
 import { Button } from "@/components/ui/button";
-import Image from "next/image";
+import { UserAvatar } from "@/components/user-avatar";
 import { Switch } from "@/components/ui/switch";
 import FormError from "@/components/auth/form-error";
 import FormSuccess from "@/components/auth/form-success";
@@ -106,22 +106,11 @@ export default function SettingsCard(session: SettingsForm) {
                 <FormItem>
                   <FormLabel>Ảnh đại diện</FormLabel>
                   <div className="flex items-center gap-4 ">
-                    {!form.getValues("image") && (
-                      <div className=" font-bold">
-                        {session.session.user?.name
-                          ?.charAt(0)
-                          .toLocaleUpperCase()}
-                      </div>
-                    )}
-                    {form.getValues("image") && (
-                      <Image
-                        className="rounded-full "
-                        src={form.getValues("image")!}
-                        width={42}
-                        height={42}
-                        alt="Ảnh đại diện"
-                      />
-                    )}
+                    <UserAvatar
+                      src={form.watch("image")}
+                      name={session.session.user.name}
+                      className="h-11 w-11"
+                    />
                     <UploadButton
                       className=" scale-75 ut-button:ring-primary ut-button:bg-primary ut-button:text-primary-foreground ut-button:duration-500 ut-label:hidden ut-allowed-content:hidden"
                       endpoint="avatarUploader"
@@ -138,7 +127,7 @@ export default function SettingsCard(session: SettingsForm) {
                         form.setError("image", {
                           type: "validate",
                           message:
-                            "Chưa tải được ảnh. Bạn chọn ảnh tối đa 2MB rồi thử lại nhé.",
+                            "Chưa tải được ảnh. Bạn chọn ảnh PNG, JPG hoặc WebP tối đa 2MB nhé.",
                         });
                         setAvatarUploading(false);
                         return;

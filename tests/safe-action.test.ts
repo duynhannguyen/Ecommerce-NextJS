@@ -108,8 +108,21 @@ describe("requireAdmin", () => {
 });
 
 describe("uploadthing", () => {
-  const run = (route: keyof typeof ourFileRouter) =>
-    (ourFileRouter[route]._def.middleware as (opts: object) => Promise<unknown>)({});
+  const run = (
+    route: keyof typeof ourFileRouter,
+    files: { name: string }[] = [],
+  ) =>
+    (ourFileRouter[route]._def.middleware as (opts: object) => Promise<unknown>)({
+      files,
+    });
+
+  test.each([
+    ["variantUploader", admin],
+    ["avatarUploader", user],
+  ] as const)("%s từ chối file SVG", async (route, session) => {
+    authMock.mockResolvedValue(session);
+    await expect(run(route, [{ name: "mat.svg" }])).rejects.toThrow("mat.svg");
+  });
 
   test.each([
     ["variantUploader", null],
