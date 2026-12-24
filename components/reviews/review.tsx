@@ -11,7 +11,7 @@ export default function Reviews({
   reviews: ReviewView[];
 }) {
   return (
-    <section className="py-4">
+    <section className="py-8">
       <div className="flex flex-col justify-stretch gap-2 lg:flex-row lg:gap-12">
         <div className="min-w-0 flex-1">
           <h2 className="mb-4 text-2xl font-bold">Đánh giá sản phẩm</h2>

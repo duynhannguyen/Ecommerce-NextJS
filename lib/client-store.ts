@@ -16,6 +16,10 @@ export type CartState = {
   /** 0 removes the line. */
   setQuantity(variantId: number, quantity: number): void;
   remove(variantId: number): void;
+  /** Puts a removed line back. A line that is there again gets the quantity. */
+  restore(line: CartLineInput, index: number): void;
+  /** Counts the times the whole cart was replaced or cleared. Not saved. */
+  resets: number;
   replace(lines: CartLineInput[]): void;
   clear(): void;
 };
@@ -83,8 +87,23 @@ export const useCartStore = create<CartState>()(
         set((state) => ({
           lines: state.lines.filter((line) => line.variantId !== variantId),
         })),
-      replace: (lines) => set({ lines: cleanLines(lines) }),
-      clear: () => set({ lines: [] }),
+      restore: (line, index) =>
+        set((state) => {
+          const there = state.lines.some((l) => l.variantId === line.variantId);
+          // A line at a place in a full cart would push the last one out.
+          if (!there && cartIsFull(state.lines, line.variantId)) return {};
+          const lines = [...state.lines];
+          // cleanLines adds the two quantities of a line that is there again.
+          lines.splice(there ? lines.length : Math.max(0, index), 0, line);
+          return { lines: cleanLines(lines) };
+        }),
+      resets: 0,
+      replace: (lines) =>
+        set((state) => ({
+          lines: cleanLines(lines),
+          resets: state.resets + 1,
+        })),
+      clear: () => set((state) => ({ lines: [], resets: state.resets + 1 })),
     }),
     {
       name: "cart-storage",

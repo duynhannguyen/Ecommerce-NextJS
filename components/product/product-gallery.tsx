@@ -1,82 +1,109 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
-import {
-  Carousel,
-  CarouselApi,
-  CarouselContent,
-  CarouselItem,
-} from "@/components/ui/carousel";
+import { useRef, useState, type RefObject } from "react";
+import { pictureShape } from "@/lib/tile-color";
 import { cn } from "@/lib/utils";
-import type { VariantView } from "@/server/catalog/types";
+import type { CategoryRef, VariantView } from "@/server/catalog/types";
+import CoverImage from "./cover-image";
 
+/** The share of the tile width that a picture takes. */
+const sizesFor = (part: number) =>
+  [
+    `(min-width: 1408px) ${Math.round(608 * part)}px`,
+    `(min-width: 1024px) calc((50vw - 96px) * ${part})`,
+    `(min-width: 640px) ${Math.round(552 * part)}px`,
+    `calc((100vw - 56px) * ${part})`,
+  ].join(", ");
+
+/** A shorter movement of a finger is a tap. */
+const SWIPE = 40;
+
+/**
+ * One picture on the tile and, for two or more, the small ones below. There are
+ * no hidden slides, so nothing off screen is in the tab order.
+ */
 export default function ProductGallery({
+  title,
+  category,
+  variantId,
   images,
+  pictureRef,
 }: {
+  title: string;
+  category: CategoryRef | null;
+  variantId: number;
   images: VariantView["images"];
+  /** Around the tile: the flying picture starts here. */
+  pictureRef: RefObject<HTMLDivElement>;
 }) {
-  const [api, setApi] = useState<CarouselApi>();
-  const [active, setActive] = useState(0);
+  const [choice, setChoice] = useState({ variantId, index: 0 });
+  // A new variant starts at its first picture.
+  const index = choice.variantId === variantId ? choice.index : 0;
+  const image = images[index] ?? images[0];
+  // The first picture shows at once; every later one fades in.
+  const [first] = useState(image?.url);
+  const [changed, setChanged] = useState(false);
+  if (!changed && image?.url !== first) setChanged(true);
+  const touch = useRef(0);
 
-  useEffect(() => {
-    if (!api) return;
-    const onSelect = () => setActive(api.selectedScrollSnap());
-    api.on("select", onSelect);
-    return () => {
-      api.off("select", onSelect);
-    };
-  }, [api]);
-
-  if (images.length === 0) {
-    return <div className="aspect-video w-full rounded-md bg-muted" />;
-  }
+  const shape = pictureShape(category?.slug);
+  const part = shape.fit === "contain" ? 1 : shape.ratio === "3/4" ? 0.75 : 0.67;
+  const show = (next: number) =>
+    setChoice({
+      variantId,
+      index: (next + images.length) % images.length,
+    });
 
   return (
-    <Carousel setApi={setApi} opts={{ loop: true }}>
-      <CarouselContent>
-        {images.map((image, index) => (
-          <CarouselItem key={image.url}>
-            <div className="relative aspect-video w-full overflow-hidden rounded-md bg-muted/40">
-              <Image
-                priority={index === 0}
-                className="object-contain"
-                fill
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                alt={image.alt}
-                src={image.url}
-              />
-            </div>
-          </CarouselItem>
-        ))}
-      </CarouselContent>
+    <div className="mx-auto w-full max-w-xl lg:max-w-none">
+      <div
+        ref={pictureRef}
+        onTouchStart={(event) => {
+          touch.current = event.touches[0].clientX;
+        }}
+        onTouchEnd={(event) => {
+          const moved = event.changedTouches[0].clientX - touch.current;
+          if (images.length > 1 && Math.abs(moved) > SWIPE) {
+            show(moved < 0 ? index + 1 : index - 1);
+          }
+        }}
+      >
+        <CoverImage
+          {...shape}
+          src={image?.url}
+          alt={image?.alt ?? title}
+          color={category?.color ?? "butter"}
+          priority={!changed}
+          sizes={sizesFor(part)}
+          fade={changed}
+        />
+      </div>
       {images.length > 1 && (
-        <div className="flex gap-3 overflow-x-auto p-1 py-2 [scrollbar-width:thin]">
-          {images.map((image, index) => (
+        <div className="mt-2 flex gap-2 overflow-x-auto p-1 [scrollbar-width:thin]">
+          {images.map(({ url }, at) => (
             <button
               type="button"
-              key={image.url}
-              onClick={() => api?.scrollTo(index)}
-              aria-label={`Xem ảnh ${index + 1}`}
-              aria-current={index === active ? "true" : undefined}
+              key={url}
+              onClick={() => show(at)}
+              aria-label={`Xem ảnh ${at + 1}`}
+              aria-current={at === index ? "true" : undefined}
               className={cn(
-                "relative h-12 w-[72px] shrink-0 overflow-hidden rounded-md border-2 transition-opacity duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                index === active
-                  ? "border-primary opacity-100"
-                  : "border-transparent opacity-70 hover:opacity-100",
+                "relative h-14 w-14 shrink-0 overflow-hidden rounded-cover border-2 bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                at === index ? "border-primary" : "border-transparent",
               )}
             >
               <Image
-                className="object-cover"
-                fill
-                sizes="72px"
+                src={url}
                 alt=""
-                src={image.url}
+                fill
+                sizes="56px"
+                className="object-cover"
               />
             </button>
           ))}
         </div>
       )}
-    </Carousel>
+    </div>
   );
 }

@@ -1,13 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ShoppingBag } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ShoppingBag, X } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { cartCount, useCartStore } from "@/lib/client-store";
 import { cn } from "@/lib/utils";
 import {
   Drawer,
+  DrawerClose,
   DrawerContent,
   DrawerDescription,
   DrawerHeader,
@@ -24,7 +25,23 @@ const CartItems = dynamic(() => import("./cart-items"), {
   ),
 });
 
+const WIDE = "(min-width: 768px)";
+const watchWidth = (changed: () => void) => {
+  const query = window.matchMedia?.(WIDE);
+  query?.addEventListener("change", changed);
+  return () => query?.removeEventListener("change", changed);
+};
+
+/** From the right on a desktop, from the bottom on a phone. */
+const useWide = () =>
+  useSyncExternalStore(
+    watchWidth,
+    () => !!window.matchMedia?.(WIDE).matches,
+    () => false,
+  );
+
 export default function CartDrawer() {
+  const wide = useWide();
   const { cartOpen, setCartOpen } = useCartStore();
   // 0 on the server and during hydration, then the saved cart.
   const itemCount = useCartStore(cartCount);
@@ -43,7 +60,11 @@ export default function CartDrawer() {
   }, []);
 
   return (
-    <Drawer open={cartOpen} onOpenChange={setCartOpen}>
+    <Drawer
+      open={cartOpen}
+      onOpenChange={setCartOpen}
+      direction={wide ? "right" : "bottom"}
+    >
       <DrawerTrigger asChild>
         <Button
           type="button"
@@ -70,16 +91,33 @@ export default function CartDrawer() {
       <p role="status" aria-live="polite" className="sr-only">
         {announcement}
       </p>
-      <DrawerContent className="fixed bottom-0 left-0 max-h-[85vh] overscroll-contain">
-        <DrawerHeader>
-          <DrawerTitle className="text-center">Giỏ hàng</DrawerTitle>
-          <DrawerDescription className="text-center">
+      <DrawerContent
+        className={cn(
+          "mt-0 max-h-[85dvh] overscroll-contain",
+          // The first child is the handle of a bottom drawer.
+          wide &&
+            "inset-x-auto right-0 top-0 h-full max-h-none w-[420px] rounded-l-tile rounded-tr-none [&>div:first-child]:hidden",
+        )}
+      >
+        <DrawerHeader className="flex shrink-0 items-center justify-between gap-2 py-2 text-left">
+          <DrawerTitle className="font-display text-2xl font-bold">
+            Giỏ hàng
+          </DrawerTitle>
+          <DrawerDescription className="sr-only">
             Xem và sửa các món bạn đã chọn.
           </DrawerDescription>
+          <DrawerClose asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Đóng giỏ hàng"
+            >
+              <X aria-hidden="true" size={20} />
+            </Button>
+          </DrawerClose>
         </DrawerHeader>
-        <div className="overflow-y-auto p-4">
-          {cartOpen && <CartItems />}
-        </div>
+        {cartOpen && <CartItems />}
       </DrawerContent>
     </Drawer>
   );

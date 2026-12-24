@@ -25,6 +25,7 @@ const buyBox = (stock: number | null) =>
       variantIds: [1],
       initialStock: stock,
       name: "Bút",
+      price: 26000,
       coupons: [],
     })
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import ClearCart from "@/components/checkout/clear-cart";
+import OrderDone from "@/components/checkout/order-done";
 import { Button } from "@/components/ui/button";
 import { auth } from "@/server/auth";
 import { getConfirmation } from "@/server/orders/confirmation";
@@ -66,6 +67,7 @@ export default async function Page({ searchParams }: Props) {
 
   return (
     <div className="mx-auto max-w-md space-y-4 py-12 text-center">
+      {result.view === "paid" && <OrderDone />}
       <h1 className="text-2xl font-bold">{view.title}</h1>
       <p className="break-words">{view.text}</p>
       <Button asChild>

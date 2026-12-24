@@ -6,7 +6,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { motion } from "framer-motion";
 import {
   Form,
   FormControl,
@@ -27,6 +26,7 @@ import { useAction } from "next-safe-action/hooks";
 import { GENERIC_ERROR } from "@/lib/generic-error";
 import { addReviews } from "@/server/actions/add-review";
 import { toast } from "sonner";
+import { useId } from "react";
 export default function ReviewForm({ productId }: { productId: number }) {
   const { execute, status } = useAction(addReviews, {
     onError: ({ error }) => {
@@ -50,6 +50,7 @@ export default function ReviewForm({ productId }: { productId: number }) {
       productId,
     },
   });
+  const group = useId();
   const ratingStars = [1, 2, 3, 4, 5];
   const onSubmit = (values: z.infer<typeof ReviewSchema>) => {
     execute({ rating: values.rating, comments: values.comments, productId });
@@ -57,11 +58,9 @@ export default function ReviewForm({ productId }: { productId: number }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <div className="w-full">
-          <Button className="font-medium w-full" variant={"secondary"}>
-            Viết đánh giá
-          </Button>
-        </div>
+        <Button type="button" className="w-full sm:w-auto" variant="secondary">
+          Viết đánh giá
+        </Button>
       </PopoverTrigger>
       <PopoverContent>
         <Form {...form}>
@@ -86,32 +85,37 @@ export default function ReviewForm({ productId }: { productId: number }) {
                 <FormItem>
                   <FormLabel>Số sao</FormLabel>
                   <FormControl>
-                    <div className="flex">
+                    {/* Real radios: the arrow keys move between the stars. */}
+                    <div
+                      role="radiogroup"
+                      aria-label="Số sao"
+                      className="flex"
+                    >
                       {ratingStars.map((star) => (
-                        <motion.button
-                          type="button"
+                        <label
                           key={star}
-                          aria-label={`${star} sao`}
-                          aria-pressed={field.value === star}
-                          className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          whileHover={{ scale: 1.2 }}
-                          whileTap={{ scale: 0.8 }}
-                          onClick={() =>
-                            form.setValue("rating", star, {
-                              shouldValidate: true,
-                            })
-                          }
+                          className="relative flex h-11 w-11 cursor-pointer items-center justify-center"
                         >
+                          <input
+                            ref={star === 1 ? field.ref : undefined}
+                            type="radio"
+                            name={group}
+                            aria-label={`${star} sao`}
+                            checked={field.value === star}
+                            onChange={() => field.onChange(star)}
+                            className="peer absolute inset-0 cursor-pointer opacity-0"
+                          />
                           <Star
                             aria-hidden="true"
+                            size={28}
                             className={cn(
-                              "text-primary transition-all duration-300 ease-in-out",
+                              "pointer-events-none rounded-sm text-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring motion-safe:transition-transform motion-safe:peer-hover:scale-110",
                               field.value >= star
                                 ? "fill-primary"
                                 : "fill-muted",
                             )}
                           />
-                        </motion.button>
+                        </label>
                       ))}
                     </div>
                   </FormControl>

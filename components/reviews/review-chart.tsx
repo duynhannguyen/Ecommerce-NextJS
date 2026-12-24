@@ -43,7 +43,10 @@ export default function ReviewChart({
           <p className="flex w-14 shrink-0 gap-1 text-xs font-medium tabular-nums">
             {index + 1} <span>sao</span>
           </p>
-          <Progress value={rating} />
+          <Progress
+            value={rating}
+            aria-label={`Tỉ lệ đánh giá ${index + 1} sao`}
+          />
         </div>
       ))}
     </Card>

@@ -162,3 +162,27 @@
     transform: rotate(-4deg);
   }
 }
+
+/* The cart drawer slides for 300ms: vaul has 500ms of its own. */
+[vaul-drawer],
+[vaul-overlay] {
+  transition-duration: 300ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [vaul-drawer],
+  [vaul-overlay] {
+    transition-duration: 0s !important;
+  }
+}
+
+/* Phone: the toasts and the focus stay above the buy bar of a product page. */
+@media (max-width: 767px) {
+  html:has([data-buy-bar]) {
+    scroll-padding-bottom: 6rem;
+  }
+
+  body:has([data-buy-bar]) [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}

@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
 import {
   AddressElement,
   Elements,
@@ -12,6 +11,7 @@ import {
   useStripe,
 } from "@stripe/react-stripe-js";
 import { toast } from "sonner";
+import UndoNotices from "@/components/cart/undo-notices";
 import { useCartStore } from "@/lib/client-store";
 import { formatPrice } from "@/lib/format-price";
 import { GENERIC_ERROR } from "@/lib/generic-error";
@@ -24,7 +24,9 @@ import { formatAddress, PlaceOrderSchema } from "@/types/place-order-schema";
 import { Button } from "../ui/button";
 import OrderSummary from "./order-summary";
 import { checkFailedPayment } from "./payment-result";
+import { STRIPE_FONTS } from "./stripe-appearance";
 import { stripeErrorMessage } from "./stripe-errors";
+import { useStripeAppearance } from "./use-stripe-appearance";
 
 const subscribeToNothing = () => () => {};
 
@@ -228,7 +230,7 @@ export default function CheckoutForm() {
   const busy = useCartStore((state) => state.paying);
   const setBusy = useCartStore((state) => state.setPaying);
   const { quote, loading, failed, retry } = useCartQuote(coupon);
-  const { resolvedTheme } = useTheme();
+  const appearance = useStripeAppearance();
   const [stripeFailed, setStripeFailed] = useState(false);
   const lastQuote = useRef<Quote | null>(null);
   if (quote) lastQuote.current = quote;
@@ -260,12 +262,14 @@ export default function CheckoutForm() {
         <Button asChild>
           <Link href="/">Xem sản phẩm</Link>
         </Button>
+        {/* The last line was removed here: the way back stays. */}
+        <UndoNotices />
       </div>
     );
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-2">
+    <div className="grid items-start gap-8 lg:grid-cols-2">
       {/* The order must not change while it is being paid. */}
       <fieldset disabled={busy} className="min-w-0">
         <OrderSummary
@@ -290,7 +294,8 @@ export default function CheckoutForm() {
             // Stripe refuses less. The button is locked below this anyway.
             amount: Math.max(elementsQuote.total, MIN_ORDER),
             locale: "vi",
-            appearance: { theme: resolvedTheme === "dark" ? "night" : "flat" },
+            appearance,
+            fonts: STRIPE_FONTS,
           }}
         >
           <PaymentForm

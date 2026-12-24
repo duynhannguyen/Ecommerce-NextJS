@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import ProductGrid from "@/components/catalog/product-grid";
+import Price from "@/components/product/price";
 import ProductFacts from "@/components/product/product-facts";
 import ProductView from "@/components/product/product-view";
 import Reviews from "@/components/reviews/review";
 import Stars from "@/components/reviews/stars";
 import JsonLd from "@/components/seo/json-ld";
-import { Separator } from "@/components/ui/separator";
-import { formatPrice } from "@/lib/format-price";
 import { demoteH1 } from "@/lib/plain-text";
 import { breadcrumbJsonLd, productJsonLd } from "@/lib/seo/json-ld";
 import { productMetadata } from "@/lib/seo/metadata";
@@ -47,6 +47,11 @@ export default async function ProductPage({ params }: Props) {
     { name: product.title, path: `/san-pham/${product.slug}` },
   ];
   const description = demoteH1(product.descriptionHtml);
+  const related = category
+    ? (await listProducts(pageDb, { categorySlug: category.slug }))
+        .filter(({ id }) => id !== product.id)
+        .slice(0, 4)
+    : [];
 
   return (
     <div className="py-4">
@@ -80,28 +85,50 @@ export default async function ProductPage({ params }: Props) {
       </nav>
       <ProductView
         title={product.title}
+        price={product.price}
+        category={category}
         variants={product.variants}
         coupons={product.coupons}
         header={
-          <div>
-            <h1 className="break-words text-2xl font-bold">{product.title}</h1>
+          <div className="flex flex-col gap-2">
+            <h1 className="text-2xl font-bold [overflow-wrap:anywhere] md:text-3xl">
+              {product.title}
+            </h1>
             {rating && (
               <Stars rating={rating.average} totalReviews={rating.count} />
             )}
-            <Separator className="my-2" />
-            <p className="text-2xl font-medium tabular-nums">
-              {formatPrice(product.price)}
-            </p>
+            <Price value={product.price} size="lg" />
           </div>
         }
-      >
-        <div
-          className="break-words [&_img]:h-auto [&_img]:max-w-full"
-          dangerouslySetInnerHTML={{ __html: description }}
-        />
-        <ProductFacts product={product} />
-      </ProductView>
+      />
+      <div className="mt-10 flex flex-col gap-8">
+        <section aria-labelledby="facts-title">
+          <h2 id="facts-title" className="mb-3 text-2xl font-bold">
+            Thông tin sản phẩm
+          </h2>
+          <ProductFacts product={product} />
+        </section>
+        {description && (
+          <section aria-labelledby="description-title">
+            <h2 id="description-title" className="mb-3 text-2xl font-bold">
+              Mô tả
+            </h2>
+            <div
+              className="max-w-[68ch] space-y-3 [overflow-wrap:anywhere] [&_img]:h-auto [&_img]:max-w-full [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
+              dangerouslySetInnerHTML={{ __html: description }}
+            />
+          </section>
+        )}
+      </div>
       <Reviews productId={product.id} reviews={product.reviews} />
+      {related.length > 0 && (
+        <section aria-labelledby="related-title" className="py-4">
+          <h2 id="related-title" className="mb-4 text-2xl font-bold">
+            Cùng danh mục
+          </h2>
+          <ProductGrid products={related} heading="h3" lead={false} />
+        </section>
+      )}
     </div>
   );
 }

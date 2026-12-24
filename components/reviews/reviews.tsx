@@ -9,7 +9,7 @@ export default function ReviewList({ reviews }: { reviews: ReviewView[] }) {
     <div className="flex flex-col gap-4 py-4">
       {reviews.length === 0 && (
         <p className="py-2 font-medium text-muted-foreground">
-          Chưa có đánh giá nào.
+          Chưa có đánh giá. Bạn viết đánh giá đầu tiên nhé.
         </p>
       )}
       {reviews.map((review) => (
@@ -44,7 +44,7 @@ export default function ReviewList({ reviews }: { reviews: ReviewView[] }) {
               </div>
             </div>
           </div>
-          <p className="break-words py-2 font-medium">{review.comment}</p>
+          <p className="py-2 [overflow-wrap:anywhere]">{review.comment}</p>
         </Card>
       ))}
     </div>
