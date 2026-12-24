@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   applyFilter,
   findTag,
+  countFilters,
   parseCatalogParams,
   parsePriceInput,
   toCatalogQuery,
@@ -146,4 +147,14 @@ test("findTag: cùng cách so với bộ lọc", () => {
   expect(findTag(["B5", "Kẻ ngang"], " b5 ")).toBe("B5");
   expect(findTag(["B5"], "a4")).toBeUndefined();
   expect(findTag(["B5"], undefined)).toBeUndefined();
+});
+
+test.each([
+  [{}, 0],
+  [{ sort: "gia-tang" as const }, 0],
+  [{ tag: "a" }, 1],
+  [{ inStock: true, min: 1000 }, 2],
+  [{ tag: "a", inStock: true, min: 0, max: 5 }, 3],
+])("số bộ lọc đang bật của %j là %i", (filter, count) => {
+  expect(countFilters(filter)).toBe(count);
 });

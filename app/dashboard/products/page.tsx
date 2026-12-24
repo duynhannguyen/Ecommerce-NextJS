@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/server";
 import { heldByVariant } from "@/server/catalog/held";
 import { requireAdmin } from "@/server/require-admin";
@@ -58,7 +60,12 @@ const Products = async ({
   if (!dataTabel) throw new Error("No data found");
   return (
     <div>
-      <StockFilter current={filter} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <StockFilter current={filter} />
+        <Link href="/dashboard/add-product" className={buttonVariants()}>
+          Thêm sản phẩm
+        </Link>
+      </div>
       {/* The key starts a new filter on the first page. */}
       <DataTable
         key={filter}

@@ -5,7 +5,7 @@ import { STOCK_FILTERS, type StockFilterValue } from "@/lib/stock";
 /** Links, so that the filter is in the URL and stays after a reload. */
 export function StockFilter({ current }: { current: StockFilterValue }) {
   return (
-    <nav aria-label="Lọc theo tình trạng" className="mb-4 flex flex-wrap gap-2">
+    <nav aria-label="Lọc theo tình trạng" className="flex flex-wrap gap-2">
       {STOCK_FILTERS.map(({ value, label }) => (
         <Link
           key={value}

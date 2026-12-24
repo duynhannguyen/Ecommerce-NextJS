@@ -110,3 +110,9 @@ export function toCatalogQuery(filter: UrlFilter): string {
   if (filter.sort) query.set("sap-xep", filter.sort);
   return query.toString();
 }
+
+/** The filters that narrow the list. A sort order is not one. */
+export function countFilters({ tag, inStock, min, max }: UrlFilter): number {
+  return [tag, inStock, min !== undefined || max !== undefined].filter(Boolean)
+    .length;
+}

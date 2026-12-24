@@ -97,15 +97,15 @@ export default function DiscountCodeForm({
   return (
     <Card>
       <CardHeader>
-        <div className=" flex items-center justify-between ">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle as="h1">Tạo mã giảm giá</CardTitle>
-          <Button>
+          <Button asChild variant="outline">
             <Link href={"/dashboard/coupon"}>Danh sách mã</Link>
           </Button>
         </div>
         <CardDescription>
           {" "}
-          Tạo mã mới cho sản phẩm của shop 🎫{" "}
+          Tạo mã mới cho sản phẩm của shop{" "}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -124,7 +124,7 @@ export default function DiscountCodeForm({
                 </FormItem>
               )}
             />
-            <div className=" flex gap-8 ">
+            <div className="flex flex-col gap-4 sm:flex-row sm:gap-8">
               <FormField
                 control={form.control}
                 name="discountType"
@@ -250,7 +250,7 @@ export default function DiscountCodeForm({
                     >
                       {products.map((item) => (
                         <div
-                          className="flex gap-2 justify-between items-center  "
+                          className="flex min-h-11 min-w-0 items-center justify-between gap-2 [overflow-wrap:anywhere]"
                           key={item.id}
                         >
                           <Label

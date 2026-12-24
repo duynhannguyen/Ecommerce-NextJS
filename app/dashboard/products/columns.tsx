@@ -74,7 +74,7 @@ const VariantRow = ({ variant }: { variant: VariantWithHeld }) => {
       <Button
         type="button"
         variant="ghost"
-        className="h-8 w-8 shrink-0 p-0"
+        className="h-8 w-8 shrink-0 p-0 max-sm:h-11 max-sm:w-11"
         aria-label={label}
         title={label}
         onClick={() => toggleHidden("variant", variant.id, !variant.hidden)}
@@ -97,7 +97,7 @@ const ActionCell = ({ row }: { row: Row<ProductColumn> }) => {
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          className="h-8 w-8 p-0"
+          className="h-8 w-8 p-0 max-sm:h-11 max-sm:w-11"
           aria-label={`Thao tác cho sản phẩm ${product.title}`}
         >
           <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
@@ -142,7 +142,7 @@ export const columns: ColumnDef<ProductColumn>[] = [
     accessorKey: "title",
     header: "Tên sản phẩm",
     cell: ({ row }) => (
-      <div className="flex flex-col items-start gap-1">
+      <div className="flex min-w-40 flex-col items-start gap-1">
         <span>{row.original.title}</span>
         {row.original.hidden && <Badge variant="outline">Đang ẩn</Badge>}
       </div>
@@ -173,7 +173,7 @@ export const columns: ColumnDef<ProductColumn>[] = [
     cell: ({ row }) => {
       const prices = parseInt(row.getValue("price"));
 
-      return <div className=" font-medium text-xs">{formatPrice(prices)}</div>;
+      return <div className="whitespace-nowrap text-xs font-medium">{formatPrice(prices)}</div>;
     },
   },
   {

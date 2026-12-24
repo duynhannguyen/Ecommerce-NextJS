@@ -107,8 +107,8 @@ const VariantsImages = () => {
           </FormItem>
         )}
       />
-      <div className="rounded-md overflow-x-auto">
-        <Table>
+      <div className="rounded-md">
+        <Table label="Ảnh của phân loại">
           <TableHeader>
             <TableRow>
               <TableHead>Thứ tự</TableHead>

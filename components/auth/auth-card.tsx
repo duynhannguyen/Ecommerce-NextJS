@@ -27,11 +27,11 @@ const AuthCard = ({
   callbackUrl,
 }: CardWrapperProps) => {
   return (
-    <Card className="mx-auto my-8 w-full max-w-md">
-      <CardHeader>
+    <Card className="mx-auto my-8 w-full max-w-md overflow-hidden">
+      <CardHeader className="bg-tile-sky text-ink">
         <CardTitle as="h1">{cardTitle}</CardTitle>
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className="pt-6">{children}</CardContent>
       {showSocials && (
         <CardFooter>
           <Socials callbackUrl={callbackUrl} />

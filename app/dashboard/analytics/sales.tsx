@@ -22,13 +22,13 @@ import { formatPrice } from "@/lib/format-price";
 
 export default function Sales({ sales }: { sales: Sale[] }) {
   return (
-    <Card className="p-6 mb-7">
-      <CardTitle>Đơn mới bán</CardTitle>
-      <CardDescription className="my-4">
-        Các món vừa bán gần đây
-      </CardDescription>
-      <CardContent>
-        <Table>
+    <Card>
+      <CardHeader>
+        <CardTitle as="h2">Đơn mới bán</CardTitle>
+        <CardDescription>Các món vừa bán gần đây</CardDescription>
+      </CardHeader>
+      <CardContent className="max-sm:px-3">
+        <Table label="Đơn mới bán">
           <TableHeader>
             <TableRow>
               <TableHead>Khách hàng</TableHead>
@@ -70,7 +70,7 @@ export default function Sales({ sales }: { sales: Sale[] }) {
                     </div>
                   )}
                 </TableCell>
-                <TableCell>{sale.title}</TableCell>
+                <TableCell className="min-w-40">{sale.title}</TableCell>
                 <TableCell>
                   {sale.unitPrice === null
                     ? "Không lưu giá"

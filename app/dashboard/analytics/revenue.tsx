@@ -7,12 +7,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { monthlyChart, weeklyChart, type ChartItem } from "./chart-data";
 import { Bar, BarChart, ResponsiveContainer, Tooltip } from "recharts";
 import { formatPrice } from "@/lib/format-price";
+
+const PERIODS = [
+  { value: "week", label: "7 ngày qua" },
+  { value: "month", label: "4 tuần qua" },
+];
 
 export default function Revenue({
   chartItems,
@@ -42,48 +47,33 @@ export default function Revenue({
   return (
     <Card className="h-full flex-1 shrink-0">
       <CardHeader>
-        <CardTitle className="tabular-nums">
+        <CardTitle as="h2" className="tabular-nums">
           Doanh thu: {activeRevenue}
         </CardTitle>
         <CardDescription>Doanh thu gần đây của shop</CardDescription>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-pressed={filter !== "month"}
-            className={cn(
-              "rounded-full px-3 py-1 text-xs font-semibold text-primary-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-              filter !== "month"
-                ? "bg-primary"
-                : "bg-primary/40 hover:bg-primary/60"
-            )}
-            onClick={() =>
-              router.push("/dashboard/analytics/?filter=week", {
-                scroll: false,
-              })
-            }
-          >
-            7 ngày qua
-          </button>
-          <button
-            type="button"
-            aria-pressed={filter === "month"}
-            className={cn(
-              "rounded-full px-3 py-1 text-xs font-semibold text-primary-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-              filter === "month"
-                ? "bg-primary"
-                : "bg-primary/40 hover:bg-primary/60"
-            )}
-            onClick={() =>
-              router.push("/dashboard/analytics/?filter=month", {
-                scroll: false,
-              })
-            }
-          >
-            4 tuần qua
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {PERIODS.map(({ value, label }) => {
+            const chosen = (filter === "month") === (value === "month");
+            return (
+              <Button
+                key={value}
+                type="button"
+                size="sm"
+                variant={chosen ? "primary" : "outline"}
+                aria-pressed={chosen}
+                onClick={() =>
+                  router.push(`/dashboard/analytics/?filter=${value}`, {
+                    scroll: false,
+                  })
+                }
+              >
+                {label}
+              </Button>
+            );
+          })}
         </div>
       </CardHeader>
-      <CardContent className="h-96">
+      <CardContent className="h-96 max-sm:px-3">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={activeChart}>
             <Tooltip
@@ -91,7 +81,7 @@ export default function Revenue({
                 <div>
                   {props.payload?.map((item) => (
                     <div
-                      className="rounded-md bg-primary px-3 py-2 text-xs text-primary-foreground shadow-lg"
+                      className="rounded-md border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-lg"
                       key={item.payload.date}
                     >
                       <p className="tabular-nums">
@@ -103,7 +93,7 @@ export default function Revenue({
                 </div>
               )}
             />
-            <Bar dataKey="revenue" className="fill-primary" />
+            <Bar dataKey="revenue" className="fill-chart-1" />
           </BarChart>
         </ResponsiveContainer>
       </CardContent>

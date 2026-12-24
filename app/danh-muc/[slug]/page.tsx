@@ -8,6 +8,7 @@ import JsonLd from "@/components/seo/json-ld";
 import { breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { categoryMetadata } from "@/lib/seo/metadata";
 import { getSiteUrl } from "@/lib/site";
+import { TILE_CLASS } from "@/lib/tile-color";
 import { pageDb } from "@/server";
 import { listCategoryLinks, listProducts } from "@/server/catalog/queries";
 
@@ -61,18 +62,33 @@ export default async function CategoryPage({ params }: Props) {
           </li>
         </ol>
       </nav>
-      <h1 className="text-2xl font-bold">{category.name}</h1>
-      {category.description && (
-        <p className="mt-2 text-muted-foreground">{category.description}</p>
-      )}
+      {/* Ink on every category color passes in both themes. */}
+      <div
+        className={`rounded-tile px-5 py-6 [overflow-wrap:anywhere] md:px-8 md:py-8 ${TILE_CLASS[category.color]}`}
+      >
+        <h1 className="text-3xl font-extrabold leading-tight md:text-4xl">
+          {category.name}
+        </h1>
+        {category.description && (
+          <p className="mt-2 max-w-prose">{category.description}</p>
+        )}
+      </div>
       <div className="mt-6">
         {products.length === 0 ? (
           <p className="py-16 text-center text-muted-foreground">
             Chưa có món nào trong danh mục này.
           </p>
         ) : (
-          // The filter reads the URL. The HTML has every product.
-          <Suspense fallback={<ProductGrid products={products} />}>
+          // The filter reads the URL. The HTML has every product, and room
+          // for the filter row.
+          <Suspense
+            fallback={
+              <>
+                <div className="mb-6 h-11" />
+                <ProductGrid products={products} />
+              </>
+            }
+          >
             <FilterBar products={products} />
           </Suspense>
         )}

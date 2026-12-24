@@ -12,12 +12,14 @@ import bcrypt from "bcrypt";
 import { errorKind } from "./orders/log-failure";
 import Stripe from "stripe";
 
+const LOGIN_PAGE = "/auth/login";
+
 export const { handlers, signOut, signIn, auth } = NextAuth({
   adapter: DrizzleAdapter(db),
   secret: process.env.AUTH_SECRET,
   session: { strategy: "jwt" },
   // OAuth errors such as OAuthAccountNotLinked land on our own login page.
-  pages: { signIn: "/auth/login" },
+  pages: { signIn: LOGIN_PAGE, error: LOGIN_PAGE },
   events: {
     createUser: async ({ user }) => {
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {

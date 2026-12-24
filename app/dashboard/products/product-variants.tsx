@@ -141,7 +141,7 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
     return (
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>{children}</DialogTrigger>
-        <DialogContent className=" lg:max-w-screen-lg overflow-y-scroll max-h-[860px] rounded-md  ">
+        <DialogContent className="max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto max-sm:px-4 lg:max-w-screen-lg">
           <DialogHeader>
             <DialogTitle>
               {editMode ? "Sửa phân loại" : "Thêm phân loại"}

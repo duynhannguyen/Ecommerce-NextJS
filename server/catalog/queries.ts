@@ -298,6 +298,7 @@ export function listCategoryLinks(db: Db) {
       name: category.name,
       slug: category.slug,
       description: category.description,
+      color: category.color,
     })
     .from(category)
     .orderBy(asc(category.order), asc(category.id));

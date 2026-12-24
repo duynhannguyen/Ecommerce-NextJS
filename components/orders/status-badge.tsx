@@ -1,20 +1,25 @@
-import { Badge } from "@/components/ui/badge";
 import { ORDER_STATUS_LABEL, type OrderStatus } from "@/lib/order-status";
 import { cn } from "@/lib/utils";
 
+/** Each pair is in tests/contrast.test.ts. The text says the status too. */
 const COLOR: Record<OrderStatus, string> = {
-  awaiting_payment: "bg-yellow-700 hover:bg-yellow-700",
-  paid: "bg-green-700 hover:bg-green-700",
-  shipping: "bg-blue-700 hover:bg-blue-700",
-  completed: "bg-emerald-900 hover:bg-emerald-900",
-  expired: "bg-zinc-600 hover:bg-zinc-600",
-  cancelled: "bg-red-700 hover:bg-red-700",
+  awaiting_payment: "bg-warning text-warning-foreground",
+  paid: "bg-success text-success-foreground",
+  shipping: "bg-primary text-primary-foreground",
+  completed: "bg-tile-mint text-ink",
+  expired: "bg-muted text-muted-foreground",
+  cancelled: "bg-destructive text-destructive-foreground",
 };
 
 export default function StatusBadge({ status }: { status: OrderStatus }) {
   return (
-    <Badge className={cn("whitespace-nowrap text-white", COLOR[status])}>
+    <span
+      className={cn(
+        "inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold",
+        COLOR[status],
+      )}
+    >
       {ORDER_STATUS_LABEL[status]}
-    </Badge>
+    </span>
   );
 }

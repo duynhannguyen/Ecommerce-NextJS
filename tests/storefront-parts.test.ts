@@ -9,13 +9,12 @@ import { openCoupons } from "@/lib/coupon-list";
 import { lineName } from "@/lib/variant-label";
 import type { ProductDetail } from "@/server/catalog/types";
 
-vi.mock("@/server", () => ({
-  get db(): never {
-    throw new Error("not-found must not read the database");
-  },
-  get pageDb(): never {
-    throw new Error("not-found must not read the database");
-  },
+const newest = vi.hoisted(() => vi.fn());
+vi.mock("@/server/catalog/nav", () => ({ getNewestProducts: newest }));
+// The search box reads the router, which only a page of Next.js has.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/khong-co",
 }));
 
 const buyBox = (stock: number | null) =>
@@ -73,8 +72,35 @@ test("sao có chữ cho trình đọc màn hình, biểu tượng bị ẩn", ()
   expect(html.match(/<svg[^>]*aria-hidden="true"/g)).toHaveLength(5);
 });
 
-test("trang 404 chỉ dẫn về trang chủ và trang tìm kiếm", async () => {
+const linksOf = (html: string) =>
+  Array.from(html.matchAll(/href="([^"]*)"/g), (m) => m[1]);
+
+test("trang 404 có ô tìm kiếm và các món mới", async () => {
+  newest.mockResolvedValue([
+    {
+      id: 1,
+      slug: "but-moi",
+      title: "Bút mới",
+      price: 26000,
+      category: null,
+      variants: [
+        { id: 1, label: "Đen", color: "black", stock: 1, images: [] },
+      ],
+      tags: [],
+      createdAt: "2026-12-01T00:00:00.000Z",
+    },
+  ]);
   const html = renderToStaticMarkup(await NotFound());
-  const links = Array.from(html.matchAll(/href="([^"]*)"/g), (m) => m[1]);
-  expect(links).toEqual(["/", "/tim-kiem"]);
+  expect(html).toContain("Trang này đã bị gấp mất rồi");
+  expect(html.match(/<h1/g)).toHaveLength(1);
+  expect(html).toContain('action="/tim-kiem"');
+  expect(linksOf(html)).toContain("/san-pham/but-moi");
+  expect(linksOf(html)).toContain("/");
+});
+
+test("không đọc được sản phẩm thì trang 404 vẫn hiện", async () => {
+  newest.mockResolvedValue([]);
+  const html = renderToStaticMarkup(await NotFound());
+  expect(html).toContain("Trang này đã bị gấp mất rồi");
+  expect(html).not.toContain("Món mới");
 });

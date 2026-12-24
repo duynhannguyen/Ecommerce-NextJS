@@ -19,8 +19,11 @@ const DELAY_MS = 200;
  */
 export default function SearchBox({
   defaultValue = "",
+  label,
 }: {
   defaultValue?: string;
+  /** Names the landmark of a page that has a second search box. */
+  label?: string;
 }) {
   const router = useRouter();
   // The header keeps this box between pages, except to or from the search page.
@@ -108,6 +111,7 @@ export default function SearchBox({
     <form
       action="/tim-kiem"
       role="search"
+      aria-label={label}
       className="relative"
       onSubmit={(event) => {
         event.preventDefault();

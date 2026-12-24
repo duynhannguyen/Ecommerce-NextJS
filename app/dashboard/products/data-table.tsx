@@ -74,7 +74,6 @@ export function DataTable<TData extends { id: number }, TValue>({
   }, [lastPage, pagination.pageIndex]);
 
   return (
-    <div className="rounded-md border">
       <Card>
         <CardHeader>
           <CardTitle as="h1">Sản phẩm của bạn</CardTitle>
@@ -83,7 +82,7 @@ export function DataTable<TData extends { id: number }, TValue>({
             hàng đang giữ.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="max-sm:px-3">
           <div>
             <div>
               <Input
@@ -98,7 +97,7 @@ export function DataTable<TData extends { id: number }, TValue>({
                 }}
               />
             </div>
-            <Table>
+            <Table label="Danh sách sản phẩm">
               <TableHeader>
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id}>
@@ -146,7 +145,7 @@ export function DataTable<TData extends { id: number }, TValue>({
                 )}
               </TableBody>
             </Table>
-            <div className=" flex items-center gap-4 justify-end">
+            <div className="flex flex-wrap items-center justify-end gap-4 pt-4">
               <Button
                 variant={"outline"}
                 disabled={!table.getCanPreviousPage()}
@@ -167,6 +166,5 @@ export function DataTable<TData extends { id: number }, TValue>({
           </div>
         </CardContent>
       </Card>
-    </div>
   );
 }

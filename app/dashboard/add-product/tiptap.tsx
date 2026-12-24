@@ -26,7 +26,7 @@ const Tiptap = ({ val }: { val: string }) => {
       Placeholder.configure({
         placeholder: "Nhập mô tả sản phẩm",
         emptyNodeClass:
-          "first:before:text-gray-600 first:before:float-left first:before:content-[attr(data-placeholder)] first:before:pointer-events-none",
+          "first:before:text-muted-foreground first:before:float-left first:before:content-[attr(data-placeholder)] first:before:pointer-events-none",
       }),
     ],
     onUpdate: ({ editor }) => {

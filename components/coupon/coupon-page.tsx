@@ -11,7 +11,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
@@ -56,18 +55,18 @@ export default function CouponPage({
     <div className=" flex flex-col gap-5">
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle as="h1">Mã giảm giá</CardTitle>
-            <Button>
+            <Button asChild>
               <Link href={"/dashboard/coupon/create-coupon"}>
                 Tạo mã mới
               </Link>
             </Button>
           </div>
-          <CardDescription>Bật, tắt hoặc xóa mã của shop 🗃️ </CardDescription>
+          <CardDescription>Bật, tắt hoặc xóa mã của shop</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Table>
+        <CardContent className="max-sm:px-3">
+          <Table label="Mã đang dùng được">
             {unExpiredCode.length === 0 && (
               <TableCaption>
                 Chưa có mã nào <TicketX className="inline" />
@@ -75,7 +74,9 @@ export default function CouponPage({
             )}
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[50px]"></TableHead>
+                <TableHead className="w-[50px]">
+                  <span className="sr-only">Đang bật</span>
+                </TableHead>
                 <TableHead className="w-[100px]">Mã</TableHead>
                 <TableHead>Mức giảm</TableHead>
                 <TableHead>Hết hạn</TableHead>
@@ -90,9 +91,17 @@ export default function CouponPage({
                 <TableRow key={code.discountCodeId}>
                   <TableCell className="font-medium">
                     {code.isActive ? (
-                      <CircleCheck className="text-green-500" size={16} />
+                      <CircleCheck
+                        aria-label="Đang bật"
+                        className="text-success"
+                        size={16}
+                      />
                     ) : (
-                      <CircleX className="text-red-500" size={16} />
+                      <CircleX
+                        aria-label="Đang tắt"
+                        className="text-destructive"
+                        size={16}
+                      />
                     )}
                   </TableCell>
                   <TableCell className="font-medium"> {code.code} </TableCell>
@@ -101,23 +110,27 @@ export default function CouponPage({
                       ? formatDiscount(code.discountType, code.discountAmount)
                       : null}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-nowrap">
                     {code.expiresAt === null ? (
-                      <Infinity />
+                      <Infinity aria-label="Không hết hạn" />
                     ) : (
                       formatDateTime(code.expiresAt)
                     )}
                   </TableCell>
                   <TableCell className="text-left">
                     {code.limit === null || code.uses === null ? (
-                      <Infinity />
+                      <Infinity aria-label="Không giới hạn" />
                     ) : (
                       formatNumber(code.limit - code.uses)
                     )}
                   </TableCell>
                   <TableCell className="text-left">{code.uses}</TableCell>
-                  <TableCell className="text-left">
-                    {code.allProducts ? <Globe /> : code.productTitle}
+                  <TableCell className="min-w-48 text-left">
+                    {code.allProducts ? (
+                      <Globe aria-label="Tất cả sản phẩm" />
+                    ) : (
+                      code.productTitle
+                    )}
                   </TableCell>
                   <TableCell className="text-left w-[50px]">
                     {" "}
@@ -125,7 +138,7 @@ export default function CouponPage({
                       <DropdownMenuTrigger asChild>
                         <Button
                           variant="ghost"
-                          className="h-8 w-8 p-0"
+                          className="h-8 w-8 p-0 max-sm:h-11 max-sm:w-11"
                           aria-label={`Thao tác cho mã ${code.code}`}
                         >
                           <MoreHorizontal className="h-4 w-4" />
@@ -178,11 +191,11 @@ export default function CouponPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Mã đã hết hạn</CardTitle>
-          <CardDescription> Mã quá hạn hoặc hết lượt dùng ❌ </CardDescription>
+          <CardTitle as="h2">Mã đã hết hạn</CardTitle>
+          <CardDescription>Mã quá hạn hoặc hết lượt dùng</CardDescription>
         </CardHeader>
-        <CardContent>
-          <Table>
+        <CardContent className="max-sm:px-3">
+          <Table label="Mã đã hết hạn">
             {expiredCode.length === 0 && (
               <TableCaption>
                 Chưa có mã hết hạn <TicketX className="inline" />
@@ -190,7 +203,9 @@ export default function CouponPage({
             )}
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[50px]"></TableHead>
+                <TableHead className="w-[50px]">
+                  <span className="sr-only">Đang bật</span>
+                </TableHead>
                 <TableHead className="w-[100px]">Mã</TableHead>
                 <TableHead>Mức giảm</TableHead>
                 <TableHead>Hết hạn</TableHead>
@@ -207,9 +222,17 @@ export default function CouponPage({
                     {code.isActive &&
                     code.expiresAt !== null &&
                     code.expiresAt > new Date() ? (
-                      <CircleCheck className="text-green-300" size={16} />
+                      <CircleCheck
+                        aria-label="Đang bật"
+                        className="text-muted-foreground"
+                        size={16}
+                      />
                     ) : (
-                      <CircleX className="text-red-300" size={16} />
+                      <CircleX
+                        aria-label="Không dùng được"
+                        className="text-muted-foreground"
+                        size={16}
+                      />
                     )}
                   </TableCell>
                   <TableCell className="font-medium"> {code.code} </TableCell>
@@ -218,23 +241,27 @@ export default function CouponPage({
                       ? formatDiscount(code.discountType, code.discountAmount)
                       : null}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-nowrap">
                     {code.expiresAt === null ? (
-                      <Infinity />
+                      <Infinity aria-label="Không hết hạn" />
                     ) : (
                       formatDateTime(code.expiresAt)
                     )}
                   </TableCell>
                   <TableCell className="text-left">
                     {code.limit === null || code.uses === null ? (
-                      <Infinity />
+                      <Infinity aria-label="Không giới hạn" />
                     ) : (
                       formatNumber(code.limit - code.uses)
                     )}
                   </TableCell>
                   <TableCell className="text-left">{code.uses}</TableCell>
-                  <TableCell className="text-left">
-                    {code.allProducts ? <Globe /> : code.productTitle}
+                  <TableCell className="min-w-48 text-left">
+                    {code.allProducts ? (
+                      <Globe aria-label="Tất cả sản phẩm" />
+                    ) : (
+                      code.productTitle
+                    )}
                   </TableCell>
                   <TableCell>
                     {code.uses === 0 && (
@@ -242,21 +269,21 @@ export default function CouponPage({
                         <DropdownMenuTrigger asChild>
                           <Button
                             variant="ghost"
-                            className="h-8 w-8 p-0"
+                            className="h-8 w-8 p-0 max-sm:h-11 max-sm:w-11"
                             aria-label={`Thao tác cho mã ${code.code}`}
                           >
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent>
-                          <DropdownMenuLabel
+                          <DropdownMenuItem
                             onClick={() =>
                               HandleDeleteCode(code.discountCodeId)
                             }
                             className="dark:focus:bg-destructive focus:bg-destructive/50 cursor-pointer"
                           >
                             Xóa mã
-                          </DropdownMenuLabel>
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     )}

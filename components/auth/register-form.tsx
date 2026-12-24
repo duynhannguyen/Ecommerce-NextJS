@@ -54,7 +54,7 @@ const RegisterForm = () => {
 
   return (
     <AuthCard
-      cardTitle="Tạo tài khoản 🎉"
+      cardTitle="Tạo tài khoản"
       BackButtonHref="/auth/login"
       BackButtonLabel="Bạn đã có tài khoản? Đăng nhập"
       showSocials={false}

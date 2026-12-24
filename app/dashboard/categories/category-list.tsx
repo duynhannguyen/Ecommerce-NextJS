@@ -60,7 +60,11 @@ export default function CategoryList({ categories }: { categories: Row[] }) {
           {categories.length === 0 && <p>Chưa có danh mục nào.</p>}
           <ol className="flex flex-col divide-y">
             {categories.map((row, index) => (
-              <li key={row.id} className="flex items-center gap-3 py-2">
+              <li
+                key={row.id}
+                className="flex flex-col gap-2 py-3 md:flex-row md:items-center"
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                 {row.image && (
                   <Image
                     src={row.image}
@@ -71,15 +75,17 @@ export default function CategoryList({ categories }: { categories: Row[] }) {
                   />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{row.name}</p>
+                  <p className="font-medium [overflow-wrap:anywhere]">{row.name}</p>
                   <p className="truncate text-xs text-muted-foreground">
                     /danh-muc/{row.slug} · {row.products} sản phẩm
                   </p>
                 </div>
+                </div>
+                <div className="flex justify-end gap-1">
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-8 w-8 p-0"
+                  className="h-11 w-11 p-0"
                   aria-label={`Đưa danh mục ${row.name} lên`}
                   disabled={busy || index === 0}
                   onClick={() => move(row.id, "up")}
@@ -89,7 +95,7 @@ export default function CategoryList({ categories }: { categories: Row[] }) {
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-8 w-8 p-0"
+                  className="h-11 w-11 p-0"
                   aria-label={`Đưa danh mục ${row.name} xuống`}
                   disabled={busy || index === categories.length - 1}
                   onClick={() => move(row.id, "down")}
@@ -99,7 +105,7 @@ export default function CategoryList({ categories }: { categories: Row[] }) {
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-8 w-8 p-0"
+                  className="h-11 w-11 p-0"
                   aria-label={`Sửa danh mục ${row.name}`}
                   disabled={busy}
                   onClick={() => setEditingId(row.id)}
@@ -109,13 +115,14 @@ export default function CategoryList({ categories }: { categories: Row[] }) {
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-8 w-8 p-0"
+                  className="h-11 w-11 p-0"
                   aria-label={`Xóa danh mục ${row.name}`}
                   disabled={busy}
                   onClick={() => setDeleting(row)}
                 >
                   <Trash aria-hidden="true" className="h-4 w-4" />
                 </Button>
+                </div>
               </li>
             ))}
           </ol>

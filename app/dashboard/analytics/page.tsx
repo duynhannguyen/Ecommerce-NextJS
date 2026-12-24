@@ -1,10 +1,4 @@
 import type { Metadata } from "next";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardTitle,
-} from "@/components/ui/card";
 import { db } from "@/server";
 import { listRecentSales, listRevenue } from "@/server/orders/revenue";
 import { requireAdmin } from "@/server/require-admin";
@@ -26,24 +20,24 @@ export default async function Analytics() {
     listRevenue(db, since),
   ]);
 
-  if (sales.length === 0 && revenue.length === 0) {
-    return (
-      <Card className="p-6">
-        <CardTitle as="h1">Chưa có đơn hàng nào được thanh toán.</CardTitle>
-      </Card>
-    );
-  }
+  const empty = sales.length === 0 && revenue.length === 0;
 
   return (
-    <Card className="p-6">
-      <CardTitle as="h1">Thống kê</CardTitle>
-      <CardDescription className="my-4">
-        Xem doanh thu và các món mới bán
-      </CardDescription>
-      <CardContent>
-        <Sales sales={sales} />
-        <Revenue chartItems={revenue} now={new Date()} />
-      </CardContent>
-    </Card>
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-extrabold leading-tight">Thống kê</h1>
+        <p className="text-sm text-muted-foreground">
+          {empty
+            ? "Chưa có đơn hàng nào được thanh toán."
+            : "Xem doanh thu và các món mới bán"}
+        </p>
+      </div>
+      {!empty && (
+        <>
+          <Sales sales={sales} />
+          <Revenue chartItems={revenue} now={new Date()} />
+        </>
+      )}
+    </div>
   );
 }
