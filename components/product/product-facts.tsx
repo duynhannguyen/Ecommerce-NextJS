@@ -12,7 +12,7 @@ export default function ProductFacts({ product }: { product: ProductDetail }) {
     [
       "Danh mục",
       category && (
-        <Link href={`/danh-muc/${category.slug}`} className="underline">
+        <Link href={`/danh-muc/${category.slug}`} className="-my-[13px] inline-block min-w-11 py-[13px] underline">
           {category.name}
         </Link>
       ),

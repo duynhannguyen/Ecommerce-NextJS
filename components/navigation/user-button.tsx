@@ -70,7 +70,7 @@ const UserButton = ({ user }: { user: Account }) => {
             {" "}
             <TruckIcon
               size={15}
-              className="mr-3 group-hover:translate-x-1 transition-all duration-300 "
+              className="mr-3 motion-safe:group-hover:translate-x-1 transition-all duration-300 "
             />{" "}
             Đơn của tôi
           </DropdownMenuItem>
@@ -81,7 +81,7 @@ const UserButton = ({ user }: { user: Account }) => {
             {" "}
             <SettingsIcon
               size={15}
-              className="mr-3 group-hover:rotate-180 transition-all duration-300 ease-in-out"
+              className="mr-3 motion-safe:group-hover:rotate-180 transition-all duration-300 ease-in-out"
             />{" "}
             Cài đặt
           </DropdownMenuItem>
@@ -91,7 +91,7 @@ const UserButton = ({ user }: { user: Account }) => {
           >
             <LogOut
               size={15}
-              className="mr-3 group-hover:scale-75 transition-all duration-300 ease-in-out"
+              className="mr-3 motion-safe:group-hover:scale-75 transition-all duration-300 ease-in-out"
             />{" "}
             Đăng xuất
           </DropdownMenuItem>

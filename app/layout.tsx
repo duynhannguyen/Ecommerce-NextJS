@@ -40,11 +40,13 @@ export default function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <SkipLink />
           <Header />
-          <Toaster richColors containerAriaLabel="Thông báo" />
           <main id="noi-dung" className="mx-auto max-w-8xl px-4 md:px-12">
             {children}
           </main>
           <Footer />
+          {/* Last: Sonner sends the focus back when Tab leaves a toast, which
+              before the page is a keyboard trap while the toast shows. */}
+          <Toaster richColors containerAriaLabel="Thông báo" />
         </ThemeProvider>
       </body>
     </html>

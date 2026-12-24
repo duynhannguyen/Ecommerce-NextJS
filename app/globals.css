@@ -176,6 +176,14 @@
   }
 }
 
+/* Menus, popovers and dialogs open in place: no slide and no zoom. */
+@media (prefers-reduced-motion: reduce) {
+  [data-state],
+  [data-side] {
+    animation-duration: 1ms !important;
+  }
+}
+
 /* Phone: the toasts and the focus stay above the buy bar of a product page. */
 @media (max-width: 767px) {
   html:has([data-buy-bar]) {

@@ -60,7 +60,7 @@ export default async function ProductPage({ params }: Props) {
       <nav aria-label="Đường dẫn" className="mb-4 text-sm">
         <ol className="flex flex-wrap gap-2 text-muted-foreground">
           <li>
-            <Link href="/" className="hover:underline">
+            <Link href="/" className="-my-[13px] inline-block py-[13px] hover:underline">
               Trang chủ
             </Link>
           </li>
@@ -70,7 +70,7 @@ export default async function ProductPage({ params }: Props) {
               <li>
                 <Link
                   href={`/danh-muc/${category.slug}`}
-                  className="hover:underline"
+                  className="-my-[13px] inline-block py-[13px] hover:underline"
                 >
                   {category.name}
                 </Link>

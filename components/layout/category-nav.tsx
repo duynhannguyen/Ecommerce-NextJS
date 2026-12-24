@@ -24,7 +24,7 @@ export default function CategoryNav({
               aria-current={
                 pathname === `/danh-muc/${slug}` ? "page" : undefined
               }
-              className="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-secondary px-4 text-sm font-semibold text-secondary-foreground hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground aria-[current=page]:underline aria-[current=page]:underline-offset-4 md:h-9"
+              className="inline-flex h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-full bg-secondary px-4 text-sm font-semibold text-secondary-foreground hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground aria-[current=page]:underline aria-[current=page]:underline-offset-4 md:h-9"
             >
               {name}
             </Link>
