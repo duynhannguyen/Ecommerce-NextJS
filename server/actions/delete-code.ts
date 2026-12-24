@@ -1,11 +1,12 @@
 "use server";
 
-import { adminAction } from "../admin-action";
+import { adminAction } from "../safe-action";
 import { z } from "zod";
 import { db } from "..";
 import { discountCode } from "../schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { isForeignKeyError } from "../catalog/guards";
 
 const deleteDiscountCode = adminAction
   .schema(
@@ -20,12 +21,18 @@ const deleteDiscountCode = adminAction
         .where(eq(discountCode.id, id))
         .returning();
       revalidatePath("/dashboard/coupon");
-      return { success: `Coupon ${deletingCode[0].code} has been deleted ` };
+      // The product pages list the coupons.
+      revalidatePath("/san-pham/[slug]", "page");
+      return { success: `Đã xóa mã ${deletingCode[0].code}.` };
     } catch (error) {
-      return { error: `Failed to delete coupon ` };
+      if (isForeignKeyError(error)) {
+        return {
+          error:
+            "Mã này đã có đơn hàng dùng nên không xóa được. Bạn có thể tắt nó.",
+        };
+      }
+      return { error: "Không xóa được mã." };
     }
   });
 
-// Not "export const": Next.js 14 then makes the handler below it a public
-// endpoint of its own, which skips the schema and the permission check.
 export { deleteDiscountCode };

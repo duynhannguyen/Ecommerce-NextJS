@@ -1,14 +1,28 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
-import Nav from "@/components/navigation/nav";
+import { bodyFont, displayFont } from "./fonts";
+import Footer from "@/components/layout/footer";
+import Header from "@/components/layout/header";
+import SkipLink from "@/components/layout/skip-link";
+import { getSiteUrl, SITE } from "@/lib/site";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "sonner";
-const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Shop&Go",
-  description: "24/7 store",
+  metadataBase: new URL(getSiteUrl()),
+  title: {
+    default: `${SITE.name}: sách, sổ tay và đồ dùng học tập`,
+    template: `%s | ${SITE.shortName}`,
+  },
+  description: SITE.description,
+  openGraph: { type: "website", locale: "vi_VN", siteName: SITE.name },
+  ...(process.env.GOOGLE_SITE_VERIFICATION && {
+    verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
+  }),
+  // A preview deployment must not be indexed.
+  ...(process.env.VERCEL_ENV === "preview" && {
+    robots: { index: false, follow: false },
+  }),
 };
 
 export default function RootLayout({
@@ -17,14 +31,22 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
+    <html
+      lang="vi"
+      className={`${bodyFont.variable} ${displayFont.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="font-sans">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <div className="px-6 md:px-12 max-w-8xl mx-auto ">
-            <Nav />
-            <Toaster richColors />
+          <SkipLink />
+          <Header />
+          <main id="noi-dung" className="mx-auto max-w-8xl px-4 md:px-12">
             {children}
-          </div>
+          </main>
+          <Footer />
+          {/* Last: Sonner sends the focus back when Tab leaves a toast, which
+              before the page is a keyboard trap while the toast shows. */}
+          <Toaster richColors containerAriaLabel="Thông báo" />
         </ThemeProvider>
       </body>
     </html>

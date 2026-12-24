@@ -1,30 +1,28 @@
-import { db } from "@/server";
-import ReviewForm from "./review-form";
-import Review from "./reviews";
-import { desc, eq } from "drizzle-orm";
-import { reviews } from "@/server/schema";
+import type { ReviewView } from "@/server/catalog/types";
 import ReviewChart from "./review-chart";
+import ReviewForm from "./review-form";
+import ReviewList from "./reviews";
 
-export default async function Reviews({ productId }: { productId: number }) {
-  const data = await db.query.reviews.findMany({
-    // These rows go to the browser: never the whole user.
-    with: { user: { columns: { name: true, image: true } } },
-    where: eq(reviews.productId, productId),
-    orderBy: [desc(reviews.created)],
-  });
+export default function Reviews({
+  productId,
+  reviews,
+}: {
+  productId: number;
+  reviews: ReviewView[];
+}) {
   return (
-    <section className="py-4">
-      <div className="flex gap-2 lg:gap-12 justify-stretch lg:flex-row flex-col ">
-        <div className="flex-1 ">
-          <h2 className="text-2xl font-bold mb-4 ">Product Reviews</h2>
-          <ReviewForm />
-          <Review reviews={data} />
+    <section className="py-8">
+      <div className="flex flex-col justify-stretch gap-2 lg:flex-row lg:gap-12">
+        <div className="min-w-0 flex-1">
+          <h2 className="mb-4 text-2xl font-bold">Đánh giá sản phẩm</h2>
+          <ReviewForm productId={productId} />
+          <ReviewList reviews={reviews} />
         </div>
-
-        <div className="flex-1 flex flex-col gap-2 ">
-          {" "}
-          <ReviewChart reviews={data} />
-        </div>
+        {reviews.length > 0 && (
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <ReviewChart reviews={reviews} />
+          </div>
+        )}
       </div>
     </section>
   );

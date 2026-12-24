@@ -1,17 +1,10 @@
-import { db } from "@/server";
-import { auth } from "@/server/auth";
-import { orders } from "@/server/schema";
-import { desc, eq } from "drizzle-orm";
+import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import OrderLines from "@/components/orders/order-lines";
+import ResumePayment from "@/components/orders/resume-payment";
+import StatusBadge from "@/components/orders/status-badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -19,207 +12,104 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { formatDistance, subMinutes } from "date-fns";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { MoreHorizontal } from "lucide-react";
-import Image from "next/image";
+import { formatDateTime } from "@/lib/format-date";
 import { formatPrice } from "@/lib/format-price";
-import Link from "next/link";
+import { customerOrderState } from "@/lib/order-status";
+import { db } from "@/server";
+import { auth } from "@/server/auth";
+import { listUserOrders } from "@/server/orders/list";
+
+export const metadata: Metadata = { title: "Đơn của tôi" };
 
 export default async function Page() {
-  const user = await auth();
+  const session = await auth();
+  if (!session?.user?.id) redirect("/auth/login");
 
-  if (!user) {
-    redirect("/auth/login");
-  }
-
-  const userOrders = await db.query.orders.findMany({
-    where: eq(orders.userId, user.user.id),
-    with: {
-      orderProduct: {
-        with: {
-          product: true,
-          productVariants: {
-            with: { variantsImages: true },
-          },
-        },
-      },
-      orderOnCode: {
-        with: {
-          codeOnOrder: true,
-        },
-      },
-    },
-    orderBy: [desc(orders.created)],
-  });
+  const orders = await listUserOrders(db, session.user.id);
+  const now = new Date();
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Your Order</CardTitle>
-        <CardDescription>Check status of your order</CardDescription>
+        <CardTitle as="h1">Đơn của tôi</CardTitle>
+        <CardDescription>Theo dõi các đơn bạn đã đặt.</CardDescription>
       </CardHeader>
       <CardContent>
-        <Table>
-          <TableCaption>A list of your recent orders.</TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Order Number</TableHead>
-              <TableHead>Total</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead>Coupon</TableHead>
-              <TableHead>Action</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {userOrders.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={6}
-                  className="py-10 text-center text-muted-foreground"
-                >
-                  You have no orders yet.
-                </TableCell>
-              </TableRow>
-            ) : null}
-            {userOrders.map((order) => (
-              <TableRow key={order.id}>
-                <TableCell className="tabular-nums">{order.id}</TableCell>
-                <TableCell className="tabular-nums">
-                  {formatPrice(order.total)}
-                </TableCell>
-                <TableCell>
-                  <Badge
-                    className={
-                      order.status === "succeeded"
-                        ? "bg-green-700 hover:bg-green-800 "
-                        : "bg-yellow-700 hover:bg-yellow-800 "
-                    }
+        {orders.length === 0 ? (
+          <p className="py-10 text-center text-muted-foreground">
+            Bạn chưa có đơn hàng nào.
+          </p>
+        ) : (
+          <ul className="space-y-4">
+            {orders.map((order) => {
+              const { status, canPay } = customerOrderState(
+                order.rawStatus,
+                order.expiresAt,
+                now
+              );
+              return (
+                <li key={order.id}>
+                  <article
+                    aria-labelledby={`order-${order.id}`}
+                    className="space-y-3 rounded-lg border p-4"
                   >
-                    {order.status}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  {formatDistance(subMinutes(order.created!, 0), new Date(), {
-                    addSuffix: true,
-                  })}
-                </TableCell>
-                <TableCell>
-                  {order.orderOnCode.length === 0
-                    ? "No coupon applied"
-                    : order.orderOnCode[0].codeOnOrder.code}
-                </TableCell>
-                <TableCell>
-                  <Dialog>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" aria-label={`Actions for order ${order.id}`}>
-                          <MoreHorizontal aria-hidden="true" size={16} />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent className="rounded-md">
-                        <DropdownMenuItem>
-                          <DialogTrigger asChild>
-                            <Button variant={"ghost"} className="w-full">
-                              View detail
-                            </Button>
-                          </DialogTrigger>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
-                          {order.receiptURL ? (
-                            <Button
-                              asChild
-                              variant={"ghost"}
-                              className="w-full"
-                            >
-                              <Link href={order.receiptURL} target="_blank">
-                                Download Receipt
-                              </Link>
-                            </Button>
-                          ) : null}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle className="text-center">
-                          Order Details #{order.id}
-                        </DialogTitle>
-                      </DialogHeader>
-                      <DialogDescription className="text-center">
-                        Your order total is {formatPrice(order.total)}
-                      </DialogDescription>
-                      <Card
-                        className="flex flex-col gap-4 max-h-[480px]
-                      p-2 overflow-auto "
+                    <header className="flex flex-wrap items-center justify-between gap-2">
+                      <h2
+                        id={`order-${order.id}`}
+                        className="font-semibold tabular-nums"
                       >
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Image</TableHead>
-                              <TableHead>Price</TableHead>
-                              <TableHead>Product</TableHead>
-                              <TableHead>Color</TableHead>
-                              <TableHead>Quantity</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {order.orderProduct.map((product) => (
-                              <TableRow key={product.id}>
-                                <TableCell>
-                                  <Image
-                                    src={
-                                      product.productVariants.variantsImages[0]
-                                        .url
-                                    }
-                                    width={48}
-                                    height={48}
-                                    alt={product.product.title}
-                                  />
-                                </TableCell>
-                                <TableCell>
-                                  {formatPrice(product.product.price)}
-                                </TableCell>
-                                <TableCell>{product.product.title}</TableCell>
-                                <TableCell>
-                                  <div
-                                    style={{
-                                      background: product.productVariants.color,
-                                    }}
-                                    className="h-4 w-4 rounded-full "
-                                  ></div>
-                                </TableCell>
-                                <TableCell className="font-semibold">
-                                  {product.quantity}
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      </Card>
-                    </DialogContent>
-                  </Dialog>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                        Đơn #{order.id}
+                      </h2>
+                      <StatusBadge status={status} />
+                    </header>
+                    {order.created && (
+                      <p className="text-sm text-muted-foreground">
+                        {formatDateTime(order.created)}
+                      </p>
+                    )}
+                    <OrderLines lines={order.lines} />
+                    <footer className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="font-semibold tabular-nums">
+                        Tổng: {formatPrice(order.amount)}
+                        {order.coupon && (
+                          <span className="ml-2 text-sm font-normal text-muted-foreground">
+                            Mã {order.coupon}
+                          </span>
+                        )}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {order.receiptURL && (
+                          <Button asChild size="sm" variant="outline">
+                            <Link
+                              href={order.receiptURL}
+                              target="_blank"
+                              rel="noreferrer"
+                              aria-label={`Xem hóa đơn đơn #${order.id}`}
+                            >
+                              Xem hóa đơn
+                            </Link>
+                          </Button>
+                        )}
+                        {canPay && (
+                          <ResumePayment
+                            orderId={order.id}
+                            coupon={order.coupon}
+                            lines={order.lines.map(
+                              ({ variantId, quantity }) => ({
+                                variantId,
+                                quantity,
+                              })
+                            )}
+                          />
+                        )}
+                      </div>
+                    </footer>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </CardContent>
     </Card>
   );

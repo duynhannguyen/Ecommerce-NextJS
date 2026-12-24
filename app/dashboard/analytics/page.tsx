@@ -1,57 +1,43 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardTitle,
-} from "@/components/ui/card";
+import type { Metadata } from "next";
 import { db } from "@/server";
-import { requireAdmin } from "@/server/admin-action";
-import { orderProduct } from "@/server/schema";
-import { desc } from "drizzle-orm";
+import { listRecentSales, listRevenue } from "@/server/orders/revenue";
+import { requireAdmin } from "@/server/require-admin";
 import Sales from "./sales";
 import Revenue from "./revenue";
 
+export const metadata: Metadata = { title: "Thống kê" };
+
 export const revalidate = 0;
+
+/** The longest chart shows four weeks. */
+const CHART_DAYS = 31;
 
 export default async function Analytics() {
   await requireAdmin();
-  const totalOrders = await db.query.orderProduct.findMany({
-    orderBy: [desc(orderProduct.id)],
-    limit: 10,
-    with: {
-      orders: {
-        with: { user: { columns: { name: true, image: true } } },
-      },
-      product: true,
-      productVariants: {
-        with: {
-          variantsImages: true,
-        },
-      },
-    },
-  });
+  const since = new Date(Date.now() - CHART_DAYS * 24 * 60 * 60_000);
+  const [sales, revenue] = await Promise.all([
+    listRecentSales(db),
+    listRevenue(db, since),
+  ]);
 
-  if (totalOrders.length === 0) {
-    return (
-      <Card>
-        <CardTitle>No orders</CardTitle>
-      </Card>
-    );
-  }
+  const empty = sales.length === 0 && revenue.length === 0;
 
-  if (totalOrders) {
-    return (
-      <Card className="p-6">
-        <CardTitle> Your Analytics</CardTitle>
-        <CardDescription className="my-4">
-          {" "}
-          Check your sales, new customers and more{" "}
-        </CardDescription>
-        <CardContent>
-          <Sales totalOrders={totalOrders} />
-          <Revenue totalOrders={totalOrders} />
-        </CardContent>
-      </Card>
-    );
-  }
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-extrabold leading-tight">Thống kê</h1>
+        <p className="text-sm text-muted-foreground">
+          {empty
+            ? "Chưa có đơn hàng nào được thanh toán."
+            : "Xem doanh thu và các món mới bán"}
+        </p>
+      </div>
+      {!empty && (
+        <>
+          <Sales sales={sales} />
+          <Revenue chartItems={revenue} now={new Date()} />
+        </>
+      )}
+    </div>
+  );
 }

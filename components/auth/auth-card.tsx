@@ -15,6 +15,7 @@ type CardWrapperProps = {
   BackButtonHref: string;
   BackButtonLabel: string;
   showSocials: boolean;
+  callbackUrl?: string;
 };
 
 const AuthCard = ({
@@ -23,16 +24,17 @@ const AuthCard = ({
   BackButtonHref,
   BackButtonLabel,
   showSocials,
+  callbackUrl,
 }: CardWrapperProps) => {
   return (
-    <Card className="mx-auto my-8 w-full max-w-md">
-      <CardHeader>
-        <CardTitle>{cardTitle}</CardTitle>
+    <Card className="mx-auto my-8 w-full max-w-md overflow-hidden">
+      <CardHeader className="bg-tile-sky text-ink">
+        <CardTitle as="h1">{cardTitle}</CardTitle>
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className="pt-6">{children}</CardContent>
       {showSocials && (
         <CardFooter>
-          <Socials />
+          <Socials callbackUrl={callbackUrl} />
         </CardFooter>
       )}
       <CardFooter>

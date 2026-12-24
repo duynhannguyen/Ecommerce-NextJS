@@ -1,58 +1,49 @@
-"use client";
-
-import { ReviewsWithUser } from "@/lib/infer-type";
-import { motion } from "framer-motion";
+import { formatDateTime } from "@/lib/format-date";
+import type { ReviewView } from "@/server/catalog/types";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Card } from "../ui/card";
-import Image from "next/image";
-import { formatDistance } from "date-fns";
 import Stars from "./stars";
-import { useEffect, useState } from "react";
 
-export default function Review({ reviews }: { reviews: ReviewsWithUser[] }) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
+export default function ReviewList({ reviews }: { reviews: ReviewView[] }) {
   return (
-    <motion.div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 py-4">
       {reviews.length === 0 && (
-        <p className="py-2 font-medium text-muted-foreground">No reviews yet</p>
+        <p className="py-2 font-medium text-muted-foreground">
+          Chưa có đánh giá. Bạn viết đánh giá đầu tiên nhé.
+        </p>
       )}
       {reviews.map((review) => (
         <Card key={review.id} className="p-4">
           <div className="flex items-center gap-2">
-            {review.user.image ? (
-              <Image
-                className="h-8 w-8 rounded-full object-cover"
-                width={32}
-                height={32}
-                alt={review.user.name ?? "Reviewer"}
-                src={review.user.image}
-              />
-            ) : (
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary">
-                {(review.user.name ?? "U").charAt(0).toUpperCase()}
-              </div>
-            )}
+            {/* The letter stays when the picture is missing or broken. */}
+            <Avatar aria-hidden="true" className="h-8 w-8">
+              {review.image && (
+                <AvatarImage
+                  alt=""
+                  className="object-cover"
+                  src={review.image}
+                />
+              )}
+              <AvatarFallback className="bg-primary/20 text-xs font-bold text-primary">
+                {review.name.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
             <div>
-              <p className="text-sm font-bold">{review.user.name}</p>
-              <div className="flex items-center gap-2">
+              <p className="text-sm font-bold">{review.name}</p>
+              <div className="flex flex-wrap items-center gap-2">
                 <Stars rating={review.rating} />
-                {mounted && review.created ? (
-                  <p className="text-xs font-medium text-muted-foreground">
-                    {formatDistance(new Date(review.created), new Date(), {
-                      addSuffix: true,
-                    })}
-                  </p>
-                ) : null}
+                <time
+                  dateTime={review.createdAt}
+                  className="text-xs font-medium text-muted-foreground"
+                >
+                  {formatDateTime(new Date(review.createdAt))}
+                </time>
               </div>
             </div>
           </div>
-          <p className="py-2 font-medium">{review.comments}</p>
+          <p className="py-2 [overflow-wrap:anywhere]">{review.comment}</p>
         </Card>
       ))}
-    </motion.div>
+    </div>
   );
 }

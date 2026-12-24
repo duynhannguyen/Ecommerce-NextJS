@@ -4,17 +4,22 @@ import Google from "next-auth/providers/google";
 import Github from "next-auth/providers/github";
 import { db } from "@/server";
 import Credentials from "@auth/core/providers/credentials";
+import { consumeTwoFactorCode } from "./auth-tokens";
 import { LoginSchema } from "@/types/login-schema";
 import { eq } from "drizzle-orm";
-import { accounts, twoFactorTokens, users } from "./schema";
-import { getTwoFactorTokenByEmail } from "./actions/tokens";
+import { accounts, users } from "./schema";
 import bcrypt from "bcrypt";
+import { errorKind } from "./orders/log-failure";
 import Stripe from "stripe";
+
+const LOGIN_PAGE = "/auth/login";
 
 export const { handlers, signOut, signIn, auth } = NextAuth({
   adapter: DrizzleAdapter(db),
   secret: process.env.AUTH_SECRET,
   session: { strategy: "jwt" },
+  // OAuth errors such as OAuthAccountNotLinked land on our own login page.
+  pages: { signIn: LOGIN_PAGE, error: LOGIN_PAGE },
   events: {
     createUser: async ({ user }) => {
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -50,20 +55,27 @@ export const { handlers, signOut, signIn, auth } = NextAuth({
     },
     async jwt({ token }) {
       if (!token.sub) return token;
-      const existingUser = await db.query.users.findFirst({
-        where: eq(users.id, token.sub),
-      });
-      if (!existingUser) return token;
-      const existingAccount = await db.query.accounts.findFirst({
-        where: eq(accounts.userId, existingUser.id),
-      });
-      token.isOAuth = !!existingAccount;
-      token.name = existingUser.name;
-      token.email = existingUser.email;
-      token.role = existingUser.role;
-      token.isTwoFactorEnabled = existingUser.twoFactorEnabled;
-      token.image = existingUser.image;
-
+      try {
+        const existingUser = await db.query.users.findFirst({
+          where: eq(users.id, token.sub),
+        });
+        // The account was deleted: its sessions end.
+        if (!existingUser) return null;
+        const existingAccount = await db.query.accounts.findFirst({
+          where: eq(accounts.userId, existingUser.id),
+        });
+        token.isOAuth = !!existingAccount;
+        token.name = existingUser.name;
+        token.email = existingUser.email;
+        token.role = existingUser.role;
+        token.isTwoFactorEnabled = existingUser.twoFactorEnabled;
+        token.image = existingUser.image;
+      } catch (error) {
+        // Auth.js removes the session cookie when this callback throws.
+        console.error("Could not refresh the session", errorKind(error));
+        // The old role can be out of date. The next good read brings it back.
+        token.role = "user";
+      }
       return token;
     },
   },
@@ -71,12 +83,10 @@ export const { handlers, signOut, signIn, auth } = NextAuth({
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      allowDangerousEmailAccountLinking: true,
     }),
     Github({
       clientId: process.env.GITHUB_ID,
       clientSecret: process.env.GITHUB_SECRET,
-      allowDangerousEmailAccountLinking: true,
     }),
     Credentials({
       authorize: async (credentials) => {
@@ -91,17 +101,10 @@ export const { handlers, signOut, signIn, auth } = NextAuth({
           // This is the last gate: /api/auth can be called without emailSignIn.
           if (!matchPassword || !user.emailVerified) return null;
           if (user.twoFactorEnabled) {
-            const twoFactorToken = await getTwoFactorTokenByEmail(email);
-            if (
-              !code ||
-              twoFactorToken?.token !== code ||
-              new Date(twoFactorToken.expires) < new Date()
-            ) {
-              return null;
-            }
-            await db
-              .delete(twoFactorTokens)
-              .where(eq(twoFactorTokens.id, twoFactorToken.id));
+            const codeOk =
+              !!code &&
+              (await consumeTwoFactorCode(db, email, code, new Date()));
+            if (!codeOk) return null;
           }
           return user;
         }

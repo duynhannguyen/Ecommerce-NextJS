@@ -1,54 +1,39 @@
 "use server";
 
 import { ReviewSchema } from "@/types/reviews-schema";
-import { createSafeActionClient } from "next-safe-action";
-import { auth } from "../auth";
+import { userAction } from "../safe-action";
 import { db } from "..";
 import { and, eq } from "drizzle-orm";
-import { reviews } from "../schema";
-import { revalidateTag } from "next/cache";
+import { Product, reviews } from "../schema";
+import { revalidateProduct } from "../catalog/revalidate";
 
-const action = createSafeActionClient();
-
-const addReviews = action
+const addReviews = userAction
   .schema(ReviewSchema)
-  .action(async ({ parsedInput: { comments, rating, productId } }) => {
-    try {
-      const session = await auth();
-
-      if (!session) {
-        return { error: "Please sign in" };
-      }
-
-      const exitstingReview = await db.query.reviews.findFirst({
-        where: and(
-          eq(reviews.userId, session.user.id),
-          eq(reviews.productId, productId)
-        ),
-      });
-
-      if (exitstingReview) {
-        return { error: "You already reviewd this product" };
-      }
-
-      const newReview = await db
-        .insert(reviews)
-        .values({
-          userId: session.user.id,
-          productId,
-          comments,
-          rating,
-        })
-        .returning();
-
-      revalidateTag(`/dashboard/${productId}`);
-
-      return { success: newReview[0] };
-    } catch (error) {
-      return { error: JSON.stringify(error) };
+  .action(async ({ parsedInput: { comments, rating, productId }, ctx }) => {
+    const product = await db.query.Product.findFirst({
+      where: eq(Product.id, productId),
+      columns: { hidden: true },
+    });
+    if (!product || product.hidden) {
+      return { error: "Sản phẩm này không còn nữa." };
     }
+
+    const exitstingReview = await db.query.reviews.findFirst({
+      where: and(
+        eq(reviews.userId, ctx.userId),
+        eq(reviews.productId, productId)
+      ),
+    });
+    if (exitstingReview) {
+      return { error: "Bạn đã đánh giá sản phẩm này rồi." };
+    }
+
+    await db
+      .insert(reviews)
+      .values({ userId: ctx.userId, productId, comments, rating });
+    await revalidateProduct(db, productId);
+
+    return { success: "Cảm ơn bạn đã đánh giá." };
   });
 
-// Not "export const": Next.js 14 then makes the handler below it a public
-// endpoint of its own, which skips the schema and the permission check.
 export { addReviews };

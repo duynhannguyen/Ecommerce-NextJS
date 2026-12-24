@@ -24,9 +24,9 @@ const Tiptap = ({ val }: { val: string }) => {
         },
       }),
       Placeholder.configure({
-        placeholder: "Add description to your product",
+        placeholder: "Nhập mô tả sản phẩm",
         emptyNodeClass:
-          "first:before:text-gray-600 first:before:float-left first:before:content-[attr(data-placeholder)] first:before:pointer-events-none",
+          "first:before:text-muted-foreground first:before:float-left first:before:content-[attr(data-placeholder)] first:before:pointer-events-none",
       }),
     ],
     onUpdate: ({ editor }) => {
@@ -57,6 +57,7 @@ const Tiptap = ({ val }: { val: string }) => {
       {editor && (
         <div className="border-input border rounded-md">
           <Toggle
+            aria-label="In đậm"
             pressed={editor.isActive("bold")}
             onPressedChange={() => editor.chain().focus().toggleBold().run()}
             size={"sm"}
@@ -64,6 +65,7 @@ const Tiptap = ({ val }: { val: string }) => {
             <Bold className="w-4 h-4" />
           </Toggle>
           <Toggle
+            aria-label="In nghiêng"
             pressed={editor.isActive("italic")}
             onPressedChange={() => editor.chain().focus().toggleItalic().run()}
             size={"sm"}
@@ -71,6 +73,7 @@ const Tiptap = ({ val }: { val: string }) => {
             <Italic className="w-4 h-4" />
           </Toggle>
           <Toggle
+            aria-label="Gạch ngang"
             pressed={editor.isActive("strike")}
             onPressedChange={() => editor.chain().focus().toggleStrike().run()}
             size={"sm"}
@@ -78,6 +81,7 @@ const Tiptap = ({ val }: { val: string }) => {
             <Strikethrough className="w-4 h-4" />
           </Toggle>
           <Toggle
+            aria-label="Danh sách số"
             pressed={editor.isActive("orderedList")}
             onPressedChange={() =>
               editor.chain().focus().toggleOrderedList().run()
@@ -87,6 +91,7 @@ const Tiptap = ({ val }: { val: string }) => {
             <ListOrdered className="w-4 h-4" />
           </Toggle>
           <Toggle
+            aria-label="Danh sách chấm"
             pressed={editor.isActive("bulletList")}
             onPressedChange={() =>
               editor.chain().focus().toggleBulletList().run()

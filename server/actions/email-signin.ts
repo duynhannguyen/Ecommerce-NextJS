@@ -1,90 +1,69 @@
 "use server";
 import { LoginSchema } from "@/types/login-schema";
-import { createSafeActionClient } from "next-safe-action";
+import { safeCallbackUrl } from "@/lib/safe-callback-url";
+import * as z from "zod";
+import { publicAction } from "../safe-action";
 import { db } from "@/server/index";
 import { eq } from "drizzle-orm";
 import { users } from "../schema";
-import { Resend } from "resend";
-import generateEmailVerificationToken, {
-  generateTwoFactorToken,
-  getTwoFactorTokenByEmail,
-} from "./tokens";
+import bcrypt from "bcrypt";
+import { createEmailToken, createTwoFactorCode } from "../auth-tokens";
 import sendVerificationEmail, { sendTwoFactorTokenEmail } from "./email";
 import { signIn } from "../auth";
 import { AuthError } from "next-auth";
 
-const action = createSafeActionClient();
+const WRONG_PASSWORD = "Email hoặc mật khẩu không đúng.";
 
-const emailSignIn = action
-  .schema(LoginSchema)
-  .action(async ({ parsedInput: { email, password, code } }) => {
+const emailSignIn = publicAction
+  .schema(LoginSchema.extend({ callbackUrl: z.string().optional() }))
+  .action(async ({ parsedInput: { email, password, code, callbackUrl } }) => {
+    const user = await db.query.users.findFirst({
+      where: eq(users.email, email),
+    });
+    // The password comes first: nothing is sent to a stranger.
+    if (!user?.password || !(await bcrypt.compare(password, user.password))) {
+      return { error: WRONG_PASSWORD };
+    }
+
+    if (!user.emailVerified) {
+      const token = await createEmailToken(db, email);
+      const { ok } = await sendVerificationEmail(email, token);
+      if (!ok) {
+        return { error: "Chưa gửi được email xác nhận. Bạn thử lại sau nhé." };
+      }
+      return { success: "Bạn mở email và bấm vào link để xác nhận nhé." };
+    }
+
+    if (user.twoFactorEnabled && !code) {
+      const newCode = await createTwoFactorCode(db, email);
+      const { ok } = await sendTwoFactorTokenEmail(email, newCode);
+      if (!ok) {
+        return { error: "Chưa gửi được mã đăng nhập. Bạn thử lại sau nhé." };
+      }
+      return { twoFactor: "Mã đăng nhập đã được gửi." };
+    }
+
     try {
-      const exitstingUser = await db.query.users.findFirst({
-        where: eq(users.email, email),
-      });
-
-      if (exitstingUser?.email !== email) {
-        return { error: "Email not found" };
-      }
-      if (exitstingUser?.twoFactorEnabled && exitstingUser.email) {
-        if (code) {
-          const twoFactorToken = await getTwoFactorTokenByEmail(
-            exitstingUser.email
-          );
-          if (!twoFactorToken) {
-            return { error: "Invalid Token" };
-          }
-          if (twoFactorToken.token !== code) {
-            return { error: "Invalid Token" };
-          }
-          const hasExpired = new Date(twoFactorToken.expires) < new Date();
-          if (hasExpired) {
-            return { error: "Token has expired" };
-          }
-          // authorize() in server/auth.ts checks the code again and deletes it.
-        } else {
-          const token = await generateTwoFactorToken(exitstingUser.email);
-          if (!token) {
-            return { error: "Token not generated!" };
-          }
-          await sendTwoFactorTokenEmail(token[0].email, token[0].token);
-          return { twoFactor: "Two Factor Token Sent!" };
-        }
-      }
-      if (!exitstingUser?.emailVerified) {
-        const verificationToken = await generateEmailVerificationToken(email);
-        await sendVerificationEmail(
-          verificationToken[0].email,
-          verificationToken[0].token
-        );
-        return { success: "Confirmation Email Sent!" };
-      }
+      // authorize() checks everything again. An undefined value would arrive
+      // there as the text "undefined", so leave code out when there is none.
       await signIn("credentials", {
         email,
         password,
-        ...(code ? { code } : {}),
-        redirectTo: "/",
+        ...(user.twoFactorEnabled && { code }),
+        redirectTo: safeCallbackUrl(callbackUrl),
       });
-
-      return { success: "User Signed In" };
+      return { success: "Đăng nhập thành công." };
     } catch (error) {
       if (error instanceof AuthError) {
-        console.log("error", error);
-        switch (error.type) {
-          case "AccessDenied":
-            return { error: error.message };
-          case "OAuthSignInError":
-            return { error: error.message };
-          case "CallbackRouteError":
-            return { error: "Email or password is incorrect" };
-          default:
-            return { error: "Something went wrong" };
-        }
+        if (!user.twoFactorEnabled) return { error: WRONG_PASSWORD };
+        // authorize() deleted the code, so the user starts again.
+        return {
+          error: "Mã không đúng. Bạn đăng nhập lại để nhận mã mới nhé.",
+          restart: true,
+        };
       }
       throw error;
     }
   });
 
-// Not "export const": Next.js 14 then makes the handler below it a public
-// endpoint of its own, which skips the schema and the permission check.
 export { emailSignIn };

@@ -1,43 +1,69 @@
 "use client";
-import { cn } from "@/lib/utils";
-import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
-import { usePathname } from "next/navigation";
 
-export const DashBoardNav = ({
-  allLinks,
-}: {
-  allLinks: { label: string; path: string; icon: JSX.Element }[];
-}) => {
-  const pathName = usePathname();
+import {
+  BarChart,
+  ClipboardList,
+  GalleryHorizontal,
+  Package,
+  Settings,
+  Shapes,
+  Ticket,
+  Truck,
+  type LucideIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { activeLink, type DashboardLink } from "@/lib/dashboard-links";
+
+const ICONS: Record<string, LucideIcon> = {
+  "/dashboard/manage-orders": ClipboardList,
+  "/dashboard/products": Package,
+  "/dashboard/categories": Shapes,
+  "/dashboard/banners": GalleryHorizontal,
+  "/dashboard/coupon": Ticket,
+  "/dashboard/analytics": BarChart,
+  "/dashboard/orders": Truck,
+  "/dashboard/settings": Settings,
+};
+
+/** A column from 1024px. Below that one row that scrolls sideways. */
+export const DashBoardNav = ({ links }: { links: DashboardLink[] }) => {
+  const active = activeLink(links, usePathname())?.path;
+  const list = useRef<HTMLUListElement>(null);
+
+  // Only the row scrolls: scrollIntoView can move the page too.
+  useEffect(() => {
+    const row = list.current;
+    const item = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!row || !item) return;
+    const rowBox = row.getBoundingClientRect();
+    const itemBox = item.getBoundingClientRect();
+    row.scrollLeft +=
+      itemBox.left - rowBox.left - (rowBox.width - itemBox.width) / 2;
+  }, [active]);
+
   return (
-    <nav className="py-2 overflow-auto mb-4 ">
-      <ul className="flex gap-6 text-xs font-bold  ">
-        <AnimatePresence>
-          {allLinks.map((links) => (
-            <motion.li key={links.path} whileTap={{ scale: 0.95 }}>
+    <nav
+      aria-label="Trang quản lý"
+      className="min-w-0 lg:sticky lg:top-[calc(var(--header-height)+1rem)] lg:self-start"
+    >
+      <ul ref={list} className="flex gap-2 overflow-x-auto p-1 lg:flex-col">
+        {links.map(({ label, path }) => {
+          const Icon = ICONS[path];
+          return (
+            <li key={path} className="shrink-0">
               <Link
-                className={cn(
-                  "flex gap-1 flex-col items-center relative ",
-                  pathName === links.path && "text-primary"
-                )}
-                href={links.path}
+                href={path}
+                aria-current={path === active ? "page" : undefined}
+                className="flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
               >
-                {links.icon}
-                {links.label}
-                {pathName === links.path ? (
-                  <motion.div
-                    className="h-[3px] w-full rounded-full absolute bg-primary z-0 left-0 -bottom-1"
-                    initial={{ scale: 0.5 }}
-                    animate={{ scale: 1 }}
-                    layoutId="underline"
-                    transition={{ type: "spring", stiffness: 35 }}
-                  />
-                ) : null}
+                {Icon && <Icon aria-hidden="true" size={16} />}
+                {label}
               </Link>
-            </motion.li>
-          ))}
-        </AnimatePresence>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

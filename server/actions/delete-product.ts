@@ -1,11 +1,16 @@
 "use server";
 
-import { adminAction } from "../admin-action";
+import { adminAction } from "../safe-action";
 import z from "zod";
 import { db } from "..";
 import { Product } from "../schema";
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import {
+  HAS_ORDERS_ERROR,
+  hasOrders,
+  isForeignKeyError,
+} from "../catalog/guards";
+import { productPages, revalidateCatalog } from "../catalog/revalidate";
 
 const deleteProduct = adminAction
   .schema(
@@ -15,17 +20,20 @@ const deleteProduct = adminAction
   )
   .action(async ({ parsedInput: { id } }) => {
     try {
+      if (await hasOrders(db, { productId: id })) {
+        return { error: HAS_ORDERS_ERROR };
+      }
+      const pages = await productPages(db, id);
       const data = await db
         .delete(Product)
         .where(eq(Product.id, id))
         .returning();
-      revalidatePath("/dashboard/products");
-      return { success: `Product ${data[0].title} has been deleted ` };
+      revalidateCatalog(pages);
+      return { success: `Đã xóa sản phẩm ${data[0].title}.` };
     } catch (error) {
-      return { error: "Failed to delete product" };
+      if (isForeignKeyError(error)) return { error: HAS_ORDERS_ERROR };
+      return { error: "Không xóa được sản phẩm." };
     }
   });
 
-// Not "export const": Next.js 14 then makes the handler below it a public
-// endpoint of its own, which skips the schema and the permission check.
 export { deleteProduct };

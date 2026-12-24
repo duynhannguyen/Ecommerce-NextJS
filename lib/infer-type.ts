@@ -34,31 +34,4 @@ export type ProductsWithVariants = InferResultType<
   "Product",
   { productVariants: true }
 >;
-export type VariantsWithProduct = InferResultType<
-  "productVariants",
-  { variantsImages: true; variantsTags: true; product: true }
->;
-export type ReviewsWithUser = InferResultType<
-  "reviews",
-  { user: { columns: { name: true; image: true } } }
->;
-export type TotalOrders = InferResultType<
-  "orderProduct",
-  {
-    orders: {
-      with: {
-        user: { columns: { name: true; image: true } };
-      };
-    };
-    product: true;
-    productVariants: { with: { variantsImages: true } };
-  }
->;
-
-export type ProductWithCode = InferResultType<
-  "discountCodeProduct",
-  {
-    codeOnProduct: true;
-  }
->;
 export type discountCode = InferResultType<"discountCode">;

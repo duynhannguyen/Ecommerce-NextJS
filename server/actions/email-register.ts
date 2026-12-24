@@ -1,50 +1,57 @@
 "use server";
 
 import { RegisterSchema } from "@/types/register-schema";
-import { createSafeActionClient } from "next-safe-action";
+import { publicAction } from "../safe-action";
 import { db } from "..";
 import { users } from "../schema";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import bcrypt from "bcrypt";
-import generateEmailVerificationToken from "./tokens";
+import { createEmailToken } from "../auth-tokens";
 import sendVerificationEmail from "./email";
 
-const action = createSafeActionClient();
-
-const EmailRegister = action
+const EmailRegister = publicAction
   .schema(RegisterSchema)
   .action(async ({ parsedInput: { email, password, name } }) => {
     const exitstingUser = await db.query.users.findFirst({
       where: eq(users.email, email),
     });
-    const hashedPassword = await bcrypt.hash(password, 10);
 
-    if (exitstingUser) {
-      if (!exitstingUser.emailVerified) {
-        const verificationToken = await generateEmailVerificationToken(email);
-        await sendVerificationEmail(
-          verificationToken[0].email,
-          verificationToken[0].token
-        );
-        return { success: "Email Confirmation resent" };
-      }
-      return { error: "Email already in use " };
+    if (exitstingUser?.emailVerified) {
+      return { error: "Email này đã được dùng." };
+    }
+    // Unverified and no password: the account belongs to Google or Github.
+    if (exitstingUser && !exitstingUser.password) {
+      return {
+        error:
+          "Email này đã được dùng. Bạn đăng nhập bằng Google hoặc GitHub như lần đầu nhé.",
+      };
     }
 
-    await db.insert(users).values({
-      email,
-      name,
-      password: hashedPassword,
-    });
+    const hashedPassword = await bcrypt.hash(password, 10);
+    if (exitstingUser) {
+      // Nobody proved they own this email yet, so an older password must not
+      // survive: somebody else could have set it.
+      // The owner can verify the account while the hash runs.
+      const updated = await db
+        .update(users)
+        .set({ name, password: hashedPassword })
+        .where(
+          and(eq(users.id, exitstingUser.id), isNull(users.emailVerified))
+        )
+        .returning({ id: users.id });
+      if (updated.length === 0) {
+        return { error: "Email này đã được dùng." };
+      }
+    } else {
+      await db.insert(users).values({ email, name, password: hashedPassword });
+    }
 
-    const verificationToken = await generateEmailVerificationToken(email);
-    await sendVerificationEmail(
-      verificationToken[0].email,
-      verificationToken[0].token
-    );
-    return { success: " Confirmation Email Sent! " };
+    const token = await createEmailToken(db, email);
+    const { ok } = await sendVerificationEmail(email, token);
+    if (!ok) {
+      return { error: "Chưa gửi được email xác nhận. Bạn thử lại sau nhé." };
+    }
+    return { success: "Bạn mở email và bấm vào link để xác nhận nhé." };
   });
 
-// Not "export const": Next.js 14 then makes the handler below it a public
-// endpoint of its own, which skips the schema and the permission check.
 export { EmailRegister };

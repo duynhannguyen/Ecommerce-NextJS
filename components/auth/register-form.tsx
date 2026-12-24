@@ -17,6 +17,7 @@ import { Button } from "../ui/button";
 import Link from "next/link";
 
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { RegisterSchema } from "@/types/register-schema";
@@ -36,6 +37,9 @@ const RegisterForm = () => {
   const [success, setSuccess] = useState("");
 
   const { execute, status } = useAction(EmailRegister, {
+    onError({ error }) {
+      setError(error.serverError ?? GENERIC_ERROR);
+    },
     onSuccess(data) {
       if (data.data?.error) setError(data.data.error);
       if (data.data?.success) setSuccess(data.data.success);
@@ -43,14 +47,16 @@ const RegisterForm = () => {
   });
 
   const onSubmit = (values: z.infer<typeof RegisterSchema>) => {
+    setError("");
+    setSuccess("");
     execute(values);
   };
 
   return (
     <AuthCard
-      cardTitle="Create an account 🎉"
+      cardTitle="Tạo tài khoản"
       BackButtonHref="/auth/login"
-      BackButtonLabel="Already have an account?"
+      BackButtonLabel="Bạn đã có tài khoản? Đăng nhập"
       showSocials={false}
     >
       <Form {...form}>
@@ -61,9 +67,9 @@ const RegisterForm = () => {
               control={form.control}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Username</FormLabel>
+                  <FormLabel>Tên của bạn</FormLabel>
                   <FormControl>
-                    <Input placeholder="username" type="text" {...field} />
+                    <Input placeholder="Ví dụ: Minh Anh" type="text" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -92,7 +98,7 @@ const RegisterForm = () => {
               control={form.control}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Password</FormLabel>
+                  <FormLabel>Mật khẩu</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="********"
@@ -116,7 +122,7 @@ const RegisterForm = () => {
               status === "executing" ? "animate-pulse" : ""
             )}
           >
-            Register
+            Đăng ký
           </Button>
         </form>
       </Form>

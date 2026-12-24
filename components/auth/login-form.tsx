@@ -26,11 +26,18 @@ import { Button } from "../ui/button";
 import Link from "next/link";
 import { emailSignIn } from "@/server/actions/email-signin";
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import FormError from "./form-error";
 import FormSuccess from "./form-success";
-const LoginForm = () => {
+const LoginForm = ({
+  oauthError,
+  callbackUrl,
+}: {
+  oauthError?: string;
+  callbackUrl: string;
+}) => {
   const form = useForm<z.infer<typeof LoginSchema>>({
     resolver: zodResolver(LoginSchema),
     defaultValues: {
@@ -39,13 +46,21 @@ const LoginForm = () => {
     },
   });
 
-  const [error, setError] = useState("");
+  const [error, setError] = useState(oauthError ?? "");
   const [success, setSuccess] = useState("");
   const [showTwoFactor, setShowTwoFactor] = useState(false);
   const { execute, status } = useAction(emailSignIn, {
+    onError({ error }) {
+      setError(error.serverError ?? GENERIC_ERROR);
+    },
     onSuccess(data) {
       if (data.data?.error) {
         setError(data.data.error);
+      }
+      if (data.data?.restart) {
+        // An old code left in the form would stop a new one from being sent.
+        form.setValue("code", "");
+        setShowTwoFactor(false);
       }
       if (data.data?.success) {
         setSuccess(data.data.success);
@@ -57,15 +72,18 @@ const LoginForm = () => {
   });
 
   const onSubmit = (values: z.infer<typeof LoginSchema>) => {
-    execute(values);
+    setError("");
+    setSuccess("");
+    execute({ ...values, callbackUrl });
   };
 
   return (
     <AuthCard
-      cardTitle="Welcome back"
+      cardTitle="Chào bạn quay lại"
       BackButtonHref="/auth/register"
-      BackButtonLabel="Create new account"
+      BackButtonLabel="Tạo tài khoản mới"
       showSocials={true}
+      callbackUrl={callbackUrl}
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -77,7 +95,7 @@ const LoginForm = () => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      We have sent you a two factor code to your email
+                      Shop đã gửi mã đăng nhập vào email của bạn
                     </FormLabel>
                     <FormControl>
                       <InputOTP
@@ -130,7 +148,7 @@ const LoginForm = () => {
                   control={form.control}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Password</FormLabel>
+                      <FormLabel>Mật khẩu</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="********"
@@ -149,17 +167,18 @@ const LoginForm = () => {
             <FormError message={error} />
             <FormSuccess message={success} />
             <Button size={"sm"} variant={"link"} asChild>
-              <Link href={"/auth/reset"}> Forgot your password </Link>
+              <Link href={"/auth/reset"}> Quên mật khẩu </Link>
             </Button>
           </div>
           <Button
             type="submit"
+            disabled={status === "executing"}
             className={cn(
               "w-full",
               status === "executing" ? "animate-pulse" : ""
             )}
           >
-            {showTwoFactor ? "Verify" : "Sign In"}
+            {showTwoFactor ? "Xác nhận mã" : "Đăng nhập"}
           </Button>
         </form>
       </Form>

@@ -15,45 +15,44 @@ import {
   TableRow,
   TableHead,
 } from "@/components/ui/table";
-import { TotalOrders } from "@/lib/infer-type";
+import type { Sale } from "@/server/orders/revenue";
 import Image from "next/image";
 import placeholderUser from "@/public/placeholder_user.jpg";
 import { formatPrice } from "@/lib/format-price";
 
-export default function Sales({ totalOrders }: { totalOrders: TotalOrders[] }) {
+export default function Sales({ sales }: { sales: Sale[] }) {
   return (
-    <Card className="p-6 mb-7">
-      <CardTitle>New Sales</CardTitle>
-      <CardDescription className="my-4">
-        {" "}
-        Here your recent sales{" "}
-      </CardDescription>
-      <CardContent>
-        <Table>
+    <Card>
+      <CardHeader>
+        <CardTitle as="h2">Đơn mới bán</CardTitle>
+        <CardDescription>Các món vừa bán gần đây</CardDescription>
+      </CardHeader>
+      <CardContent className="max-sm:px-3">
+        <Table label="Đơn mới bán">
           <TableHeader>
             <TableRow>
-              <TableHead>Customer</TableHead>
-              <TableHead>Item</TableHead>
-              <TableHead>Price</TableHead>
-              <TableHead>Quantity</TableHead>
-              <TableHead>Image</TableHead>
+              <TableHead>Khách hàng</TableHead>
+              <TableHead>Món</TableHead>
+              <TableHead>Giá</TableHead>
+              <TableHead>Số lượng</TableHead>
+              <TableHead>Ảnh</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {totalOrders.map((order) => (
-              <TableRow className="font-medium" key={order.id}>
+            {sales.map((sale) => (
+              <TableRow className="font-medium" key={sale.id}>
                 <TableCell>
-                  {order.orders.user.image && order.orders.user.name ? (
+                  {sale.customer.image && sale.customer.name ? (
                     <div className=" flex  w-32 gap-2 items-center  ">
                       <Image
-                        src={order.orders.user.image}
+                        src={sale.customer.image}
                         width={25}
                         height={25}
-                        alt={order.orders.user.name}
+                        alt={sale.customer.name}
                         className="rounded-full"
                       />
                       <p className="text-xs font-medium">
-                        {order.orders.user.name}
+                        {sale.customer.name}
                       </p>
                     </div>
                   ) : (
@@ -62,25 +61,31 @@ export default function Sales({ totalOrders }: { totalOrders: TotalOrders[] }) {
                         src={placeholderUser}
                         width={25}
                         height={25}
-                        alt="user not found"
+                        alt=""
                         className="rounded-full"
                       />
-                      <p className="text-xs font-medium">Unregistered user</p>
+                      <p className="text-xs font-medium">
+                        {sale.customer.name ?? "Khách chưa đặt tên"}
+                      </p>
                     </div>
                   )}
                 </TableCell>
-                <TableCell>{order.product.title}</TableCell>
-                <TableCell>{formatPrice(order.product.price)}</TableCell>
-                <TableCell>{order.quantity}</TableCell>
+                <TableCell className="min-w-40">{sale.title}</TableCell>
                 <TableCell>
-                  <div>
+                  {sale.unitPrice === null
+                    ? "Không lưu giá"
+                    : formatPrice(sale.unitPrice)}
+                </TableCell>
+                <TableCell>{sale.quantity}</TableCell>
+                <TableCell>
+                  {sale.image && (
                     <Image
-                      src={order.productVariants.variantsImages[0].url}
+                      src={sale.image}
                       width={48}
                       height={48}
-                      alt={order.product.title}
+                      alt={sale.title}
                     />
-                  </div>
+                  )}
                 </TableCell>
               </TableRow>
             ))}

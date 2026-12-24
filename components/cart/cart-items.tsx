@@ -1,132 +1,138 @@
 "use client";
 
+import Link from "next/link";
+import Lottie from "@/components/motion/lottie";
 import { useCartStore } from "@/lib/client-store";
-import { useMemo } from "react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { formatPrice } from "@/lib/format-price";
-import Image from "next/image";
-import { MinusCircle, PlusCircle } from "lucide-react";
-import { motion } from "framer-motion";
-import Lottie from "lottie-react";
+import type { Quote } from "@/lib/pricing/quote";
+import { useCartQuote } from "@/lib/use-cart-quote";
 import emptyBox from "@/public/empty-box.json";
 import { Button } from "../ui/button";
+import CartLine from "./cart-line";
+import UndoNotices from "./undo-notices";
 
-export default function CartItems() {
-  const { cart, addToCart, removeFromCart, setCheckoutProgress } =
-    useCartStore();
-
-  const totalPrice = useMemo(() => {
-    return cart.reduce((acc, item) => {
-      return acc + item.price * item.variant.quantity;
-    }, 0);
-  }, [cart]);
+/** The cart from the browser, with names and prices from the server. */
+export function CartLines({ quote }: { quote: Quote | null }) {
+  const lines = useCartStore((state) => state.lines);
 
   return (
-    <motion.div className="flex flex-col items-center">
-      {cart.length === 0 && (
-        <div className="flex w-full flex-col items-center">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.3 }}
-          >
-            <h2 className="text-center text-2xl text-muted-foreground">
-              Your cart is empty
-            </h2>
-            <Lottie className="h-64" animationData={emptyBox} />
-          </motion.div>
-        </div>
-      )}
-      {cart.length > 0 && (
-        <div className="max-h-80 w-full max-w-2xl overflow-y-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Product</TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead>Image</TableHead>
-                <TableHead className="text-center">Quantity</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {cart.map((item) => (
-                <TableRow key={item.variant.variantId}>
-                  <TableCell className="font-medium">{item.name}</TableCell>
-                  <TableCell className="tabular-nums">
-                    {formatPrice(item.price)}
-                  </TableCell>
-                  <TableCell>
-                    <Image
-                      className="h-12 w-12 rounded-md object-cover"
-                      width={48}
-                      height={48}
-                      src={item.image}
-                      alt={item.name}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center justify-center gap-2">
-                      <button
-                        type="button"
-                        aria-label={`Decrease quantity of ${item.name}`}
-                        className="rounded-full p-1 text-foreground transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        onClick={() => {
-                          removeFromCart({
-                            ...item,
-                            variant: {
-                              quantity: 1,
-                              variantId: item.variant.variantId,
-                            },
-                          });
-                        }}
-                      >
-                        <MinusCircle aria-hidden="true" size={16} />
-                      </button>
-                      <span className="min-w-6 text-center text-base font-bold tabular-nums">
-                        {item.variant.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`Increase quantity of ${item.name}`}
-                        className="rounded-full p-1 text-foreground transition-colors hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        onClick={() => {
-                          addToCart({
-                            ...item,
-                            variant: {
-                              quantity: 1,
-                              variantId: item.variant.variantId,
-                            },
-                          });
-                        }}
-                      >
-                        <PlusCircle aria-hidden="true" size={16} />
-                      </button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-      <div className="my-4 flex items-center justify-center gap-2 text-base font-semibold tabular-nums">
-        <span>Total:</span>
-        <span>{formatPrice(totalPrice)}</span>
-      </div>
-      <Button
-        onClick={() => setCheckoutProgress("payment-page")}
-        className="w-full max-w-md"
-        disabled={cart.length === 0}
-      >
-        Check out
+    <ul className="w-full divide-y">
+      {lines.map(({ variantId, quantity }) => (
+        <CartLine
+          key={variantId}
+          variantId={variantId}
+          quantity={quantity}
+          line={quote?.lines.find((item) => item.variantId === variantId)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+export function QuoteFailed({ retry }: { retry: () => void }) {
+  return (
+    <div role="alert" className="flex items-center justify-center gap-3">
+      <p className="text-sm text-destructive">Chưa tải được giá</p>
+      <Button type="button" variant="outline" size="sm" onClick={retry}>
+        Thử lại
       </Button>
-    </motion.div>
+    </div>
+  );
+}
+
+/** Lowers quantities to what is left and removes what cannot be bought. */
+export function FixCartButton({ quote }: { quote: Quote }) {
+  const setQuantity = useCartStore((state) => state.setQuantity);
+  const broken = quote.lines.filter((line) => line.error);
+  if (broken.length === 0) return null;
+
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      className="w-full"
+      onClick={() =>
+        broken.forEach((line) =>
+          setQuantity(line.variantId, line.maxQuantity)
+        )
+      }
+    >
+      Cập nhật giỏ
+    </Button>
+  );
+}
+
+export default function CartItems() {
+  const lines = useCartStore((state) => state.lines);
+  const setCartOpen = useCartStore((state) => state.setCartOpen);
+  const paying = useCartStore((state) => state.paying);
+  const { quote, loading, failed, retry } = useCartQuote();
+
+  if (lines.length === 0) {
+    return (
+      <div className="flex min-h-0 w-full flex-col items-center gap-3 overflow-y-auto px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        <p className="text-center font-display text-xl font-bold">
+          Giỏ hàng đang trống
+        </p>
+        <Lottie data={emptyBox} className="h-48 w-full shrink-0" />
+        <Button asChild>
+          <Link href="/" onClick={() => setCartOpen(false)}>
+            Xem món mới
+          </Link>
+        </Button>
+        <UndoNotices />
+      </div>
+    );
+  }
+
+  const current = !loading && !failed;
+  const canCheckout = current && quote?.canCheckout;
+
+  return (
+    // Not one fieldset around all: a fieldset does not shrink its children.
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* Only the lines scroll: the title and the total stay on the screen. */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+        {paying && (
+          <p role="status" className="text-sm">
+            Đang thanh toán, giỏ hàng tạm khóa.
+          </p>
+        )}
+        <fieldset disabled={paying} className="min-w-0">
+          <CartLines quote={quote} />
+        </fieldset>
+      </div>
+      <fieldset
+        disabled={paying}
+        className="flex min-w-0 shrink-0 flex-col gap-3 border-t px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-1"
+      >
+        <UndoNotices />
+        {failed && <QuoteFailed retry={retry} />}
+        <p
+          aria-live="polite"
+          className="flex justify-between gap-2 font-display text-xl font-bold tabular-nums"
+        >
+          <span>Tổng</span>
+          <span>
+            {current && quote ? formatPrice(quote.total) : "Đang tính…"}
+          </span>
+        </p>
+        {current && quote?.blockReason && (
+          <p className="text-sm text-destructive">{quote.blockReason}</p>
+        )}
+        {current && quote && <FixCartButton quote={quote} />}
+        {canCheckout ? (
+          <Button asChild className="w-full">
+            <Link href="/thanh-toan" onClick={() => setCartOpen(false)}>
+              Thanh toán
+            </Link>
+          </Button>
+        ) : (
+          <Button type="button" className="w-full" disabled>
+            Thanh toán
+          </Button>
+        )}
+      </fieldset>
+    </div>
   );
 }

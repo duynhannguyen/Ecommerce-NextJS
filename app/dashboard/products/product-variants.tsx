@@ -11,11 +11,13 @@ import { ProductVariantsImagesTags } from "@/lib/infer-type";
 import { VariantSchema } from "@/types/variant-schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -45,6 +47,8 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
         tag: [],
         variantImages: [],
         color: "#000000",
+        label: "",
+        stock: null,
         editMode,
         id: undefined,
         productId,
@@ -63,6 +67,7 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
           form.setValue("productId", variant.productId),
           form.setValue("color", variant.color),
           form.setValue("productType", variant.productType),
+          form.setValue("label", variant.label ?? ""),
           form.setValue(
             "tag",
             variant.variantsTags.map((tag) => tag.tag)
@@ -82,13 +87,17 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
     }, []);
 
     const { execute, status } = useAction(createVariant, {
+      onError: ({ error }) => {
+        toast.dismiss();
+        toast.error(error.serverError ?? GENERIC_ERROR);
+      },
       onExecute() {
         if (editMode) {
-          toast.loading("Updating variant", { duration: 1 });
+          toast.loading("Đang lưu phân loại...", { duration: 1 });
           setOpen(false);
         }
         if (!editMode) {
-          toast.loading("Creating variant", { duration: 1 });
+          toast.loading("Đang thêm phân loại...", { duration: 1 });
           setOpen(false);
         }
       },
@@ -105,8 +114,12 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
     });
 
     const variantAction = useAction(deleteVariant, {
+      onError: ({ error }) => {
+        toast.dismiss();
+        toast.error(error.serverError ?? GENERIC_ERROR);
+      },
       onExecute() {
-        toast.loading("Deleting variant", { duration: 500 });
+        toast.loading("Đang xóa phân loại...", { duration: 500 });
         setOpen(false);
       },
       onSuccess(data) {
@@ -128,14 +141,13 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
     return (
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>{children}</DialogTrigger>
-        <DialogContent className=" lg:max-w-screen-lg overflow-y-scroll max-h-[860px] rounded-md  ">
+        <DialogContent className="max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto max-sm:px-4 lg:max-w-screen-lg">
           <DialogHeader>
             <DialogTitle>
-              {editMode ? "Edit Mode" : "Create"} your variant{" "}
+              {editMode ? "Sửa phân loại" : "Thêm phân loại"}
             </DialogTitle>
             <DialogDescription>
-              Manage your product variants here. You can add tags, images and
-              more
+              Tên, màu, tag và ảnh của phân loại.
             </DialogDescription>
           </DialogHeader>
           <Form {...form}>
@@ -145,10 +157,10 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
                 name="productType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Variant Title</FormLabel>
+                    <FormLabel>Tên phân loại</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="Pick a title for your variant "
+                        placeholder="Nhập tên phân loại"
                         {...field}
                       />
                     </FormControl>
@@ -159,10 +171,26 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
               />
               <FormField
                 control={form.control}
+                name="label"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tên ngắn (không bắt buộc)</FormLabel>
+                    <FormControl>
+                      <Input {...field} value={field.value ?? ""} />
+                    </FormControl>
+                    <FormDescription>
+                      Tên ngắn khách thấy khi chọn, ví dụ: Màu Hồng
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
                 name="color"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Variant Color</FormLabel>
+                    <FormLabel>Màu</FormLabel>
                     <FormControl>
                       <Input type="color" {...field} />
                     </FormControl>
@@ -176,7 +204,7 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
                 name="tag"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Variant Tags</FormLabel>
+                    <FormLabel>Tag</FormLabel>
                     <FormControl>
                       <InputTags
                         {...field}
@@ -187,6 +215,33 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
                   </FormItem>
                 )}
               />
+
+              {/* An existing variant gets its stock edited in the table. */}
+              {!editMode && (
+                <FormField
+                  control={form.control}
+                  name="stock"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Tồn kho</FormLabel>
+                      <FormControl>
+                        <Input
+                          inputMode="numeric"
+                          autoComplete="off"
+                          placeholder="Chưa theo dõi"
+                          {...field}
+                          value={field.value ?? ""}
+                          onChange={(e) => {
+                            field.onChange(e.target.value);
+                            form.trigger("stock");
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
 
               <VariantsImages />
               <div className="flex gap-4 items-center justify-center">
@@ -200,8 +255,7 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
                     variant={"destructive"}
                     type="button"
                   >
-                    {" "}
-                    Delete Variant{" "}
+                    Xóa phân loại
                   </Button>
                 )}
                 <Button
@@ -213,7 +267,7 @@ export const ProductVariant = forwardRef<HTMLDivElement, ProductVariantProps>(
                   className="relative"
                   type="submit"
                 >
-                  {editMode ? "Update Variant" : "Create variant"}
+                  {editMode ? "Lưu phân loại" : "Thêm phân loại"}
                 </Button>
               </div>
             </form>

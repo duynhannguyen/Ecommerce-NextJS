@@ -1,10 +1,13 @@
 "use server";
 
 import { discountCodeSchema } from "@/types/discount-code-schema";
-import { adminAction } from "../admin-action";
+import { adminAction } from "../safe-action";
 import { db } from "..";
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { discountCode, discountCodeProduct } from "../schema";
+import { errorKind } from "../orders/log-failure";
+import { runTx } from "../tx";
 
 const addDiscountCode = adminAction
   .schema(discountCodeSchema)
@@ -20,39 +23,53 @@ const addDiscountCode = adminAction
         products,
       },
     }) => {
+      const productIds = allProduct ? [] : Array.from(new Set(products));
+      if (!allProduct && productIds.length === 0) {
+        return {
+          error: "Bạn chọn ít nhất một sản phẩm, hoặc áp dụng cho tất cả.",
+        };
+      }
       try {
-        const exitstingCode = await db.query.discountCode.findFirst({
-          where: eq(discountCode.code, couponCode),
-        });
-        console.log("exitstingCode:", exitstingCode);
-        if (exitstingCode) {
-          return { error: "This code already exit" };
-        }
-        const saveCodeToDb = await db
-          .insert(discountCode)
-          .values({
-            code: couponCode,
-            discountAmount,
-            discountType,
-            limit,
-            expiresAt,
-            allProducts: allProduct,
-          })
-          .returning();
+        const [existing] = await db
+          .select({ id: discountCode.id })
+          .from(discountCode)
+          .where(
+            sql`lower(trim(${discountCode.code})) = lower(${couponCode})`
+          )
+          .limit(1);
+        if (existing) return { error: "Mã này đã có rồi." };
 
-        const saveCodeToProduct = products?.map(async (productId) => {
-          const saving = await db.insert(discountCodeProduct).values({
-            discountCodeId: saveCodeToDb[0].id,
-            productId: productId,
-          });
+        // A coupon without its products would discount nothing.
+        await runTx(async (tx) => {
+          const [saved] = await tx
+            .insert(discountCode)
+            .values({
+              code: couponCode,
+              discountAmount,
+              discountType,
+              limit,
+              expiresAt,
+              allProducts: allProduct,
+            })
+            .returning({ id: discountCode.id });
+          if (productIds.length > 0) {
+            await tx.insert(discountCodeProduct).values(
+              productIds.map((productId) => ({
+                discountCodeId: saved.id,
+                productId,
+              }))
+            );
+          }
         });
-        return { success: "Create coupon successfully" };
+        revalidatePath("/dashboard/coupon");
+        // The product pages list the coupons.
+        revalidatePath("/san-pham/[slug]", "page");
+        return { success: "Đã tạo mã giảm giá." };
       } catch (error) {
-        console.log(error);
+        console.error("Could not create a coupon", errorKind(error));
+        return { error: "Chưa tạo được mã. Bạn thử lại nhé." };
       }
     }
   );
 
-// Not "export const": Next.js 14 then makes the handler below it a public
-// endpoint of its own, which skips the schema and the permission check.
 export { addDiscountCode };

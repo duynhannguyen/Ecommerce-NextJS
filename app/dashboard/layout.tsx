@@ -1,67 +1,18 @@
 import { DashBoardNav } from "@/components/navigation/dashboard-nav";
+import { dashboardLinks } from "@/lib/dashboard-links";
 import { auth } from "@/server/auth";
-import {
-  BarChart,
-  Package,
-  PenSquare,
-  Settings,
-  Ticket,
-  TicketPlus,
-  Truck,
-} from "lucide-react";
+import type { Metadata } from "next";
 import React from "react";
+
+export const metadata: Metadata = { robots: { index: false } };
 
 const DashBoardLayout = async ({ children }: { children: React.ReactNode }) => {
   const session = await auth();
 
-  const adminLinks =
-    session?.user.role === "admin"
-      ? [
-          {
-            label: "Analytics",
-            path: "/dashboard/analytics",
-            icon: <BarChart size={16} />,
-          },
-          {
-            label: "Create",
-            path: "/dashboard/add-product",
-            icon: <PenSquare size={16} />,
-          },
-          {
-            label: "Products",
-            path: "/dashboard/products",
-            icon: <Package size={16} />,
-          },
-          {
-            label: "Coupons",
-            path: "/dashboard/coupon",
-            icon: <Ticket size={16} />,
-          },
-          {
-            label: "Discount",
-            path: "/dashboard/coupon/create-coupon",
-            icon: <TicketPlus size={16} />,
-          },
-        ]
-      : [];
-
-  const userLinks = [
-    {
-      label: "Orders",
-      path: "/dashboard/orders",
-      icon: <Truck size={16} />,
-    },
-    {
-      label: "Settings",
-      path: "/dashboard/settings",
-      icon: <Settings size={16} />,
-    },
-  ] as const;
-  const allLinks = [...adminLinks, ...userLinks];
   return (
-    <div>
-      <DashBoardNav allLinks={allLinks} />
-      {children}
+    <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-4 py-4 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+      <DashBoardNav links={dashboardLinks(session?.user.role)} />
+      <div className="min-w-0">{children}</div>
     </div>
   );
 };

@@ -1,62 +1,56 @@
-import { db } from "@/server";
-import { discountCode, orders } from "@/server/schema";
-import { eq, sql } from "drizzle-orm";
-import { type NextRequest, NextResponse } from "next/server";
+import { type NextRequest } from "next/server";
 import Stripe from "stripe";
+import { orderDeps } from "@/server/orders/deps";
+import { errorKind } from "@/server/orders/log-failure";
+import { settlePayment } from "@/server/orders/settle";
 
-// export const config = { api: { bodyParser: false } };
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
-    apiVersion: "2024-06-20",
-  });
-  const sig = req.headers.get("stripe-signature") || "";
-  const signingSecret = process.env.STRIPE_WEBHOOK_SECRET || "";
-
-  // Read the request body as text
-  const reqText = await req.text();
-  // Convert the text to a buffer
-  const reqBuffer = Buffer.from(reqText);
-
-  let event;
-
-  try {
-    event = stripe.webhooks.constructEvent(reqBuffer, sig, signingSecret);
-  } catch (err: any) {
-    return new NextResponse(`Webhook Error: ${err.message}`, {
-      status: 400,
-    });
+  const secretKey = process.env.STRIPE_SECRET_KEY;
+  const signingSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secretKey || !signingSecret) {
+    console.error("Stripe webhook is not configured");
+    return new Response("Webhook is not configured", { status: 500 });
   }
 
-  // Handle the event just an example!
-  switch (event.type) {
-    case "payment_intent.succeeded":
-      const retrieveOrder = await stripe.paymentIntents.retrieve(
-        event.data.object.id,
-        { expand: ["latest_charge"] }
-      );
-      const charge = retrieveOrder.latest_charge as Stripe.Charge;
-      const discountCodeId = charge.metadata.discountCodeId;
-      const customer = await db
-        .update(orders)
-        .set({
-          receiptURL: charge.receipt_url,
-          status: "succeeded",
-        })
-        .where(eq(orders.paymentIntentId, event.data.object.id))
-        .returning();
-      const updateCouponUse = await db
-        .update(discountCode)
-        .set({
-          uses: sql`${discountCode.uses} + 1`,
-        })
-        .where(eq(discountCode.id, discountCodeId));
+  const stripe = new Stripe(secretKey, { apiVersion: "2024-06-20" });
+  const body = await req.text();
+  let event: Stripe.Event;
+  try {
+    event = stripe.webhooks.constructEvent(
+      body,
+      req.headers.get("stripe-signature") ?? "",
+      signingSecret
+    );
+  } catch {
+    return new Response("Invalid signature", { status: 400 });
+  }
 
-      // Then define and call a function to handle the event product.created
-      break;
-
-    default:
-      console.log(`Unhandled event type ${event.type}`);
+  if (event.type === "payment_intent.succeeded") {
+    const paymentIntentId = event.data.object.id;
+    try {
+      const settled = await settlePayment(orderDeps, paymentIntentId);
+      // A retry cannot create the order, so Stripe gets a 200.
+      if (!settled) {
+        console.error("No order for this PaymentIntent", { paymentIntentId });
+      } else if (settled.status === "awaiting_payment") {
+        // Keys of another account or mode, or another amount. A 200 would end
+        // the retries, and the paid order would expire.
+        console.error("Could not confirm a payment", {
+          orderId: settled.orderId,
+        });
+        return new Response("Could not confirm the payment", { status: 500 });
+      }
+    } catch (error) {
+      console.error("Could not settle a payment", {
+        paymentIntentId,
+        ...errorKind(error),
+      });
+      // Stripe sends the event again.
+      return new Response("Could not settle the payment", { status: 500 });
+    }
   }
 
   return new Response("ok", { status: 200 });

@@ -1,56 +1,93 @@
 "use server";
 
+import { and, eq, isNotNull, ne } from "drizzle-orm";
+import { slugify } from "@/lib/slug";
 import { ProductSchema } from "@/types/product-shema";
-import { adminAction } from "../admin-action";
 import { db } from "..";
-import { eq } from "drizzle-orm";
+import { isForeignKeyError } from "../catalog/guards";
+import {
+  productPages,
+  revalidateProduct,
+  revalidateCatalog,
+} from "../catalog/revalidate";
+import { withFreeSlug } from "../catalog/slugs";
+import { adminAction } from "../safe-action";
 import { Product } from "../schema";
-import { revalidatePath } from "next/cache";
+
+/** Slugs of the other products. */
+async function takenSlugs(exceptId?: number) {
+  const rows = await db
+    .select({ slug: Product.slug })
+    .from(Product)
+    .where(
+      and(
+        isNotNull(Product.slug),
+        exceptId ? ne(Product.id, exceptId) : undefined
+      )
+    );
+  return new Set(rows.map((row) => row.slug!));
+}
 
 const createProduct = adminAction
   .schema(ProductSchema)
-  .action(async ({ parsedInput: { descriptions, id, title, price } }) => {
-    const Numberprice = parseInt(price.replace(/\./g, ""), 10);
+  .action(
+    async ({
+      parsedInput: { id, descriptions, price, slug: typed, ...fields },
+    }) => {
+      const amount = parseInt(price.replace(/\./g, ""), 10);
+      if (isNaN(amount) || amount < 0) return { error: "Giá không hợp lệ." };
 
-    if (isNaN(Numberprice) || Numberprice < 0) {
-      return { error: "Invalid Price" };
-    }
+      // A field that the form did not send is undefined: Drizzle skips it.
+      const values = { ...fields, description: descriptions, price: amount };
+      const manual = typed?.trim();
 
-    try {
-      if (id) {
-        const currentProduct = await db.query.Product.findFirst({
-          where: eq(Product.id, id),
-        });
-        if (!currentProduct) return { error: "Product not found!" };
-        const updateProduct = await db
-          .update(Product)
-          .set({ description: descriptions, title, price: Numberprice })
-          .where(eq(Product.id, id))
-          .returning();
-        revalidatePath("/dashboard/products");
+      try {
+        if (id) {
+          const [current] = await db
+            .select({ slug: Product.slug })
+            .from(Product)
+            .where(eq(Product.id, id));
+          if (!current) return { error: "Không tìm thấy sản phẩm này." };
+
+          const before = await productPages(db, id);
+          const update = (slug?: string) =>
+            db
+              .update(Product)
+              .set({ ...values, slug })
+              .where(eq(Product.id, id));
+          // A new title keeps the link. A row without a slug gets one now.
+          if (manual || current.slug === null) {
+            await withFreeSlug(
+              slugify(manual || values.title),
+              () => takenSlugs(id),
+              update
+            );
+          } else {
+            await update();
+          }
+          revalidateCatalog(before);
+          await revalidateProduct(db, id);
+          return { success: `Đã lưu sản phẩm ${values.title}.` };
+        }
+
+        const [created] = await withFreeSlug(
+          slugify(manual || values.title),
+          () => takenSlugs(),
+          (slug) =>
+            db
+              .insert(Product)
+              .values({ ...values, slug })
+              .returning({ id: Product.id })
+        );
+        await revalidateProduct(db, created.id);
+        return { success: `Đã tạo sản phẩm ${values.title}.` };
+      } catch (error) {
+        if (!isForeignKeyError(error)) throw error;
         return {
-          success: `Product ${updateProduct[0].title} has been updated `,
+          error: "Danh mục này không còn nữa. Bạn chọn danh mục khác nhé.",
         };
       }
-      if (!id) {
-        const newProduct = await db
-          .insert(Product)
-          .values({
-            title,
-            description: descriptions,
-            price: Numberprice,
-          })
-          .returning();
-        revalidatePath("/dashboard/products");
-        return {
-          success: `Product ${newProduct[0].title} has been created `,
-        };
-      }
-    } catch (error) {
-      return { error: JSON.stringify(error) };
     }
-  });
+  );
 
-// Not "export const": Next.js 14 then makes the handler below it a public
-// endpoint of its own, which skips the schema and the permission check.
 export { createProduct };

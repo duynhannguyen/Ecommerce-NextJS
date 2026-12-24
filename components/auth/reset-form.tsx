@@ -15,8 +15,8 @@ import AuthCard from "./auth-card";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Button } from "../ui/button";
-import Link from "next/link";
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import FormError from "./form-error";
@@ -35,6 +35,9 @@ const ResetForm = () => {
   const [success, setSuccess] = useState("");
 
   const { execute, status } = useAction(passwordReset, {
+    onError({ error }) {
+      setError(error.serverError ?? GENERIC_ERROR);
+    },
     onSuccess(data) {
       if (data.data?.error) {
         setError(data.data.error);
@@ -51,9 +54,9 @@ const ResetForm = () => {
 
   return (
     <AuthCard
-      cardTitle="Forgot your password ?"
+      cardTitle="Quên mật khẩu"
       BackButtonHref="/auth/login"
-      BackButtonLabel="Back to login"
+      BackButtonLabel="Quay lại đăng nhập"
       showSocials={true}
     >
       <Form {...form}>
@@ -67,7 +70,7 @@ const ResetForm = () => {
                   <FormLabel>Email</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="test@gmail.com"
+                      placeholder="a@gmail.com"
                       type="email"
                       disabled={status === "executing"}
                       autoComplete="email"
@@ -83,9 +86,6 @@ const ResetForm = () => {
             />
             <FormError message={error} />
             <FormSuccess message={success} />
-            <Button size={"sm"} variant={"link"} asChild>
-              <Link href={"/auth/reset"}> Forgot your password </Link>
-            </Button>
           </div>
           <Button
             type="submit"
@@ -94,7 +94,7 @@ const ResetForm = () => {
               status === "executing" ? "animate-pulse" : ""
             )}
           >
-            Reset Password
+            Gửi link đặt lại mật khẩu
           </Button>
         </form>
       </Form>

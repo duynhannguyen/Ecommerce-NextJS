@@ -1,12 +1,18 @@
+import { IMAGE_HOSTS } from "./lib/image-hosts.mjs";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The share images read their fonts at run time.
+  experimental: {
+    outputFileTracingIncludes: {
+      "**/opengraph-image*": ["./assets/fonts/*.ttf"],
+    },
+  },
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "lh3.googleusercontent.com" },
-      { protocol: "https", hostname: "avatars.githubusercontent.com" },
-      { protocol: "https", hostname: "res.cloudinary.com" },
-      { protocol: "https", hostname: "utfs.io" },
-    ],
+    remotePatterns: IMAGE_HOSTS.map((hostname) => ({
+      protocol: "https",
+      hostname,
+    })),
   },
 };
 

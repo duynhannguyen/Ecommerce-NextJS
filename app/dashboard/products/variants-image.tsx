@@ -43,18 +43,29 @@ const VariantsImages = () => {
         name="variantImages"
         render={({ field }) => (
           <FormItem>
-            <FormLabel></FormLabel>
+            <FormLabel>Ảnh</FormLabel>
             <FormControl>
               <UploadDropzone
-                className="ut-allowed-content:text-secondary-foreground ut-label:text-primary ut-upload-icon:text-primary/50  hover:bg-primary/10 transition-all duration-500 ease-in-out border-secondary ut-button:bg-primary ut-button:ut-readying:bg-secondary "
+                className="ut-allowed-content:text-secondary-foreground ut-label:text-primary ut-upload-icon:text-primary/50  hover:bg-primary/10 transition-all duration-500 ease-in-out border-secondary ut-button:bg-primary ut-button:text-primary-foreground ut-button:ut-readying:bg-secondary "
                 endpoint="variantUploader"
                 config={{
                   mode: "auto",
                 }}
-                onUploadError={(error) => {
+                content={{
+                  label: "Kéo ảnh vào đây hoặc bấm để chọn",
+                  allowedContent: "Tối đa 10 ảnh, mỗi ảnh 4MB",
+                  button: ({ ready, isUploading }) =>
+                    isUploading
+                      ? "Đang tải ảnh..."
+                      : ready
+                      ? "Chọn ảnh"
+                      : "Đang chuẩn bị...",
+                }}
+                onUploadError={() => {
                   setError("variantImages", {
                     type: "validate",
-                    message: error.message,
+                    message:
+                      "Chưa tải được ảnh. Bạn chọn ảnh tối đa 4MB rồi thử lại nhé.",
                   });
                   return;
                 }}
@@ -96,16 +107,15 @@ const VariantsImages = () => {
           </FormItem>
         )}
       />
-      <div className="rounded-md overflow-x-auto">
-        <Table>
+      <div className="rounded-md">
+        <Table label="Ảnh của phân loại">
           <TableHeader>
             <TableRow>
-              <TableHead>Order</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Size</TableHead>
-              <TableHead>Image</TableHead>
-              <TableHead>Actions</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
+              <TableHead>Thứ tự</TableHead>
+              <TableHead>Tên tệp</TableHead>
+              <TableHead>Dung lượng</TableHead>
+              <TableHead>Ảnh</TableHead>
+              <TableHead>Thao tác</TableHead>
             </TableRow>
           </TableHeader>
 
@@ -139,7 +149,7 @@ const VariantsImages = () => {
                     "text-sm font-bold text-muted-foreground hover:text-primary "
                   )}
                 >
-                  <TableCell> {index} </TableCell>
+                  <TableCell>{index + 1}</TableCell>
                   <TableCell>{field.name}</TableCell>
                   <TableCell>
                     {(field.size / (1024 * 1024)).toFixed(2)} MB
@@ -157,6 +167,8 @@ const VariantsImages = () => {
                   </TableCell>
                   <TableCell>
                     <Button
+                      type="button"
+                      aria-label={`Bỏ ảnh ${field.name}`}
                       onClick={(e) => {
                         e.preventDefault();
                         remove(index);

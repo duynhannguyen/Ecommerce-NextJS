@@ -48,6 +48,8 @@ export const InputTags = forwardRef<HTMLInputElement, InputTagsProps>(
               >
                 <Badge variant="secondary">{tags}</Badge>
                 <button
+                  type="button"
+                  aria-label={`Bỏ tag ${tags}`}
                   onClick={() =>
                     onChange(value.filter((badge) => badge !== tags))
                   }
@@ -62,7 +64,7 @@ export const InputTags = forwardRef<HTMLInputElement, InputTagsProps>(
             {" "}
             <Input
               className="focus-visible:border-transparent border-transparent focus-visible:ring-0 focus-visible:ring-offset-0 "
-              placeholder="Add tags"
+              placeholder="Gõ tag rồi bấm Enter"
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();

@@ -1,6 +1,7 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
   pgEnum,
@@ -10,8 +11,11 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
+import { BANNER_COLORS, BANNER_KINDS } from "../lib/banner";
+import { CATEGORY_COLORS } from "../lib/category-colors";
 export const RoleEnum = pgEnum("roles", ["user", "admin"]);
 export const DiscountType = pgEnum("discountType", ["Percented", "Fixed"]);
 export const posts = pgTable("post", {
@@ -136,23 +140,62 @@ export const twoFactorTokens = pgTable(
   })
 );
 
+export { CATEGORY_COLORS };
+
+export const category = pgTable("category", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  description: text("description"),
+  color: text("color", { enum: CATEGORY_COLORS }).notNull(),
+  image: text("image"),
+  order: integer("order").notNull().default(0),
+});
+
 export const Product = pgTable("product", {
   id: serial("id").primaryKey(),
   description: text("description").notNull(),
   title: text("title").notNull(),
   created: timestamp("created").defaultNow(),
   price: real("price").notNull(),
+  hidden: boolean("hidden").notNull().default(false),
+  // null only for rows that the previous code wrote.
+  slug: text("slug").unique(),
+  categoryId: integer("categoryId").references(() => category.id, {
+    onDelete: "restrict",
+  }),
+  author: text("author"),
+  publisher: text("publisher"),
+  brand: text("brand"),
+  gtin: text("gtin"),
+  updated: timestamp("updated", { withTimezone: true })
+    .defaultNow()
+    .$onUpdate(() => new Date()),
 });
 
-export const productVariants = pgTable("productVariants", {
-  id: serial("id").primaryKey(),
-  color: text("color").notNull(),
-  productType: text("productType").notNull(),
-  updated: timestamp("updated").defaultNow(),
-  productId: serial("productId")
-    .notNull()
-    .references(() => Product.id, { onDelete: "cascade" }),
-});
+export const productVariants = pgTable(
+  "productVariants",
+  {
+    id: serial("id").primaryKey(),
+    color: text("color").notNull(),
+    productType: text("productType").notNull(),
+    // Short name for customers. Empty: show productType.
+    label: text("label"),
+    updated: timestamp("updated").defaultNow(),
+    productId: serial("productId")
+      .notNull()
+      .references(() => Product.id, { onDelete: "cascade" }),
+    hidden: boolean("hidden").notNull().default(false),
+    // null: stock is not tracked and the variant can still be sold.
+    stock: integer("stock"),
+  },
+  (table) => ({
+    stockNotNegative: check(
+      "stock_not_negative",
+      sql`${table.stock} IS NULL OR ${table.stock} >= 0`
+    ),
+  })
+);
 
 export const variantsImages = pgTable("variantsImages", {
   id: serial("id").primaryKey(),
@@ -177,7 +220,16 @@ export const variantsTags = pgTable("variantsTags", {
     }),
 });
 
-export const productRelations = relations(Product, ({ many }) => ({
+export const categoryRelations = relations(category, ({ many }) => ({
+  products: many(Product, { relationName: "category" }),
+}));
+
+export const productRelations = relations(Product, ({ one, many }) => ({
+  category: one(category, {
+    fields: [Product.categoryId],
+    references: [category.id],
+    relationName: "category",
+  }),
   productVariants: many(productVariants, { relationName: "productVariants" }),
   reviews: many(reviews, { relationName: "reviews" }),
   productOnCode: many(discountCodeProduct, { relationName: "productOnCode" }),
@@ -252,17 +304,35 @@ export const userRelations = relations(users, ({ many }) => ({
   orders: many(orders, { relationName: "user_orders" }),
 }));
 
-export const orders = pgTable("orders", {
-  id: serial("id").primaryKey(),
-  userId: text("userId")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  total: real("total").notNull(),
-  status: text("status").notNull(),
-  created: timestamp("created").defaultNow(),
-  receiptURL: text("receiptURL"),
-  paymentIntentId: text("paymentIntentId"),
-});
+export const orders = pgTable(
+  "orders",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    total: real("total").notNull(),
+    status: text("status").notNull(),
+    created: timestamp("created").defaultNow(),
+    receiptURL: text("receiptURL"),
+    paymentIntentId: text("paymentIntentId"),
+    // Integer VND. Old orders have none: show amount ?? Math.round(total).
+    amount: integer("amount"),
+    discountAmount: integer("discountAmount").notNull().default(0),
+    expiresAt: timestamp("expiresAt", { withTimezone: true }),
+    fingerprint: text("fingerprint"),
+    recipientName: text("recipientName"),
+    phone: text("phone"),
+    address: text("address"),
+    couponHeld: boolean("couponHeld").notNull().default(false),
+    updatedAt: timestamp("updatedAt", { withTimezone: true }).defaultNow(),
+  },
+  (table) => ({
+    oneWaiting: uniqueIndex("orders_one_waiting")
+      .on(table.userId)
+      .where(sql`status = 'awaiting_payment'`),
+  })
+);
 
 export const ordersRelation = relations(orders, ({ one, many }) => ({
   user: one(users, {
@@ -279,13 +349,19 @@ export const orderProduct = pgTable("orderProduct", {
   quantity: integer("quantity").notNull(),
   productVariantId: serial("productVariantId")
     .notNull()
-    .references(() => productVariants.id, { onDelete: "cascade" }),
+    .references(() => productVariants.id, { onDelete: "restrict" }),
   productId: serial("productId")
     .notNull()
-    .references(() => Product.id, { onDelete: "cascade" }),
+    .references(() => Product.id, { onDelete: "restrict" }),
   orderId: serial("orderId")
     .notNull()
     .references(() => orders.id, { onDelete: "cascade" }),
+  // Snapshot of what was bought. Old rows have none.
+  unitPrice: integer("unitPrice"),
+  title: text("title"),
+  variantName: text("variantName"),
+  image: text("image"),
+  reservedQuantity: integer("reservedQuantity").notNull().default(0),
 });
 
 export const orderProductRelations = relations(orderProduct, ({ one }) => ({
@@ -387,5 +463,36 @@ export const discountCodeOrderRelation = relations(
       references: [orders.id],
       relationName: "orderOnCode",
     }),
+  })
+);
+
+export const banner = pgTable(
+  "banner",
+  {
+    id: serial("id").primaryKey(),
+    kind: text("kind", { enum: BANNER_KINDS }).notNull(),
+    title: text("title"),
+    buttonLabel: text("buttonLabel"),
+    href: text("href").notNull(),
+    imageUrl: text("imageUrl").notNull(),
+    mobileImageUrl: text("mobileImageUrl"),
+    alt: text("alt"),
+    color: text("color", { enum: BANNER_COLORS }).notNull().default("blue"),
+    startsAt: timestamp("startsAt", { withTimezone: true }),
+    endsAt: timestamp("endsAt", { withTimezone: true }),
+    active: boolean("active").notNull().default(true),
+    order: integer("order").notNull().default(0),
+    createdAt: timestamp("createdAt", { withTimezone: true }).defaultNow(),
+  },
+  (table) => ({
+    orderIdx: index("banner_order_idx").on(table.order, table.id),
+    kindCheck: check(
+      "banner_kind_check",
+      sql`${table.kind} IN ('text', 'image')`
+    ),
+    colorCheck: check(
+      "banner_color_check",
+      sql`${table.color} IN ('blue', 'ink', 'pink', 'mint', 'yellow')`
+    ),
   })
 );

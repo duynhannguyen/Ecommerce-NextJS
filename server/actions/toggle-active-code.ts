@@ -1,6 +1,6 @@
 "use server";
 
-import { adminAction } from "../admin-action";
+import { adminAction } from "../safe-action";
 import { z } from "zod";
 import { db } from "..";
 import { discountCode } from "../schema";
@@ -24,16 +24,12 @@ const toggleActiveCode = adminAction
         .where(eq(discountCode.id, id))
         .returning();
       revalidatePath("/dashboard/coupon");
-      return {
-        success: `Coupon ${data[0].code} has been ${
-          status ? "deactive" : "active"
-        } successfully `,
-      };
+      // The product pages list the coupons.
+      revalidatePath("/san-pham/[slug]", "page");
+      return { success: `Đã ${status ? "tắt" : "bật"} mã ${data[0].code}.` };
     } catch (error) {
-      return { error: `Failed to ${status ? "deactive" : "active"} coupon  ` };
+      return { error: `Chưa ${status ? "tắt" : "bật"} được mã.` };
     }
   });
 
-// Not "export const": Next.js 14 then makes the handler below it a public
-// endpoint of its own, which skips the schema and the permission check.
 export { toggleActiveCode };

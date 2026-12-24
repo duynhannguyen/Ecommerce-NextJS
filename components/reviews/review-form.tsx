@@ -6,7 +6,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { motion } from "framer-motion";
 import {
   Form,
   FormControl,
@@ -15,30 +14,30 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 import * as z from "zod";
-import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { ReviewSchema } from "@/types/reviews-schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAction } from "next-safe-action/hooks";
+import { GENERIC_ERROR } from "@/lib/generic-error";
 import { addReviews } from "@/server/actions/add-review";
 import { toast } from "sonner";
-export default function ReviewForm() {
-  const params = useSearchParams();
-  const productId = Number(params.get("productId"));
-
+import { useId } from "react";
+export default function ReviewForm({ productId }: { productId: number }) {
   const { execute, status } = useAction(addReviews, {
+    onError: ({ error }) => {
+      toast.error(error.serverError ?? GENERIC_ERROR);
+    },
     onSuccess: (data) => {
       if (data.data?.error) {
         toast.error(data.data?.error);
       }
       if (data.data?.success) {
-        toast.success("Review added 👌");
+        toast.success(data.data.success);
         form.reset();
       }
     },
@@ -48,9 +47,10 @@ export default function ReviewForm() {
     defaultValues: {
       rating: 0,
       comments: "",
-      productId: 0,
+      productId,
     },
   });
+  const group = useId();
   const ratingStars = [1, 2, 3, 4, 5];
   const onSubmit = (values: z.infer<typeof ReviewSchema>) => {
     execute({ rating: values.rating, comments: values.comments, productId });
@@ -58,11 +58,9 @@ export default function ReviewForm() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <div className="w-full">
-          <Button className="font-medium w-full" variant={"secondary"}>
-            Leave a review
-          </Button>
-        </div>
+        <Button type="button" className="w-full sm:w-auto" variant="secondary">
+          Viết đánh giá
+        </Button>
       </PopoverTrigger>
       <PopoverContent>
         <Form {...form}>
@@ -72,54 +70,56 @@ export default function ReviewForm() {
               name="comments"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Leave your review</FormLabel>
+                  <FormLabel>Nhận xét của bạn</FormLabel>
                   <FormControl>
-                    <Textarea {...field} placeholder="Write your review here" />
+                    <Textarea {...field} placeholder="Ít nhất 10 ký tự" />
                   </FormControl>
+                  <FormMessage />
                 </FormItem>
               )}
             />
-            <FormMessage />
             <FormField
               control={form.control}
               name="rating"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Leave your rating</FormLabel>
+                  <FormLabel>Số sao</FormLabel>
                   <FormControl>
-                    <div className="flex">
-                      <Input
-                        type="hidden"
-                        placeholder="Star Rating"
-                        {...field}
-                      />
-                      {ratingStars.map((star) => {
-                        return (
-                          <motion.div
-                            className="relative cursor-pointer "
-                            key={star}
-                            whileHover={{ scale: 1.2 }}
-                            whileTap={{ scale: 0.8 }}
-                          >
-                            <Star
-                              key={star}
-                              className={cn(
-                                "text-primary bg-transparent transition-all duration-300 ease-in-out ",
-                                form.getValues("rating") >= star
-                                  ? "fill-primary"
-                                  : "fill-muted"
-                              )}
-                              onClick={() => {
-                                form.setValue("rating", star, {
-                                  shouldValidate: true,
-                                });
-                              }}
-                            />
-                          </motion.div>
-                        );
-                      })}
+                    {/* Real radios: the arrow keys move between the stars. */}
+                    <div
+                      role="radiogroup"
+                      aria-label="Số sao"
+                      className="flex"
+                    >
+                      {ratingStars.map((star) => (
+                        <label
+                          key={star}
+                          className="relative flex h-11 w-11 cursor-pointer items-center justify-center"
+                        >
+                          <input
+                            ref={star === 1 ? field.ref : undefined}
+                            type="radio"
+                            name={group}
+                            aria-label={`${star} sao`}
+                            checked={field.value === star}
+                            onChange={() => field.onChange(star)}
+                            className="peer absolute inset-0 cursor-pointer opacity-0"
+                          />
+                          <Star
+                            aria-hidden="true"
+                            size={28}
+                            className={cn(
+                              "pointer-events-none rounded-sm text-primary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring motion-safe:transition-transform motion-safe:peer-hover:scale-110",
+                              field.value >= star
+                                ? "fill-primary"
+                                : "fill-muted",
+                            )}
+                          />
+                        </label>
+                      ))}
                     </div>
                   </FormControl>
+                  <FormMessage />
                 </FormItem>
               )}
             />
@@ -128,8 +128,7 @@ export default function ReviewForm() {
               type="submit"
               className="w-full "
             >
-              {" "}
-              {status === "executing" ? "Adding review..." : "Add your review"}
+              {status === "executing" ? "Đang gửi..." : "Gửi đánh giá"}
             </Button>
           </form>
         </Form>
