@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/table";
 import type { Sale } from "@/server/orders/revenue";
 import Image from "next/image";
-import placeholderUser from "@/public/placeholder_user.jpg";
+import { UserAvatar } from "@/components/user-avatar";
 import { formatPrice } from "@/lib/format-price";
 
 export default function Sales({ sales }: { sales: Sale[] }) {
@@ -42,33 +42,14 @@ export default function Sales({ sales }: { sales: Sale[] }) {
             {sales.map((sale) => (
               <TableRow className="font-medium" key={sale.id}>
                 <TableCell>
-                  {sale.customer.image && sale.customer.name ? (
-                    <div className=" flex  w-32 gap-2 items-center  ">
-                      <Image
-                        src={sale.customer.image}
-                        width={25}
-                        height={25}
-                        alt={sale.customer.name}
-                        className="rounded-full"
-                      />
-                      <p className="text-xs font-medium">
-                        {sale.customer.name}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className=" flex gap-2 items-center ">
-                      <Image
-                        src={placeholderUser}
-                        width={25}
-                        height={25}
-                        alt=""
-                        className="rounded-full"
-                      />
-                      <p className="text-xs font-medium">
-                        {sale.customer.name ?? "Khách chưa đặt tên"}
-                      </p>
-                    </div>
-                  )}
+                  <div className="flex w-32 items-center gap-2">
+                    <UserAvatar
+                      src={sale.customer.image}
+                      name={sale.customer.name}
+                      className="h-6 w-6 text-xs"
+                    />
+                    <p className="text-xs font-medium">{sale.customer.name}</p>
+                  </div>
                 </TableCell>
                 <TableCell className="min-w-40">{sale.title}</TableCell>
                 <TableCell>
