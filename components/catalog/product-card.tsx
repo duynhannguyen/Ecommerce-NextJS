@@ -13,11 +13,14 @@ export default function ProductCard({
   product,
   priority = false,
   eager = false,
+  heading: Heading = "h2",
 }: {
   product: Card;
   priority?: boolean;
   /** Loads at once, without a preload. */
   eager?: boolean;
+  /** h3 under the title of a shelf. */
+  heading?: "h2" | "h3";
 }) {
   const nameId = useId();
   const href = `/san-pham/${product.slug}`;
@@ -40,12 +43,12 @@ export default function ProductCard({
             eager={eager}
           />
           {/* Two lines for every name, so that prices align in a row. */}
-          <h2
+          <Heading
             id={nameId}
             className="line-clamp-2 min-h-[2.8em] font-sans text-sm font-semibold leading-[1.4] [overflow-wrap:anywhere]"
           >
             {product.title}
-          </h2>
+          </Heading>
         </Link>
         <CardVariants />
         {/* At the bottom, also when the dots of a neighbor take two rows. */}

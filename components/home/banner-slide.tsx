@@ -3,10 +3,11 @@
 import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { BANNER_STYLES, type BannerView } from "@/lib/banner";
+import type { BannerView } from "@/lib/banner";
+import { BANNER_STYLES } from "@/lib/banner-styles";
 import { cn } from "@/lib/utils";
 
-/** The home page box of a banner: 560px wide on a desktop, the screen below. */
+/** The box of a banner with four tiles: 560px on a desktop, the screen below. */
 const SIZES = "(max-width: 767px) 100vw, 560px";
 
 /**
@@ -18,11 +19,13 @@ export default function BannerSlide({
   priority = false,
   heading: Heading = "h2",
   view,
+  sizes = SIZES,
 }: {
   banner: BannerView;
   priority?: boolean;
   heading?: "h2" | "h3" | "p";
   view?: "desktop" | "mobile";
+  sizes?: string;
 }) {
   const [broken, setBroken] = useState<string>();
   const style = BANNER_STYLES[banner.color];
@@ -33,7 +36,8 @@ export default function BannerSlide({
   const mobileSource = !view && mobile ? mobile : null;
   const loading = {
     loading: priority ? "eager" : "lazy",
-    fetchPriority: priority ? "high" : undefined,
+    // The other slides are out of sight: they wait.
+    fetchPriority: priority ? "high" : "low",
   } as const;
 
   let picture: ReactNode = null;
@@ -44,8 +48,14 @@ export default function BannerSlide({
         src={src}
         alt={banner.alt}
         {...(isImage
-          ? { fill: true, sizes: SIZES }
-          : { width: 320, height: 320 })}
+          ? { fill: true, sizes }
+          : // It takes less than half of the box.
+            {
+              width: 320,
+              height: 320,
+              sizes: "(max-width: 767px) 40vw, 260px",
+            })}
+        data-banner-picture={isImage ? undefined : ""}
         // Not `priority`: it would preload this picture for a phone too.
         {...loading}
         onError={() => setBroken(src)}
@@ -89,7 +99,9 @@ export default function BannerSlide({
     </>
   ) : (
     <>
-      <span className="relative z-10 flex flex-col items-start gap-3 p-[clamp(1rem,5cqi,1.75rem)]">
+      <span
+        data-banner-text
+        className="relative z-10 flex flex-col items-start gap-3 p-[clamp(1rem,5cqi,1.75rem)]">
         <Heading className="line-clamp-4 font-display text-[clamp(1.5rem,8cqi,2.5rem)] font-extrabold leading-[1.1] [overflow-wrap:anywhere]">
           {banner.title || (view && "Tiêu đề")}
         </Heading>

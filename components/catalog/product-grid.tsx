@@ -1,7 +1,16 @@
 import type { ProductCard as Card } from "@/server/catalog/types";
 import ProductCard from "./product-card";
 
-export default function ProductGrid({ products }: { products: Card[] }) {
+export default function ProductGrid({
+  products,
+  heading,
+  lead = true,
+}: {
+  products: Card[];
+  heading?: "h2" | "h3";
+  /** The grid is the first thing on the page: its pictures load first. */
+  lead?: boolean;
+}) {
   return (
     <section className="grid grid-cols-2 gap-x-2.5 gap-y-7 md:grid-cols-3 md:gap-x-4 lg:grid-cols-4">
       {products.map((product, index) => (
@@ -10,8 +19,9 @@ export default function ProductGrid({ products }: { products: Card[] }) {
         <ProductCard
           key={product.id}
           product={product}
-          priority={index < 2}
-          eager={index < 4}
+          heading={heading}
+          priority={lead && index < 2}
+          eager={lead && index < 4}
         />
       ))}
     </section>

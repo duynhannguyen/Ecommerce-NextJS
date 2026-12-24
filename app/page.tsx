@@ -1,31 +1,57 @@
 import type { Metadata } from "next";
-import ProductGrid from "@/components/catalog/product-grid";
+import Hero from "@/components/home/hero";
+import Shelf from "@/components/home/shelf";
 import JsonLd from "@/components/seo/json-ld";
+import { buildShelves, fallbackBanner, readBanners } from "@/lib/home";
 import { siteJsonLd } from "@/lib/seo/json-ld";
-import { getSiteUrl, SITE } from "@/lib/site";
+import { getSiteUrl } from "@/lib/site";
 import { pageDb } from "@/server";
-import { listProducts } from "@/server/catalog/queries";
+import { listCategories, listProducts } from "@/server/catalog/queries";
 
 export const revalidate = 60;
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
+const NEWEST = 8;
+
 export default async function Home() {
-  const products = await listProducts(pageDb);
+  const [products, categories, banners] = await Promise.all([
+    listProducts(pageDb),
+    listCategories(pageDb),
+    // The time of the build of the page. The browser removes what ends later.
+    readBanners(pageDb, new Date()),
+  ]);
   return (
-    <div className="py-4">
+    <div className="mx-auto max-w-[1280px] py-4">
       {siteJsonLd(getSiteUrl()).map((data, index) => (
         <JsonLd key={index} data={data} />
       ))}
       <h1 className="sr-only">
-        {SITE.name}: {SITE.description}
+        Tiệm Sách Gấp Trang: sách, sổ tay và đồ dùng học tập
       </h1>
+      <Hero
+        banners={banners}
+        fallback={fallbackBanner(products[0])}
+        categories={categories}
+        products={products}
+      />
+      {/* Phase 4: the flash sale block goes here. */}
       {products.length === 0 ? (
         <p className="py-16 text-center text-muted-foreground">
           Chưa có món nào.
         </p>
       ) : (
-        <ProductGrid products={products} />
+        <>
+          <Shelf title="Mới lên kệ" products={products.slice(0, NEWEST)} />
+          {buildShelves(categories, products).map((shelf) => (
+            <Shelf
+              key={shelf.category.id}
+              title={shelf.category.name}
+              href={`/danh-muc/${shelf.category.slug}`}
+              products={shelf.products}
+            />
+          ))}
+        </>
       )}
     </div>
   );

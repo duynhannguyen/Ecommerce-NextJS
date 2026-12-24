@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import Home from "@/app/page";
 import ProductPage from "@/app/san-pham/[slug]/page";
-import ProductGrid from "@/components/catalog/product-grid";
+import Hero from "@/components/home/hero";
 import ProductView from "@/components/product/product-view";
 import Reviews from "@/components/reviews/review";
 import { matchesStockFilter, maxToAdd, parseStockFilter } from "@/lib/stock";
@@ -408,7 +408,7 @@ describe("trang bán hàng bỏ qua mục ẩn", () => {
 
   test("trang chủ", async () => {
     await hide();
-    const { products } = propsOf(await Home(), ProductGrid);
+    const { products } = propsOf(await Home(), Hero);
 
     const ids = products.flatMap((p: { variants: { id: number }[] }) =>
       p.variants.map((v) => v.id)

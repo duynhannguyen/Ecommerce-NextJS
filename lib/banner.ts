@@ -2,6 +2,7 @@ import * as z from "zod";
 import { isShopImage } from "./image-hosts.mjs";
 import { parseVnDateTime } from "./vn-time";
 
+export { BANNER_STYLES } from "./banner-styles";
 export const BANNER_KINDS = ["text", "image"] as const;
 export const BANNER_COLORS = ["blue", "ink", "pink", "mint", "yellow"] as const;
 export type BannerKind = (typeof BANNER_KINDS)[number];
@@ -17,41 +18,6 @@ export const BANNER_COLOR_NAMES: Record<BannerColor, string> = {
   pink: "Hồng",
   mint: "Bạc hà",
   yellow: "Vàng",
-};
-
-const ON_DARK = { pill: "bg-sun text-sun-foreground" };
-const ON_LIGHT = { pill: "bg-ink text-ink-foreground" };
-
-/** `pairs` are the [text, surface] tokens of the classes, for the contrast test. */
-export const BANNER_STYLES: Record<
-  BannerColor,
-  { surface: string; pill: string; pairs: [string, string][] }
-> = {
-  blue: {
-    surface: "bg-brand text-ink-foreground",
-    ...ON_DARK,
-    pairs: [["ink-foreground", "brand"], ["sun-foreground", "sun"]],
-  },
-  ink: {
-    surface: "bg-ink text-ink-foreground",
-    ...ON_DARK,
-    pairs: [["ink-foreground", "ink"], ["sun-foreground", "sun"]],
-  },
-  pink: {
-    surface: "bg-tile-pink text-ink",
-    ...ON_LIGHT,
-    pairs: [["ink", "tile-pink"], ["ink-foreground", "ink"]],
-  },
-  mint: {
-    surface: "bg-tile-mint text-ink",
-    ...ON_LIGHT,
-    pairs: [["ink", "tile-mint"], ["ink-foreground", "ink"]],
-  },
-  yellow: {
-    surface: "bg-tile-yellow text-ink",
-    ...ON_LIGHT,
-    pairs: [["ink", "tile-yellow"], ["ink-foreground", "ink"]],
-  },
 };
 
 /** What the home page and the preview get of a banner. */
