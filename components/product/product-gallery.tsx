@@ -45,7 +45,7 @@ export default function ProductGallery({
   const [first] = useState(image?.url);
   const [changed, setChanged] = useState(false);
   if (!changed && image?.url !== first) setChanged(true);
-  const touch = useRef(0);
+  const touch = useRef<{ x: number; y: number } | null>(null);
 
   const shape = pictureShape(category?.slug);
   const part = shape.fit === "contain" ? 1 : shape.ratio === "3/4" ? 0.75 : 0.67;
@@ -60,11 +60,18 @@ export default function ProductGallery({
       <div
         ref={pictureRef}
         onTouchStart={(event) => {
-          touch.current = event.touches[0].clientX;
+          // A second finger makes it a zoom.
+          const { clientX: x, clientY: y } = event.touches[0];
+          touch.current = event.touches.length > 1 ? null : { x, y };
         }}
         onTouchEnd={(event) => {
-          const moved = event.changedTouches[0].clientX - touch.current;
-          if (images.length > 1 && Math.abs(moved) > SWIPE) {
+          const from = touch.current;
+          touch.current = null;
+          if (!from || images.length < 2) return;
+          const moved = event.changedTouches[0].clientX - from.x;
+          const down = event.changedTouches[0].clientY - from.y;
+          // A scroll of the page drifts to the side.
+          if (Math.abs(moved) > SWIPE && Math.abs(moved) > Math.abs(down)) {
             show(moved < 0 ? index + 1 : index - 1);
           }
         }}

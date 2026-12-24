@@ -54,7 +54,6 @@
     "date-fns": "^3.6.0",
     "dotenv": "^16.4.5",
     "drizzle-orm": "^0.31.2",
-    "embla-carousel-react": "^8.1.8",
     "framer-motion": "^11.3.8",
     "input-otp": "^1.2.4",
     "lottie-react": "^2.4.0",

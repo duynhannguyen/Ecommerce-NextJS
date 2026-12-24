@@ -5,6 +5,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { CartLines } from "@/components/cart/cart-items";
 import UndoNotices from "@/components/cart/undo-notices";
+import OrderSummary from "@/components/checkout/order-summary";
+import ProductGallery from "@/components/product/product-gallery";
 import BuyBox from "@/components/product/buy-box";
 import ReviewForm from "@/components/reviews/review-form";
 import { useCartStore } from "@/lib/client-store";
@@ -131,4 +133,67 @@ test("chọn sao là một nhóm radio thật", async () => {
     true,
     false,
   ]);
+});
+
+test("nút Hoàn tác nói rõ món nào vừa xóa", async () => {
+  useCartStore.getState().add(1, 1);
+  await show(cart());
+  await click(removeButtons()[0]);
+  expect(byLabel("Hoàn tác xóa Món trong giỏ")).not.toBeNull();
+});
+
+test("điện thoại: không tải được giá thì phần tóm tắt tự mở", async () => {
+  const summary = (failed: boolean) =>
+    createElement(OrderSummary, {
+      quote: null,
+      loading: false,
+      failed,
+      retry: () => {},
+      coupon: "",
+      onCoupon: () => {},
+    });
+  const toggle = () => host.querySelector("[aria-expanded]")!;
+  await show(summary(false));
+  expect(toggle().getAttribute("aria-expanded")).toBe("false");
+  await show(summary(true));
+  expect(toggle().getAttribute("aria-expanded")).toBe("true");
+});
+
+const swipe = async (from: [number, number], to: [number, number], fingers = 1) => {
+  const area = host.querySelector("img")!.closest("div.mx-auto > div")!;
+  const fire = (type: string, at: [number, number], key: string) => {
+    const point = { clientX: at[0], clientY: at[1] };
+    const event = new Event(type, { bubbles: true });
+    Object.defineProperty(event, key, {
+      value: Array.from({ length: fingers }, () => point),
+    });
+    area.dispatchEvent(event);
+  };
+  await act(async () => fire("touchstart", from, "touches"));
+  await act(async () => fire("touchend", to, "changedTouches"));
+};
+
+test("vuốt ảnh: chỉ một ngón và chủ yếu theo chiều ngang mới đổi ảnh", async () => {
+  await show(
+    createElement(ProductGallery, {
+      title: "Bút",
+      category: null,
+      variantId: 1,
+      images: [
+        { url: "https://utfs.io/f/a.webp", alt: "a" },
+        { url: "https://utfs.io/f/b.webp", alt: "b" },
+      ],
+      pictureRef: { current: null },
+    }),
+  );
+  const shown = () =>
+    host.querySelector('[aria-current="true"]')!.getAttribute("aria-label");
+  // A scroll that drifts to the side.
+  await swipe([200, 500], [140, 200]);
+  expect(shown()).toBe("Xem ảnh 1");
+  // Two fingers: a zoom.
+  await swipe([200, 500], [100, 500], 2);
+  expect(shown()).toBe("Xem ảnh 1");
+  await swipe([200, 500], [100, 510]);
+  expect(shown()).toBe("Xem ảnh 2");
 });

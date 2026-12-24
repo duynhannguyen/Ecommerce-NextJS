@@ -76,7 +76,7 @@ export function undoRemove(id: number): boolean {
   return true;
 }
 
-/** The focus or the pointer is on the notice: it must not leave. */
+/** The keyboard focus is on the notice: it must not leave. */
 export function holdUndo(id: number) {
   clearTimeout(timers.get(id));
 }

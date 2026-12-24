@@ -43,6 +43,8 @@ export default function UndoNotices() {
             variant="sun"
             size="sm"
             data-undo={id}
+            // The focus lands here: it says which line left.
+            aria-label={`Hoàn tác xóa ${name}`}
             onClick={() => undo(id)}
             // Only for the keyboard: a focus that the script moved after a
             // click must not keep the notice.

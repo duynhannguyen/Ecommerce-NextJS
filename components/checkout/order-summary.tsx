@@ -34,8 +34,10 @@ export default function OrderSummary({
     current ? formatPrice(value!) : "Đang tính…";
   // On a phone the summary is folded, so that the form comes first.
   const [open, setOpen] = useState(false);
-  // Something stops the order: the customer must see which line.
-  const blocked = current && !quote.canCheckout;
+  // Something is wrong with the order: the customer must see what, and the
+  // button that tries again.
+  const blocked =
+    failed || (current && (!quote.canCheckout || !!quote.couponError));
   useEffect(() => {
     if (blocked) setOpen(true);
   }, [blocked]);
