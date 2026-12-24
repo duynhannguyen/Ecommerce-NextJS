@@ -59,7 +59,7 @@ Code: [server/orders/settle.ts](server/orders/settle.ts), [app/api/stripe/route.
 
 ### 4. Trang tĩnh và cache
 
-Trang chủ, danh mục và sản phẩm là trang tĩnh, làm mới sau 60 giây, và được làm mới ngay khi chủ shop lưu. Next.js 14 giữ kết quả `fetch` rất lâu, mà driver của Neon dùng `fetch`. Vì vậy có hai kết nối: `db` luôn đọc mới, `pageDb` chỉ dùng cho trang tĩnh. Một test giữ danh sách file được dùng `pageDb`.
+Trang chủ, danh mục và sản phẩm là trang tĩnh, làm mới sau 60 giây, và được làm mới ngay khi chủ shop lưu. Next.js 14 giữ kết quả `fetch` rất lâu, mà driver của Neon dùng `fetch`. Vì vậy có ba kết nối: `db` luôn đọc mới, `pageDb` chỉ dùng cho trang tĩnh, và `headerDb` giữ 60 giây cho phần có trên mọi trang. Một test giữ danh sách file được dùng `pageDb` và `headerDb`. Chủ shop quản lý banner trang chủ ở `/dashboard/banners`.
 
 Code: [server/index.ts](server/index.ts), [server/catalog/revalidate.ts](server/catalog/revalidate.ts), [tests/db-cache.test.ts](tests/db-cache.test.ts).
 

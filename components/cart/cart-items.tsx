@@ -76,8 +76,8 @@ export default function CartItems() {
         </p>
         <Lottie data={emptyBox} className="h-48 w-full shrink-0" />
         <Button asChild>
-          <Link href="/danh-muc/sach" onClick={() => setCartOpen(false)}>
-            Xem sách mới
+          <Link href="/" onClick={() => setCartOpen(false)}>
+            Xem món mới
           </Link>
         </Button>
         <UndoNotices />

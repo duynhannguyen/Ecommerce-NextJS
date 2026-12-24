@@ -1,4 +1,4 @@
-# Phát hành giai đoạn 1 và 2: đơn hàng, tồn kho, danh mục và SEO
+# Phát hành giai đoạn 1, 2 và 3: đơn hàng, tồn kho, SEO và giao diện mới
 
 Làm đúng thứ tự từ trên xuống. Lệnh viết cho PowerShell, chạy ở thư mục gốc của project.
 Không ghi mật khẩu, khóa hay URL database vào file này, vào commit hay vào chat.
@@ -16,9 +16,13 @@ Làm xong bước này rồi mới đụng tới database.
   ```
 
   Nếu không in `OK`: merge `origin/main` vào nhánh, sửa xung đột, rồi chạy lại `npm test` và `npm run build`.
-- [ ] Pull request vào `main` không báo xung đột, và bản preview của Vercel build xong.
+- [ ] `npm test` và `npm run build` qua trên máy.
+- [ ] Pull request vào `main` không báo xung đột.
+- [ ] Bản preview của Vercel: build đọc cột và bảng mới, nên preview chỉ build được với database đã migrate. **Không dùng database thật hay khóa Stripe thật cho preview.** Muốn có preview thì cho môi trường Preview một database riêng đã migrate, khóa Stripe test, và `NEXT_PUBLIC_SITE_URL` (hoặc bật System Environment Variables). Không có thì preview báo lỗi và không ảnh hưởng gì tới web thật.
 
 ## 1. Sao lưu database
+
+Nếu bỏ bước này: ghi lại giờ chính xác trước bước 4, và xem Neon của bạn cho khôi phục về quá khứ trong bao lâu (Restore window). Không có thời gian đó thì việc điền dữ liệu, xóa mã và chuyển đơn cũ **không hoàn tác được**.
 
 - [ ] Tạo một nhánh Neon từ nhánh đang chạy thật, làm bản sao lưu (Neon Console > Branches > Create branch), hoặc:
 
@@ -27,6 +31,8 @@ Làm xong bước này rồi mới đụng tới database.
   ```
 
 ## 2. Cấu hình trước khi deploy
+
+- [ ] Trong môi trường Production của Vercel có đủ: `POSTGRES_URL`, `AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_ID`, `GITHUB_SECRET`, `RESEND_APIKEY`, `UPLOADTHING_SECRET`, `UPLOADTHING_APP_ID`, `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_PUBLISH_KEY`. Hai khóa Stripe phải cùng tài khoản và cùng chế độ (test hoặc live).
 
 Địa chỉ `*.vercel.app` đang dùng còn mang tên cũ của shop. Đặt địa chỉ mới trước khi seed và deploy.
 
@@ -67,6 +73,16 @@ Làm xong bước này rồi mới đụng tới database.
   npm run db:migrate
   ```
 
+  Lệnh này chạy các migration 0017, 0018 và 0019. Sau đó kiểm tra bảng `banner` và `category` đã có.
+
+- [ ] Xem mọi mã giảm giá đang bật. Web mới hiện cho khách cả mã dùng cho mọi sản phẩm. Chạy trong Neon SQL Editor:
+
+  ```sql
+  select * from "discountCode";
+  ```
+
+  Tắt hoặc xóa mã không muốn công khai (nhất là mã giảm 100%) trước khi deploy. Web cũ không xét trạng thái bật/tắt, nên mã đã tắt chỉ bị từ chối sau khi deploy.
+
 ## 5. Điền dữ liệu danh mục (bắt buộc trước khi deploy)
 
 Bản mới chỉ hiện sản phẩm có đường dẫn (slug). Bỏ qua bước này thì shop mở ra trống.
@@ -97,6 +113,8 @@ Bản mới chỉ hiện sản phẩm có đường dẫn (slug). Bỏ qua bư�
 - [ ] Deploy: merge `feat/shop-redesign` vào `main` (Vercel tự deploy). Ghi lại giờ bắt đầu và giờ deploy xong.
 - [ ] Ngay khi deploy xong, chạy `npm run catalog:seed` lần nữa. Không được còn thay đổi nào. Nếu còn, xem kỹ rồi ghi, và lưu lại sản phẩm đó một lần trong trang quản lý để trang được làm mới.
 - [ ] GitHub: đổi địa chỉ callback sang địa chỉ mới, rồi thử đăng nhập bằng email, Google và GitHub ở địa chỉ mới.
+- [ ] Mở `/dashboard/banners`, tạo ít nhất một banner với ảnh tải lên thật, rồi xem trang chủ.
+- [ ] Xem nhanh trang chủ, một danh mục, một sản phẩm, giỏ hàng và trang thanh toán, trên điện thoại và ở giao diện tối.
 - [ ] Kiểm tra link cũ `/products/{id}`:
 
   ```powershell
@@ -156,15 +174,15 @@ Bản mới chỉ hiện sản phẩm có đường dẫn (slug). Bỏ qua bư�
 
 ## 11. Thử một thanh toán thật
 
-- [ ] Mua một đơn nhỏ (từ 15.000 ₫) bằng thẻ thật.
+- [ ] Mua một đơn nhỏ (từ 15.000 ₫) của sản phẩm có số tồn kho, bằng thẻ thật (hoặc thẻ test nếu web dùng khóa test).
 - [ ] Đơn chuyển sang "Đã thanh toán", tồn kho giảm đúng.
 - [ ] Trong Stripe (Developers > Webhooks), sự kiện của đơn đó nhận phản hồi 200.
 
 ## Nếu phải lùi lại
 
-- Lùi code trên Vercel (Deployments > bản trước > Promote) về bản `fix/security-hotfix`, không lùi xa hơn. Bản đó vẫn chạy được, vì migration chỉ thêm cột, index và đổi khóa ngoại.
+- Lùi code trên Vercel (Deployments > bản trước > Promote) về bản `fix/security-hotfix`, không lùi xa hơn. Bản đó vẫn chạy được, vì migration chỉ thêm (cột, bảng, index, ràng buộc, extension) và đổi quy tắc khóa ngoại.
 - Bản trước không biết giữ hàng và không biết các trạng thái đơn mới, nên ưu tiên sửa tiếp trên bản mới.
-- Chỉ khôi phục database từ nhánh sao lưu khi dữ liệu bị hỏng: các đơn tạo sau lúc sao lưu sẽ mất.
+- Chỉ khôi phục database (từ nhánh sao lưu, hoặc Restore của Neon về giờ đã ghi) khi dữ liệu bị hỏng: các đơn tạo sau lúc sao lưu sẽ mất.
 
 ## Luôn nhớ
 

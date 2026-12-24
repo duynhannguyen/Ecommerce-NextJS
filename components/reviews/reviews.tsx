@@ -1,6 +1,6 @@
-import Image from "next/image";
 import { formatDateTime } from "@/lib/format-date";
 import type { ReviewView } from "@/server/catalog/types";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Card } from "../ui/card";
 import Stars from "./stars";
 
@@ -15,22 +15,19 @@ export default function ReviewList({ reviews }: { reviews: ReviewView[] }) {
       {reviews.map((review) => (
         <Card key={review.id} className="p-4">
           <div className="flex items-center gap-2">
-            {review.image ? (
-              <Image
-                className="h-8 w-8 rounded-full object-cover"
-                width={32}
-                height={32}
-                alt=""
-                src={review.image}
-              />
-            ) : (
-              <div
-                aria-hidden="true"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary"
-              >
+            {/* The letter stays when the picture is missing or broken. */}
+            <Avatar aria-hidden="true" className="h-8 w-8">
+              {review.image && (
+                <AvatarImage
+                  alt=""
+                  className="object-cover"
+                  src={review.image}
+                />
+              )}
+              <AvatarFallback className="bg-primary/20 text-xs font-bold text-primary">
                 {review.name.charAt(0).toUpperCase()}
-              </div>
-            )}
+              </AvatarFallback>
+            </Avatar>
             <div>
               <p className="text-sm font-bold">{review.name}</p>
               <div className="flex flex-wrap items-center gap-2">
