@@ -19,19 +19,19 @@ let base: string;
 let routes: Record<string, Answer>;
 let lines: string[];
 
-const page = (text: string, canonical = "/san-pham/so-tay") =>
+const page = (text: string, canonical = "/product/so-tay") =>
   `<html><head><link rel="canonical" href="https://shop.test${canonical}"/></head><body><p>${text}</p></body></html>`;
 
 const redirect = (id: number) => ({
   status: 308,
-  location: `/san-pham/so-tay?phan-loai=${id}`,
+  location: `/product/so-tay?variant=${id}`,
 });
 
 beforeEach(async () => {
   lines = [];
   routes = {
     "/products/1": redirect(1),
-    "/san-pham/so-tay?phan-loai=1": { status: 200, body: page("M&#x27;u xanh") },
+    "/product/so-tay?variant=1": { status: 200, body: page("M&#x27;u xanh") },
     "/products/999999999": { status: 404 },
   };
   server = createServer((req, res) => {
@@ -62,25 +62,25 @@ test.each<[string, string, Answer]>([
   ["a 307 redirect", "/products/1", { ...redirect(1), status: 307 }],
   ["a 200 answer", "/products/1", { status: 200, body: page("M'u xanh") }],
   ["another variant", "/products/1", redirect(2)],
-  ["a missing target", "/san-pham/so-tay?phan-loai=1", { status: 404 }],
+  ["a missing target", "/product/so-tay?variant=1", { status: 404 }],
   [
     "a second redirect",
-    "/san-pham/so-tay?phan-loai=1",
+    "/product/so-tay?variant=1",
     { status: 308, location: "/" },
   ],
   [
     "a canonical of another page",
-    "/san-pham/so-tay?phan-loai=1",
-    { status: 200, body: page("M'u xanh", "/san-pham/but") },
+    "/product/so-tay?variant=1",
+    { status: 200, body: page("M'u xanh", "/product/but") },
   ],
   [
     "a canonical with the variant",
-    "/san-pham/so-tay?phan-loai=1",
-    { status: 200, body: page("M'u xanh", "/san-pham/so-tay?phan-loai=1") },
+    "/product/so-tay?variant=1",
+    { status: 200, body: page("M'u xanh", "/product/so-tay?variant=1") },
   ],
   [
     "a name that is only in a script",
-    "/san-pham/so-tay?phan-loai=1",
+    "/product/so-tay?variant=1",
     { status: 200, body: page("<script>\"M'u xanh\"</script>") },
   ],
   ["an unknown id that is found", "/products/999999999", redirect(1)],
@@ -91,7 +91,7 @@ test.each<[string, string, Answer]>([
 });
 
 test("skips the name of a hidden variant", async () => {
-  routes["/san-pham/so-tay?phan-loai=1"] = { status: 200, body: page("-") };
+  routes["/product/so-tay?variant=1"] = { status: 200, body: page("-") };
 
   expect(await run(null)).toBe(true);
 });

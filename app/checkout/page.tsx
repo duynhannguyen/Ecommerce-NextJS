@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default async function Page() {
   const session = await auth();
-  if (!session?.user?.id) redirect("/auth/login?callbackUrl=/thanh-toan");
+  if (!session?.user?.id) redirect("/auth/login?callbackUrl=/checkout");
 
   return (
     <div className="mx-auto max-w-5xl py-6">

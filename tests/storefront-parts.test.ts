@@ -93,8 +93,8 @@ test("trang 404 có ô tìm kiếm và các món mới", async () => {
   const html = renderToStaticMarkup(await NotFound());
   expect(html).toContain("Trang này đã bị gấp mất rồi");
   expect(html.match(/<h1/g)).toHaveLength(1);
-  expect(html).toContain('action="/tim-kiem"');
-  expect(linksOf(html)).toContain("/san-pham/but-moi");
+  expect(html).toContain('action="/search"');
+  expect(linksOf(html)).toContain("/product/but-moi");
   expect(linksOf(html)).toContain("/");
 });
 

@@ -77,7 +77,7 @@ describe("productJsonLd", () => {
     expect(j["@context"]).toBe("https://schema.org");
     expect(j["@type"]).toBe("ProductGroup");
     expect(j.productGroupID).toBe("30");
-    expect(j.url).toBe("https://x.vn/san-pham/so-lo-xo-chic-kit-b5");
+    expect(j.url).toBe("https://x.vn/product/so-lo-xo-chic-kit-b5");
     expect(j.hasVariant).toHaveLength(4);
     expect(j.hasVariant[0]).toMatchObject({
       "@type": "Product",
@@ -88,7 +88,7 @@ describe("productJsonLd", () => {
         price: 26000,
         priceCurrency: "VND",
         availability: "https://schema.org/InStock",
-        url: "https://x.vn/san-pham/so-lo-xo-chic-kit-b5?phan-loai=59",
+        url: "https://x.vn/product/so-lo-xo-chic-kit-b5?variant=59",
         itemCondition: "https://schema.org/NewCondition",
         seller: { "@type": "Organization", name: "Tiệm Sách Gấp Trang" },
       },
@@ -123,7 +123,7 @@ describe("productJsonLd", () => {
     expect(j).not.toHaveProperty("productGroupID");
     expect(j.sku).toBe("GT-74");
     expect(j.offers.url).toBe(
-      "https://x.vn/san-pham/tuoi-tre-dang-gia-bao-nhieu",
+      "https://x.vn/product/tuoi-tre-dang-gia-bao-nhieu",
     );
     expect(j.offers).not.toHaveProperty("priceValidUntil");
     expect(j.description).toBe("Một cuốn sách.");
@@ -175,7 +175,7 @@ test("breadcrumb có vị trí và link tuyệt đối", () => {
   const j: any = breadcrumbJsonLd(
     [
       { name: "Trang chủ", path: "/" },
-      { name: "Sách", path: "/danh-muc/sach" },
+      { name: "Sách", path: "/categories/sach" },
     ],
     SITE_URL,
   );
@@ -185,7 +185,7 @@ test("breadcrumb có vị trí và link tuyệt đối", () => {
       "@type": "ListItem",
       position: 2,
       name: "Sách",
-      item: "https://x.vn/danh-muc/sach",
+      item: "https://x.vn/categories/sach",
     },
   ]);
 });
@@ -195,7 +195,7 @@ test("trang chủ có OnlineStore và WebSite có SearchAction", () => {
   expect(store["@type"]).toBe("OnlineStore");
   expect(website.potentialAction["@type"]).toBe("SearchAction");
   expect(website.potentialAction.target.urlTemplate).toBe(
-    "https://x.vn/tim-kiem?q={search_term_string}",
+    "https://x.vn/search?q={search_term_string}",
   );
 });
 

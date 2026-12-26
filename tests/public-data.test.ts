@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import ProductPage from "@/app/san-pham/[slug]/page";
+import ProductPage from "@/app/product/[slug]/page";
 import ProductView from "@/components/product/product-view";
 import Reviews from "@/components/reviews/review";
 import { Product, reviews, users, variantsImages } from "@/server/schema";

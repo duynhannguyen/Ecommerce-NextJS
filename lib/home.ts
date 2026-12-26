@@ -37,7 +37,7 @@ export function fallbackBanner(products: ProductCard[]): BannerView | null {
     kind: "text",
     title: newest.title,
     buttonLabel: "Xem ngay",
-    href: `/san-pham/${newest.slug}`,
+    href: `/product/${newest.slug}`,
     imageUrl,
     mobileImageUrl: null,
     alt: "",

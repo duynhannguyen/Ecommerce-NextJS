@@ -62,9 +62,9 @@ test("chỉ phần có trên mọi trang (header, footer, 404) dùng headerDb", 
 
 test("chỉ trang có revalidate dùng pageDb", () => {
   expect(usersOf("pageDb")).toEqual([
-    "app/danh-muc/[slug]/page.tsx",
+    "app/categories/[slug]/page.tsx",
     "app/page.tsx",
-    "app/san-pham/[slug]/page.tsx",
+    "app/product/[slug]/page.tsx",
     "app/sitemap.ts",
   ]);
 });

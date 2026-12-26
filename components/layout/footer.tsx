@@ -52,7 +52,7 @@ export default async function Footer() {
           title="Danh mục"
           links={categories.map(({ name, slug }) => ({
             label: name,
-            href: `/danh-muc/${slug}`,
+            href: `/categories/${slug}`,
           }))}
         />
         <LinkColumn title="Tài khoản" links={ACCOUNT_LINKS} />

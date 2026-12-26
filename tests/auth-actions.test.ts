@@ -320,7 +320,7 @@ test("link đặt lại mật khẩu chỉ dùng một lần", async () => {
 });
 
 test.each([
-  ["/thanh-toan", "/thanh-toan"],
+  ["/checkout", "/checkout"],
   ["//evil.example", "/"],
   ["https://evil.example", "/"],
 ])("đăng nhập xong quay về %s → %s", async (callbackUrl, redirectTo) => {
@@ -331,13 +331,13 @@ test.each([
 
 test("đăng nhập 2 bước cũng giữ callbackUrl", async () => {
   await addUser({ twoFactorEnabled: true });
-  await emailSignIn({ ...login, callbackUrl: "/thanh-toan" });
+  await emailSignIn({ ...login, callbackUrl: "/checkout" });
   const [row] = await db.select().from(twoFactorTokens);
-  await emailSignIn({ ...login, code: row.token, callbackUrl: "/thanh-toan" });
+  await emailSignIn({ ...login, code: row.token, callbackUrl: "/checkout" });
   expect(signIn).toHaveBeenCalledWith("credentials", {
     ...login,
     code: row.token,
-    redirectTo: "/thanh-toan",
+    redirectTo: "/checkout",
   });
 });
 

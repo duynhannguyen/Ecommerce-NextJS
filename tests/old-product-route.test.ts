@@ -43,7 +43,7 @@ test("link cũ chuyển 308 sang trang sản phẩm, giữ phân loại", async 
 
   expect(res.status).toBe(308);
   expect(res.headers.get("location")).toBe(
-    `/san-pham/so-tay?phan-loai=${shop.variants.soLimited}`,
+    `/product/so-tay?variant=${shop.variants.soLimited}`,
   );
 });
 

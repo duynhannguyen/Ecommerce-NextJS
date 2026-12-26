@@ -141,7 +141,7 @@ describe("đánh giá", () => {
 
     expect(res?.data?.success).toBeTruthy();
     expect((await all())[0].comments).toBe("Giấy đẹp lắm");
-    expect(revalidated()).toContain("/san-pham/so");
+    expect(revalidated()).toContain("/product/so");
   });
 
   test.each([0, 999999])("sản phẩm %i không có thì từ chối", async (id) => {
@@ -196,7 +196,7 @@ describe("createProduct", () => {
     revalidatePath.mockClear();
     await createProduct({ ...input, id: shop.products.so });
     expect(revalidated()).toEqual(
-      expect.arrayContaining(["/", "/san-pham/so"])
+      expect.arrayContaining(["/", "/product/so"])
     );
   });
 });

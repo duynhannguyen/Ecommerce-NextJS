@@ -47,7 +47,7 @@ export default async function Home() {
             <Shelf
               key={shelf.category.id}
               title={shelf.category.name}
-              href={`/danh-muc/${shelf.category.slug}`}
+              href={`/categories/${shelf.category.slug}`}
               products={shelf.products}
             />
           ))}

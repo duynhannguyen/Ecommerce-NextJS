@@ -12,8 +12,8 @@ export function revalidateCatalog(slugs: CatalogSlugs = {}) {
   revalidatePath("/");
   revalidatePath("/sitemap.xml");
   revalidatePath("/dashboard/products");
-  if (slugs.product) revalidatePath(`/san-pham/${slugs.product}`);
-  if (slugs.category) revalidatePath(`/danh-muc/${slugs.category}`);
+  if (slugs.product) revalidatePath(`/product/${slugs.product}`);
+  if (slugs.category) revalidatePath(`/categories/${slugs.category}`);
 }
 
 /**
@@ -89,7 +89,7 @@ export async function revalidateCategory(
     .from(Product)
     .where(eq(Product.categoryId, categoryId));
   for (const { product } of rows) {
-    if (product) revalidatePath(`/san-pham/${product}`);
+    if (product) revalidatePath(`/product/${product}`);
   }
 }
 

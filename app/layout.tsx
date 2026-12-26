@@ -36,11 +36,14 @@ export default function RootLayout({
       className={`${bodyFont.variable} ${displayFont.variable}`}
       suppressHydrationWarning
     >
-      <body className="font-sans">
+      <body className="flex min-h-dvh flex-col font-sans">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <SkipLink />
           <Header />
-          <main id="noi-dung" className="mx-auto max-w-8xl px-4 md:px-12">
+          <main
+            id="main-content"
+            className="mx-auto w-full max-w-8xl grow px-4 md:px-12"
+          >
             {children}
           </main>
           <Footer />

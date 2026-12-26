@@ -10,7 +10,7 @@ import { errorKind } from "@/server/orders/log-failure";
 
 export const metadata: Metadata = {
   title: "Tìm kiếm",
-  alternates: { canonical: "/tim-kiem" },
+  alternates: { canonical: "/search" },
   robots: { index: false, follow: true },
 };
 
@@ -42,7 +42,7 @@ export default async function SearchPage({ searchParams }: Props) {
         <h1 className={heading}>Chưa tìm được, thử lại</h1>
         {/* A full load: a link to the same URL would keep this answer. */}
         <a
-          href={`/tim-kiem?q=${encodeURIComponent(query)}`}
+          href={`/search?q=${encodeURIComponent(query)}`}
           className={buttonVariants()}
         >
           Thử lại

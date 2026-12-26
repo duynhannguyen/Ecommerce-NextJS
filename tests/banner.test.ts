@@ -39,7 +39,7 @@ const input = (values: object = {}) => ({
   kind: "text" as const,
   title: "Sổ Capybara đã lên kệ",
   buttonLabel: "Chọn mẫu",
-  href: "/san-pham/so",
+  href: "/product/so",
   imageUrl: PICTURE,
   color: "blue" as const,
   ...values,
@@ -47,10 +47,10 @@ const input = (values: object = {}) => ({
 
 describe("isSafeHref", () => {
   test.each([
-    "/san-pham/a",
+    "/product/a",
     "/flash-sale",
     "https://a.vn/x",
-    "  /tim-kiem?q=so  ",
+    "  /search?q=so  ",
   ])("nhận %j", (href) => expect(isSafeHref(href)).toBe(true));
 
   test.each([
@@ -71,7 +71,7 @@ describe("isSafeHref", () => {
     "https://a.vn/\u0000",
     "https://a.vn\\@evil.com",
     "data:text/html,x",
-    "san-pham/a",
+    "product/a",
   ])("từ chối %j", (href) => expect(isSafeHref(href)).toBe(false));
 });
 
@@ -373,7 +373,7 @@ describe("BannerSlide", () => {
     kind: "text",
     title: "Sổ Capybara",
     buttonLabel: "Chọn mẫu",
-    href: "/san-pham/so",
+    href: "/product/so",
     imageUrl: PICTURE,
     mobileImageUrl: null,
     alt: "",
@@ -390,7 +390,7 @@ describe("BannerSlide", () => {
   test("chữ là HTML thật, cả ô là một link", () => {
     const markup = html();
     expect(links(markup)).toBe(1);
-    expect(markup).toContain('href="/san-pham/so"');
+    expect(markup).toContain('href="/product/so"');
     expect(markup).toMatch(/<h2[^>]*>Sổ Capybara<\/h2>/);
     expect(markup).toContain("Chọn mẫu");
     expect(html({}, { heading: "h3" })).toContain("<h3");

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import Home from "@/app/page";
-import ProductPage from "@/app/san-pham/[slug]/page";
+import ProductPage from "@/app/product/[slug]/page";
 import Hero from "@/components/home/hero";
 import ProductView from "@/components/product/product-view";
 import Reviews from "@/components/reviews/review";
@@ -214,7 +214,7 @@ describe("setStock", () => {
       expect.arrayContaining([
         "/",
         "/dashboard/products",
-        "/san-pham/so",
+        "/product/so",
       ])
     );
   });
@@ -277,7 +277,7 @@ describe("setHidden", () => {
       expect.arrayContaining([
         "/",
         "/dashboard/products",
-        "/san-pham/so",
+        "/product/so",
       ])
     );
   });
@@ -288,7 +288,7 @@ describe("setHidden", () => {
 
     expect((await variantRow(id)).hidden).toBe(true);
     expect((await productRow(shop.products.so)).hidden).toBe(false);
-    expect(revalidated()).toContain("/san-pham/so");
+    expect(revalidated()).toContain("/product/so");
   });
 });
 
@@ -332,14 +332,14 @@ describe("xóa", () => {
     expect(revalidated()).toEqual(
       expect.arrayContaining([
         "/",
-        "/san-pham/so",
+        "/product/so",
       ])
     );
 
     revalidatePath.mockClear();
     await deleteProduct({ id: shop.products.so });
     expect(revalidated()).toEqual(
-      expect.arrayContaining(["/", "/san-pham/so"])
+      expect.arrayContaining(["/", "/product/so"])
     );
   });
 });
@@ -511,7 +511,7 @@ test("tạo và sửa phân loại làm mới mọi trang của sản phẩm", a
   };
   const pages = [
     "/",
-    "/san-pham/so",
+    "/product/so",
   ];
   await createVariant({ ...input, editMode: false });
   expect(revalidated()).toEqual(expect.arrayContaining(pages));

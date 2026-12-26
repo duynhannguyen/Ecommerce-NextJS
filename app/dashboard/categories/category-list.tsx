@@ -79,7 +79,7 @@ export default function CategoryList({ categories }: { categories: Row[] }) {
                       {row.name}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
-                      /danh-muc/{row.slug} · {row.products} sản phẩm
+                      /categories/{row.slug} · {row.products} sản phẩm
                     </p>
                   </div>
                 </div>

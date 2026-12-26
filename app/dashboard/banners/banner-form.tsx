@@ -329,7 +329,7 @@ export default function BannerForm({
               control={form.control}
               name="href"
               label="Link"
-              hint="Đường dẫn trong shop, ví dụ /san-pham/so-tay, hoặc https://."
+              hint="Đường dẫn trong shop, ví dụ /product/so-tay, hoặc https://."
               inputMode="url"
               autoCapitalize="none"
               autoCorrect="off"

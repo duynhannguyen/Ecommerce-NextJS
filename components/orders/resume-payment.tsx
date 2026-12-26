@@ -40,14 +40,14 @@ export default function ResumePayment({
   const replaceAndGo = () => {
     if (busy()) return;
     useCartStore.getState().replace(lines);
-    router.push("/thanh-toan");
+    router.push("/checkout");
   };
   const resume = () => {
     if (busy()) return;
     const cart = compareCart(useCartStore.getState().lines, lines);
     if (cart === "different") return setAsking(true);
     if (cart === "empty") return replaceAndGo();
-    router.push("/thanh-toan");
+    router.push("/checkout");
   };
 
   return (

@@ -140,8 +140,8 @@ describe("createProduct", () => {
       expect.arrayContaining([
         "/",
         "/sitemap.xml",
-        "/san-pham/dac-nhan-tam",
-        "/danh-muc/sach",
+        "/product/dac-nhan-tam",
+        "/categories/sach",
       ])
     );
   });
@@ -174,8 +174,8 @@ describe("createProduct", () => {
     expect((await newest()).slug).toBe("sach-hay-nhat");
     expect(revalidated()).toEqual(
       expect.arrayContaining([
-        "/san-pham/dac-nhan-tam",
-        "/san-pham/sach-hay-nhat",
+        "/product/dac-nhan-tam",
+        "/product/sach-hay-nhat",
       ])
     );
   });
@@ -204,7 +204,7 @@ describe("createProduct", () => {
     await createProduct({ ...input(), id, categoryId: pens });
 
     expect(revalidated()).toEqual(
-      expect.arrayContaining(["/danh-muc/sach", "/danh-muc/but"])
+      expect.arrayContaining(["/categories/sach", "/categories/but"])
     );
   });
 
@@ -249,8 +249,8 @@ describe("createProduct", () => {
 
     expect(revalidated()).toEqual(
       expect.arrayContaining([
-        "/san-pham/dac-nhan-tam",
-        "/danh-muc/sach",
+        "/product/dac-nhan-tam",
+        "/categories/sach",
         "/sitemap.xml",
       ])
     );

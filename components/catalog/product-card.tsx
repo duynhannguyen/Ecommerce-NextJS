@@ -23,7 +23,7 @@ export default function ProductCard({
   heading?: "h2" | "h3";
 }) {
   const nameId = useId();
-  const href = `/san-pham/${product.slug}`;
+  const href = `/product/${product.slug}`;
 
   return (
     <article className="flex min-w-0 flex-col gap-1">

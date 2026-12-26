@@ -67,8 +67,8 @@ async function problemOf(
 
   const target = new URL(location, base);
   if (
-    !target.pathname.startsWith("/san-pham/") ||
-    target.searchParams.get("phan-loai") !== String(id)
+    !target.pathname.startsWith("/product/") ||
+    target.searchParams.get("variant") !== String(id)
   ) {
     return `chuyển sai chỗ: ${location}`;
   }

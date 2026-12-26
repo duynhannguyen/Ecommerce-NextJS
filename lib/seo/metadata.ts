@@ -15,7 +15,7 @@ export function productMetadata(p: ProductDetail): Metadata {
       p.descriptionText ||
         `${p.title}${by}, giá ${formatPrice(p.price)} tại ${SITE.name}.`,
     ),
-    alternates: { canonical: `/san-pham/${p.slug}` },
+    alternates: { canonical: `/product/${p.slug}` },
   };
 }
 
@@ -25,6 +25,6 @@ export function categoryMetadata(
   return {
     title: c.name,
     description: excerpt(c.description || `Danh mục ${c.name} tại ${SITE.name}.`),
-    alternates: { canonical: `/danh-muc/${c.slug}` },
+    alternates: { canonical: `/categories/${c.slug}` },
   };
 }

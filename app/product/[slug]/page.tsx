@@ -42,9 +42,9 @@ export default async function ProductPage({ params }: Props) {
   const breadcrumb = [
     { name: "Trang chủ", path: "/" },
     ...(category
-      ? [{ name: category.name, path: `/danh-muc/${category.slug}` }]
+      ? [{ name: category.name, path: `/categories/${category.slug}` }]
       : []),
-    { name: product.title, path: `/san-pham/${product.slug}` },
+    { name: product.title, path: `/product/${product.slug}` },
   ];
   const description = demoteH1(product.descriptionHtml);
   const related = category
@@ -69,7 +69,7 @@ export default async function ProductPage({ params }: Props) {
             <>
               <li>
                 <Link
-                  href={`/danh-muc/${category.slug}`}
+                  href={`/categories/${category.slug}`}
                   className="-my-[13px] inline-block py-[13px] hover:underline"
                 >
                   {category.name}

@@ -65,5 +65,5 @@ export type CatalogFilter = {
   inStock?: boolean;
   min?: number;
   max?: number;
-  sort?: "moi-nhat" | "gia-tang" | "gia-giam";
+  sort?: "newest" | "price-asc" | "price-desc";
 };

@@ -82,7 +82,7 @@ afterEach(async () => {
 test("HTML từ server: link, tên, giá, ảnh; không có nút chết", () => {
   const page = server(product([variant(1), variant(2)]));
   const [link] = Array.from(page.querySelectorAll("a"));
-  expect(link.getAttribute("href")).toBe("/san-pham/so");
+  expect(link.getAttribute("href")).toBe("/product/so");
   expect(link.querySelector("img")).not.toBeNull();
   expect(link.querySelector("h2")!.textContent).toBe("Sổ");
   expect(link.querySelector("button, input")).toBeNull();
@@ -92,7 +92,7 @@ test("HTML từ server: link, tên, giá, ảnh; không có nút chết", () => 
   // Without JavaScript the add button is a link to the product.
   const add = Array.from(page.querySelectorAll("a")).at(-1)!;
   expect(add.textContent).toBe("Thêm vào giỏ");
-  expect(add.getAttribute("href")).toBe("/san-pham/so");
+  expect(add.getAttribute("href")).toBe("/product/so");
 });
 
 test("hết hàng: nút khóa ngay trong HTML từ server", () => {
@@ -119,7 +119,7 @@ test("chấm màu: tối đa 5, rồi +N là link tới sản phẩm", async () 
   const more = Array.from(host.querySelectorAll("a")).find(
     (link) => link.textContent === "+2",
   )!;
-  expect(more.getAttribute("href")).toBe("/san-pham/so");
+  expect(more.getAttribute("href")).toBe("/product/so");
 });
 
 test("phân loại đang chọn luôn có chấm, kể cả khi đứng sau chấm thứ 5", async () => {
@@ -197,7 +197,7 @@ test("thêm quá tồn: Tiệm chỉ còn N", async () => {
   expect(quantity(1)).toBe(2);
   expect(flyToCart).toHaveBeenCalledTimes(2);
   expect(toast.error).toHaveBeenLastCalledWith("Tiệm chỉ còn 2", {
-    id: "/san-pham/so#1",
+    id: "/product/so#1",
   });
 });
 
