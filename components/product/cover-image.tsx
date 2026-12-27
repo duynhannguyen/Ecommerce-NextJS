@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 import type { CategoryColor } from "@/server/catalog/types";
 
 /**
- * A product picture on the tile of its category. The tile is light in both
- * themes, so that the white of a "contain" picture can blend into it.
+ * A product picture on a white tile. The tile is white in both themes, so that
+ * the white of a "contain" picture can blend into it.
  */
 export default function CoverImage({
   src,
@@ -47,14 +47,20 @@ export default function CoverImage({
       ? "rounded-cover object-cover"
       : "object-contain mix-blend-multiply",
   );
+  const shown = Boolean(src && src !== broken);
   return (
     <span
       className={cn(
         "relative flex aspect-square w-full items-center justify-center rounded-tile p-3",
-        TILE_CLASS[color],
+        // White shows the true colours of a picture. The colour of the
+        // category is for a tile without one. The ring is the edge on a white
+        // page.
+        shown
+          ? "bg-white text-ink ring-1 ring-inset ring-border"
+          : TILE_CLASS[color],
       )}
     >
-      {src && src !== broken ? (
+      {src && shown ? (
         <span
           className={cn(
             "relative block h-full",

@@ -224,6 +224,13 @@ test("giỏ đủ 50 món khác nhau thì báo", async () => {
   expect(vi.mocked(toast.error).mock.calls[0][0]).toContain("50 món");
 });
 
+test("ảnh sản phẩm nằm trên nền trắng, không phải nền màu danh mục", async () => {
+  await show(product());
+  const tile = host.querySelector("img")!.parentElement!.parentElement!;
+  expect(tile.classList).toContain("bg-white");
+  expect(tile.classList).not.toContain("bg-tile-pink");
+});
+
 test("ảnh hỏng thì còn nền màu và tên", async () => {
   await show(product());
   await act(async () => {
