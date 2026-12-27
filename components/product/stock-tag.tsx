@@ -1,7 +1,7 @@
 import { stockView } from "@/lib/stock";
 import { cn } from "@/lib/utils";
 
-/** "Còn N" when few are left. Nothing otherwise. */
+/** "Còn N" when few are left, "Hết hàng" when sold out. Nothing otherwise. */
 export default function StockTag({
   stock,
   className,
@@ -10,11 +10,14 @@ export default function StockTag({
   className?: string;
 }) {
   const view = stockView(stock);
-  if (view.level !== "low") return null;
+  if (view.level === "in") return null;
   return (
     <span
       className={cn(
-        "rounded-full bg-warning px-2.5 py-0.5 text-xs font-semibold text-warning-foreground",
+        "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+        view.level === "out"
+          ? "bg-ink text-ink-foreground"
+          : "bg-warning text-warning-foreground",
         className,
       )}
     >

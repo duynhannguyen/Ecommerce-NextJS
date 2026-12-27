@@ -102,10 +102,7 @@ export function CardPicture({
   // The share of the tile width that a cover takes.
   const part = shape.fit === "contain" ? 1 : shape.ratio === "3/4" ? 0.75 : 0.67;
   return (
-    <span
-      ref={picture}
-      className={soldOut(selected) ? "block opacity-55" : "block"}
-    >
+    <span ref={picture} className="block">
       <CoverImage
         {...shape}
         src={image?.url}

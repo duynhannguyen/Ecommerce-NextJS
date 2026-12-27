@@ -95,10 +95,18 @@ test("HTML từ server: link, tên, giá, ảnh; không có nút chết", () => 
   expect(add.getAttribute("href")).toBe("/product/so");
 });
 
-test("hết hàng: nút khóa ngay trong HTML từ server", () => {
-  const add = server(product([variant(1, 0)])).querySelector("button")!;
+test("hết hàng: nút khóa ngay trong HTML từ server, có nhãn trên ảnh và không làm mờ", () => {
+  const page = server(product([variant(1, 0)]));
+  const add = page.querySelector("button")!;
   expect(add.disabled).toBe(true);
   expect(add.textContent).toBe("Hết hàng");
+  const img = page.querySelector("img")!;
+  const tile = img.parentElement!.parentElement!;
+  const wrapper = tile.parentElement!;
+  expect(wrapper.classList).not.toContain("opacity-55");
+  expect(tile.classList).not.toContain("opacity-55");
+  expect(img.classList).not.toContain("opacity-55");
+  expect(tile.textContent).toContain("Hết hàng");
 });
 
 test("một phân loại thì không có chấm màu", async () => {
