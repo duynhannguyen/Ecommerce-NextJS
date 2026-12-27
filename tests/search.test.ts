@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { GET } from "@/app/api/tim-kiem/route";
-import SearchPage, { metadata } from "@/app/tim-kiem/page";
+import { GET } from "@/app/api/search/route";
+import SearchPage, { metadata } from "@/app/search/page";
 import ProductGrid from "@/components/catalog/product-grid";
 import { CATEGORIES, PRODUCT_FACTS } from "@/scripts/catalog-seed-data";
 import {
@@ -184,11 +184,11 @@ describe("searchProducts", () => {
 const ask = (query: string) =>
   GET(
     new NextRequest(
-      `http://localhost/api/tim-kiem?q=${encodeURIComponent(query)}`,
+      `http://localhost/api/search?q=${encodeURIComponent(query)}`,
     ),
   );
 
-describe("GET /api/tim-kiem", () => {
+describe("GET /api/search", () => {
   test("trả tối đa 6 món, chỉ những gì hộp tìm kiếm hiện", async () => {
     const response = await ask("o");
     expect(response.status).toBe(200);
@@ -243,7 +243,7 @@ describe("GET /api/tim-kiem", () => {
   });
 });
 
-describe("/tim-kiem", () => {
+describe("/search", () => {
   const page = (q?: string | string[]) => SearchPage({ searchParams: { q } });
   const text = (node: unknown): string =>
     JSON.stringify(node, (key, value) => (key === "_owner" ? null : value));

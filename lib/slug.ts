@@ -14,7 +14,7 @@ export function slugify(input: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-  if (slug.length <= MAX_LENGTH) return slug || "san-pham";
+  if (slug.length <= MAX_LENGTH) return slug || "product";
   // One character more shows whether the limit falls between two words.
   const end = slug.slice(0, MAX_LENGTH + 1).lastIndexOf("-");
   return slug.slice(0, end > 0 ? end : MAX_LENGTH);

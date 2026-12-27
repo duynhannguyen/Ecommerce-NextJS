@@ -44,7 +44,7 @@ Xem thêm: [báo cáo sơ đồ trang web](https://support.google.com/webmasters
 
 "Lập chỉ mục" nghĩa là Google lưu trang vào kho tìm kiếm của họ.
 
-Chọn 5 trang: trang chủ, và 4 trang danh mục (địa chỉ có `/danh-muc/`, lấy trong sitemap). Làm lần lượt từng trang:
+Chọn 5 trang: trang chủ, và 4 trang danh mục (địa chỉ có `/categories/`, lấy trong sitemap). Làm lần lượt từng trang:
 
 1. Dán địa chỉ đầy đủ vào ô tìm ở trên cùng của Search Console, rồi bấm Enter.
 2. Chờ Google kiểm tra.

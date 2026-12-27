@@ -29,7 +29,7 @@ export default function CategoryTiles({
     return (
       <Link
         key={category.id}
-        href={`/danh-muc/${category.slug}`}
+        href={`/categories/${category.slug}`}
         data-tile
         className={cn(
           "group relative block min-h-32 overflow-hidden rounded-tile p-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-bounce-out motion-safe:hover:scale-[1.02]",

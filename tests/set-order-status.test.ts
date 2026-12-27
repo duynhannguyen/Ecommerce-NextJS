@@ -109,7 +109,7 @@ test("hủy thì trả hàng và làm mới trang sản phẩm", async () => {
     expect.arrayContaining([
       ...DASHBOARD,
       "/",
-      "/san-pham/so",
+      "/product/so",
     ])
   );
 });

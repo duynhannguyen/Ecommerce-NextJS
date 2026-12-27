@@ -11,38 +11,38 @@ import {
 
 describe("parseCatalogParams", () => {
   test("bỏ giá trị lạ", () => {
-    expect(parseCatalogParams({ tu: "abc", "sap-xep": "x" })).toEqual({});
+    expect(parseCatalogParams({ min: "abc", sort: "x" })).toEqual({});
     expect(
       parseCatalogParams({
         tag: "  ",
-        "con-hang": "0",
-        tu: "-1",
-        den: "1.5",
+        "in-stock": "0",
+        min: "-1",
+        max: "1.5",
       }),
     ).toEqual({});
-    expect(parseCatalogParams({ tu: "1e3", den: "9".repeat(30) })).toEqual({});
+    expect(parseCatalogParams({ min: "1e3", max: "9".repeat(30) })).toEqual({});
   });
 
   test("đọc đủ năm tham số, lấy giá trị đầu khi lặp", () => {
     expect(
       parseCatalogParams({
         tag: ["kẻ ngang", "B5"],
-        "con-hang": "1",
-        tu: "0",
-        den: "50000",
-        "sap-xep": "gia-tang",
+        "in-stock": "1",
+        min: "0",
+        max: "50000",
+        sort: "price-asc",
       }),
     ).toEqual({
       tag: "kẻ ngang",
       inStock: true,
       min: 0,
       max: 50000,
-      sort: "gia-tang",
+      sort: "price-asc",
     });
   });
 
-  test("tu lớn hơn den thì đổi chỗ", () => {
-    expect(parseCatalogParams({ tu: "9000", den: "1000" })).toEqual({
+  test("min lớn hơn max thì đổi chỗ", () => {
+    expect(parseCatalogParams({ min: "9000", max: "1000" })).toEqual({
       min: 1000,
       max: 9000,
     });
@@ -51,8 +51,8 @@ describe("parseCatalogParams", () => {
   test.each([
     {},
     { tag: "sổ & bút = 1", inStock: true, min: 1, max: 2 },
-    { sort: "moi-nhat" as const },
-    { max: 0, sort: "gia-giam" as const },
+    { sort: "newest" as const },
+    { max: 0, sort: "price-desc" as const },
   ])("đi và về %j", (filter) => {
     const query = new URLSearchParams(toCatalogQuery(filter));
     expect(parseCatalogParams(Object.fromEntries(query))).toEqual(filter);
@@ -85,7 +85,7 @@ describe("applyFilter", () => {
 
   test("không lọc thì giữ thứ tự, và không đổi mảng gốc", () => {
     expect(ids({})).toEqual([3, 2, 1, 7]);
-    ids({ sort: "gia-tang" });
+    ids({ sort: "price-asc" });
     expect(products.map(({ id }) => id)).toEqual([3, 2, 1, 7]);
   });
 
@@ -94,8 +94,8 @@ describe("applyFilter", () => {
   });
 
   test("sắp theo giá, bằng giá thì id lớn trước", () => {
-    expect(ids({ sort: "gia-tang" })).toEqual([2, 7, 1, 3]);
-    expect(ids({ sort: "gia-giam" })).toEqual([3, 7, 1, 2]);
+    expect(ids({ sort: "price-asc" })).toEqual([2, 7, 1, 3]);
+    expect(ids({ sort: "price-desc" })).toEqual([3, 7, 1, 2]);
   });
 
   test("lọc theo danh mục, tag và khoảng giá", () => {
@@ -139,7 +139,7 @@ describe("parsePriceInput: ô giá người mua gõ", () => {
   );
 
   test("URL thì vẫn chặt", () => {
-    expect(parseCatalogParams({ tu: "26.000" })).toEqual({});
+    expect(parseCatalogParams({ min: "26.000" })).toEqual({});
   });
 });
 
@@ -151,7 +151,7 @@ test("findTag: cùng cách so với bộ lọc", () => {
 
 test.each([
   [{}, 0],
-  [{ sort: "gia-tang" as const }, 0],
+  [{ sort: "price-asc" as const }, 0],
   [{ tag: "a" }, 1],
   [{ inStock: true, min: 1000 }, 2],
   [{ tag: "a", inStock: true, min: 0, max: 5 }, 3],

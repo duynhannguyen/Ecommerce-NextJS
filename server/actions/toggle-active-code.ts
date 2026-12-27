@@ -25,7 +25,7 @@ const toggleActiveCode = adminAction
         .returning();
       revalidatePath("/dashboard/coupon");
       // The product pages list the coupons.
-      revalidatePath("/san-pham/[slug]", "page");
+      revalidatePath("/product/[slug]", "page");
       return { success: `Đã ${status ? "tắt" : "bật"} mã ${data[0].code}.` };
     } catch (error) {
       return { error: `Chưa ${status ? "tắt" : "bật"} được mã.` };

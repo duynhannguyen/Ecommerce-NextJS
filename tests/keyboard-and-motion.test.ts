@@ -32,8 +32,8 @@ describe("keyboard and reduced motion", () => {
       expect(read(`components/layout/${links}.tsx`)).toContain("min-w-11");
     }
     for (const page of [
-      "app/danh-muc/[slug]/page.tsx",
-      "app/san-pham/[slug]/page.tsx",
+      "app/categories/[slug]/page.tsx",
+      "app/product/[slug]/page.tsx",
       "components/product/product-facts.tsx",
     ]) {
       expect(read(page)).toContain("-my-[13px]");

@@ -36,6 +36,6 @@ export async function GET(
   }
   return new Response(null, {
     status: 308,
-    headers: { location: `/san-pham/${product.slug}?phan-loai=${id}` },
+    headers: { location: `/product/${product.slug}?variant=${id}` },
   });
 }

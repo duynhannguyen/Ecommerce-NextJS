@@ -96,7 +96,7 @@ describe("saveCategory", () => {
       expect.arrayContaining([
         "/",
         "/sitemap.xml",
-        "/danh-muc/sach",
+        "/categories/sach",
         "/dashboard/categories",
       ])
     );
@@ -135,9 +135,9 @@ describe("saveCategory", () => {
     expect((await rows())[0].slug).toBe("sach-moi");
     expect(revalidated()).toEqual(
       expect.arrayContaining([
-        "/danh-muc/sach",
-        "/danh-muc/sach-moi",
-        "/san-pham/so",
+        "/categories/sach",
+        "/categories/sach-moi",
+        "/product/so",
       ])
     );
   });
@@ -206,7 +206,7 @@ describe("deleteCategory", () => {
     expect((await deleteCategory({ id }))?.data?.success).toBeTruthy();
     expect(await rows()).toEqual([]);
     expect(revalidated()).toEqual(
-      expect.arrayContaining(["/", "/danh-muc/sach", "/sitemap.xml"])
+      expect.arrayContaining(["/", "/categories/sach", "/sitemap.xml"])
     );
     // The header and the footer of every page list the categories.
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");

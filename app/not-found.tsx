@@ -23,8 +23,8 @@ export default async function NotFound() {
         </Link>
       </div>
       {products.length > 0 && (
-        <section aria-labelledby="mon-moi" className="mt-10">
-          <h2 id="mon-moi" className="mb-3 text-2xl font-extrabold">
+        <section aria-labelledby="new-arrivals" className="mt-10">
+          <h2 id="new-arrivals" className="mb-3 text-2xl font-extrabold">
             Món mới
           </h2>
           {/* No preload: this is in the data of every page. */}

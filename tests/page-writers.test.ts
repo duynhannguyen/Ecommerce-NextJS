@@ -100,7 +100,7 @@ test.each(["add-discount-code", "delete-code", "toggle-active-code"])(
   "%s làm mới mọi trang sản phẩm",
   (name) => {
     expect(readFileSync(action(name), "utf8")).toContain(
-      'revalidatePath("/san-pham/[slug]", "page")'
+      'revalidatePath("/product/[slug]", "page")'
     );
   }
 );

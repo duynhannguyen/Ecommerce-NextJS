@@ -21,8 +21,8 @@ export default async function Page({ searchParams }: Props) {
   const intent = searchParams.payment_intent;
   const here =
     typeof intent === "string"
-      ? `/thanh-toan/hoan-tat?payment_intent=${encodeURIComponent(intent)}`
-      : "/thanh-toan/hoan-tat";
+      ? `/checkout/complete?payment_intent=${encodeURIComponent(intent)}`
+      : "/checkout/complete";
   const session = await auth();
   if (!session?.user?.id) {
     redirect(`/auth/login?callbackUrl=${encodeURIComponent(here)}`);
@@ -54,7 +54,7 @@ export default async function Page({ searchParams }: Props) {
     unpaid: {
       title: "Đơn chưa được thanh toán",
       text: "Bạn quay lại trang thanh toán để thử lại nhé.",
-      href: "/thanh-toan",
+      href: "/checkout",
       link: "Về trang thanh toán",
     },
     unknown: {

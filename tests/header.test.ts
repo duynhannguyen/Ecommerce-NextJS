@@ -11,7 +11,7 @@ import { createTestDb } from "./helpers/db";
 
 const nav = vi.hoisted(() => ({
   db: {} as unknown,
-  path: "/danh-muc/so",
+  path: "/categories/so",
   query: "",
 }));
 vi.mock("@/server", () => ({
@@ -117,20 +117,20 @@ describe("danh mục trên header", () => {
 });
 
 test.each([
-  ["/tim-kiem", "q=maped&q=rosie", "maped"],
+  ["/search", "q=maped&q=rosie", "maped"],
   ["/", "q=maped", ""],
 ])("ô tìm kiếm ở %s có từ khóa của trang tìm kiếm", (path, query, value) => {
   Object.assign(nav, { path, query });
   const html = renderToStaticMarkup(createElement(HeaderSearch));
-  Object.assign(nav, { path: "/danh-muc/so", query: "" });
-  expect(html).toContain('action="/tim-kiem"');
+  Object.assign(nav, { path: "/categories/so", query: "" });
+  expect(html).toContain('action="/search"');
   expect(html).toContain(`value="${value}"`);
 });
 
 test("footer không hiện trang chưa có nội dung", async () => {
   nav.db = t.db;
   const html = renderToStaticMarkup(await Footer());
-  expect(html).toContain('href="/danh-muc/so"');
+  expect(html).toContain('href="/categories/so"');
   expect(html).not.toMatch(/Giao hàng|Đổi trả|Liên hệ|Hỗ trợ/);
 });
 

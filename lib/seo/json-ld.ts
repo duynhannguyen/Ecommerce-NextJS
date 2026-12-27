@@ -12,7 +12,7 @@ const COLOR_LABEL = /^(màu|mực)\s+/i;
 const colorOf = (label: string) => label.normalize("NFC").replace(COLOR_LABEL, "");
 
 export function productJsonLd(p: ProductDetail, siteUrl: string): object {
-  const url = `${siteUrl}/san-pham/${p.slug}`;
+  const url = `${siteUrl}/product/${p.slug}`;
   const isBook = Boolean(p.author || p.publisher);
   const imagesOf = (variants: VariantView[]) => [
     ...new Set(variants.flatMap((v) => v.images.map((image) => image.url))),
@@ -92,7 +92,7 @@ export function productJsonLd(p: ProductDetail, siteUrl: string): object {
       ...(byColor && { color: colorOf(variant.label) }),
       ...common,
       ...book,
-      offers: offer(variant, `${url}?phan-loai=${variant.id}`),
+      offers: offer(variant, `${url}?variant=${variant.id}`),
     })),
   };
 }
@@ -135,7 +135,7 @@ export function siteJsonLd(siteUrl: string): object[] {
         "@type": "SearchAction",
         target: {
           "@type": "EntryPoint",
-          urlTemplate: `${siteUrl}/tim-kiem?q={search_term_string}`,
+          urlTemplate: `${siteUrl}/search?q={search_term_string}`,
         },
         "query-input": "required name=search_term_string",
       },

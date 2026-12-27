@@ -52,8 +52,8 @@ function FilterFields({
   const setPrices = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    let min = parsePriceInput(String(form.get("tu")));
-    let max = parsePriceInput(String(form.get("den")));
+    let min = parsePriceInput(String(form.get("min")));
+    let max = parsePriceInput(String(form.get("max")));
     // The earlier filter stays.
     if (min === null || max === null) {
       setPriceError(true);
@@ -102,7 +102,7 @@ function FilterFields({
         className="flex flex-wrap items-center gap-2"
       >
         <Input
-          name="tu"
+          name="min"
           inputMode="numeric"
           aria-label="Giá từ"
           placeholder="Giá từ"
@@ -111,7 +111,7 @@ function FilterFields({
           className="h-11 w-24 min-w-0 flex-1 lg:w-28 lg:flex-none"
         />
         <Input
-          name="den"
+          name="max"
           inputMode="numeric"
           aria-label="Giá đến"
           placeholder="Giá đến"
@@ -131,13 +131,13 @@ function FilterFields({
       <select
         aria-label="Sắp xếp"
         className={`${select} lg:ml-auto`}
-        value={filter.sort ?? "moi-nhat"}
+        value={filter.sort ?? "newest"}
         onChange={(e) => {
           const sort = SORTS.find(({ value }) => value === e.target.value);
           // "Newest" is the default, so the URL does not say it.
           change({
             ...filter,
-            sort: sort?.value === "moi-nhat" ? undefined : sort?.value,
+            sort: sort?.value === "newest" ? undefined : sort?.value,
           });
         }}
       >

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import type { VariantView } from "@/server/catalog/types";
 
 /**
- * Reports `?phan-loai=`. It renders nothing, so that its Suspense boundary
+ * Reports `?variant=`. It renders nothing, so that its Suspense boundary
  * leaves the whole product in the server HTML.
  */
 export function VariantFromUrl({
@@ -16,7 +16,7 @@ export function VariantFromUrl({
 }: {
   onChange(raw: string | null): void;
 }) {
-  const raw = useSearchParams().get("phan-loai");
+  const raw = useSearchParams().get("variant");
   useEffect(() => onChange(raw), [raw, onChange]);
   return null;
 }
@@ -30,7 +30,7 @@ export default function VariantPicker({
 }) {
   const select = (id: number) => {
     const url = new URL(window.location.href);
-    url.searchParams.set("phan-loai", String(id));
+    url.searchParams.set("variant", String(id));
     // Next.js reads the new URL. replaceState adds no history entry.
     window.history.replaceState(null, "", url);
   };
@@ -51,7 +51,7 @@ export default function VariantPicker({
           >
             <input
               type="radio"
-              name="phan-loai"
+              name="variant"
               className="sr-only"
               checked={variant.id === selected.id}
               onChange={() => select(variant.id)}

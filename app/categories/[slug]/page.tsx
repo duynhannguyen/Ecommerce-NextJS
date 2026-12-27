@@ -44,7 +44,7 @@ export default async function CategoryPage({ params }: Props) {
         data={breadcrumbJsonLd(
           [
             { name: "Trang chủ", path: "/" },
-            { name: category.name, path: `/danh-muc/${category.slug}` },
+            { name: category.name, path: `/categories/${category.slug}` },
           ],
           getSiteUrl(),
         )}

@@ -6,9 +6,9 @@ import type { CatalogFilter } from "@/server/catalog/types";
 type UrlFilter = Omit<CatalogFilter, "categorySlug">;
 
 export const SORTS = [
-  { value: "moi-nhat", label: "Mới nhất" },
-  { value: "gia-tang", label: "Giá thấp đến cao" },
-  { value: "gia-giam", label: "Giá cao đến thấp" },
+  { value: "newest", label: "Mới nhất" },
+  { value: "price-asc", label: "Giá thấp đến cao" },
+  { value: "price-desc", label: "Giá cao đến thấp" },
 ] as const;
 
 /** Two tags that differ only in case are one. Accents make another word. */
@@ -48,9 +48,9 @@ export function applyFilter<T extends Filterable>(
       product.price >= low &&
       product.price <= high,
   );
-  if (sort === "gia-tang") {
+  if (sort === "price-asc") {
     found.sort((a, b) => a.price - b.price || b.id - a.id);
-  } else if (sort === "gia-giam") {
+  } else if (sort === "price-desc") {
     found.sort((a, b) => b.price - a.price || b.id - a.id);
   }
   return found;
@@ -87,15 +87,15 @@ export function parseCatalogParams(
   const filter: UrlFilter = {};
   const tag = first(sp.tag)?.trim();
   if (tag) filter.tag = tag;
-  if (first(sp["con-hang"]) === "1") filter.inStock = true;
-  let min = parsePrice(first(sp.tu));
-  let max = parsePrice(first(sp.den));
+  if (first(sp["in-stock"]) === "1") filter.inStock = true;
+  let min = parsePrice(first(sp.min));
+  let max = parsePrice(first(sp.max));
   if (min !== undefined && max !== undefined && min > max) {
     [min, max] = [max, min];
   }
   if (min !== undefined) filter.min = min;
   if (max !== undefined) filter.max = max;
-  const sort = SORTS.find(({ value }) => value === first(sp["sap-xep"]));
+  const sort = SORTS.find(({ value }) => value === first(sp.sort));
   if (sort) filter.sort = sort.value;
   return filter;
 }
@@ -104,10 +104,10 @@ export function parseCatalogParams(
 export function toCatalogQuery(filter: UrlFilter): string {
   const query = new URLSearchParams();
   if (filter.tag) query.set("tag", filter.tag);
-  if (filter.inStock) query.set("con-hang", "1");
-  if (filter.min !== undefined) query.set("tu", String(filter.min));
-  if (filter.max !== undefined) query.set("den", String(filter.max));
-  if (filter.sort) query.set("sap-xep", filter.sort);
+  if (filter.inStock) query.set("in-stock", "1");
+  if (filter.min !== undefined) query.set("min", String(filter.min));
+  if (filter.max !== undefined) query.set("max", String(filter.max));
+  if (filter.sort) query.set("sort", filter.sort);
   return query.toString();
 }
 

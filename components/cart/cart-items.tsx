@@ -123,7 +123,7 @@ export default function CartItems() {
         {current && quote && <FixCartButton quote={quote} />}
         {canCheckout ? (
           <Button asChild className="w-full">
-            <Link href="/thanh-toan" onClick={() => setCartOpen(false)}>
+            <Link href="/checkout" onClick={() => setCartOpen(false)}>
               Thanh toán
             </Link>
           </Button>

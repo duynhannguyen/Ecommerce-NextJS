@@ -80,7 +80,7 @@ test("banner thay thế: từ món mới nhất, không có món thì null", () 
     kind: "text",
     title: "Món 5",
     buttonLabel: "Xem ngay",
-    href: "/san-pham/sp-5",
+    href: "/product/sp-5",
     imageUrl: "https://utfs.io/f/5.webp",
     endsAt: null,
   });
@@ -104,7 +104,7 @@ const banner = (id: number, extra: Partial<BannerView> = {}): BannerView => ({
   kind: "text",
   title: `Tiêu đề ${id}`,
   buttonLabel: "Xem ngay",
-  href: `/san-pham/sp-${id}`,
+  href: `/product/sp-${id}`,
   imageUrl: `https://utfs.io/f/b${id}.webp`,
   mobileImageUrl: null,
   alt: "",
@@ -368,10 +368,10 @@ test("ô danh mục: 4 danh mục đầu có hàng, ảnh danh mục hoặc ản
     [product(9, 2), product(8, 2)],
   );
   expect(tiles(page).map((a) => a.getAttribute("href"))).toEqual([
-    "/danh-muc/dm-1",
-    "/danh-muc/dm-2",
-    "/danh-muc/dm-4",
-    "/danh-muc/dm-5",
+    "/categories/dm-1",
+    "/categories/dm-2",
+    "/categories/dm-4",
+    "/categories/dm-5",
   ]);
   const pictures = tiles(page).map((a) => a.querySelector("img"));
   expect(pictures[0]!.getAttribute("src")).toContain("dm1.webp");
@@ -398,14 +398,14 @@ test("kệ: tiêu đề h2, món h3, ảnh không ưu tiên, link có tên danh 
   page.innerHTML = renderToStaticMarkup(
     createElement(Shelf, {
       title: "Sách",
-      href: "/danh-muc/sach",
+      href: "/categories/sach",
       products: [product(1), product(2)],
     }),
   );
   expect(page.querySelector("h2")!.textContent).toBe("Sách");
   expect(page.querySelectorAll("h3")).toHaveLength(2);
   expect(
-    page.querySelector('a[href="/danh-muc/sach"]')!.textContent,
+    page.querySelector('a[href="/categories/sach"]')!.textContent,
   ).toBe("Xem tất cả Sách");
   expect(
     page.querySelectorAll('img[loading="eager"], img[fetchpriority="high"]'),

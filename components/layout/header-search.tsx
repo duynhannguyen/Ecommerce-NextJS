@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import SearchBox from "@/components/catalog/search-box";
 import { normalizeQuery } from "@/lib/search-query";
 
-const SEARCH_PATH = "/tim-kiem";
+const SEARCH_PATH = "/search";
 
 function QuerySearchBox() {
   const query = useSearchParams().get("q") ?? "";

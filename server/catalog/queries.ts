@@ -349,11 +349,11 @@ export async function listSitemapPages(
     ...categories.flatMap(({ slug }) => {
       const inside = products.filter((p) => p.category?.slug === slug);
       return inside.length
-        ? [{ path: `/danh-muc/${slug}`, updatedAt: newest(inside) }]
+        ? [{ path: `/categories/${slug}`, updatedAt: newest(inside) }]
         : [];
     }),
     ...products.map((product) => ({
-      path: `/san-pham/${product.slug}`,
+      path: `/product/${product.slug}`,
       updatedAt: newest([product]),
     })),
   ];

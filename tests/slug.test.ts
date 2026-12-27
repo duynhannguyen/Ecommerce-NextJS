@@ -8,8 +8,8 @@ test.each([
     "\tBạn Đắt Giá Bao Nhiêu? ( Tái bản 2021 )",
     "ban-dat-gia-bao-nhieu-tai-ban-2021",
   ],
-  ["???", "san-pham"],
-  ["", "san-pham"],
+  ["???", "product"],
+  ["", "product"],
 ])("slugify(%j)", (input, slug) => {
   expect(slugify(input)).toBe(slug);
 });

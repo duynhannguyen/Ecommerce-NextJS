@@ -50,7 +50,7 @@ export default function SearchBox({
       let items: Item[] | null = null;
       try {
         const response = await fetch(
-          `/api/tim-kiem?q=${encodeURIComponent(term)}`,
+          `/api/search?q=${encodeURIComponent(term)}`,
           { signal: controller.signal },
         );
         if (response.ok) items = (await response.json()).items;
@@ -97,7 +97,7 @@ export default function SearchBox({
         ?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter" && shown >= 0) {
       event.preventDefault();
-      go(`/san-pham/${items[shown].slug}`);
+      go(`/product/${items[shown].slug}`);
     } else if (event.key === "Escape") {
       event.preventDefault();
       if (open) close();
@@ -109,13 +109,13 @@ export default function SearchBox({
 
   return (
     <form
-      action="/tim-kiem"
+      action="/search"
       role="search"
       aria-label={label}
       className="relative"
       onSubmit={(event) => {
         event.preventDefault();
-        go(`/tim-kiem?q=${encodeURIComponent(term)}`);
+        go(`/search?q=${encodeURIComponent(term)}`);
       }}
     >
       <Input
@@ -187,7 +187,7 @@ export default function SearchBox({
               index === shown && "bg-accent text-accent-foreground",
             )}
             onMouseMove={() => setActive(index)}
-            onClick={() => go(`/san-pham/${item.slug}`)}
+            onClick={() => go(`/product/${item.slug}`)}
           >
             <Image
               src={item.image}

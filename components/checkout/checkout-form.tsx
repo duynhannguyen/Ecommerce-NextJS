@@ -131,7 +131,7 @@ function PaymentForm({
         elements: elements!,
         clientSecret,
         confirmParams: {
-          return_url: `${window.location.origin}/thanh-toan/hoan-tat`,
+          return_url: `${window.location.origin}/checkout/complete`,
         },
       });
       failure = result.error;
@@ -145,7 +145,7 @@ function PaymentForm({
     );
     if (outcome.kind === "confirm") {
       const id = encodeURIComponent(outcome.paymentIntentId);
-      router.push(`/thanh-toan/hoan-tat?payment_intent=${id}`);
+      router.push(`/checkout/complete?payment_intent=${id}`);
       return;
     }
     if (outcome.kind === "unknown") {

@@ -63,7 +63,7 @@ const addDiscountCode = adminAction
         });
         revalidatePath("/dashboard/coupon");
         // The product pages list the coupons.
-        revalidatePath("/san-pham/[slug]", "page");
+        revalidatePath("/product/[slug]", "page");
         return { success: "Đã tạo mã giảm giá." };
       } catch (error) {
         console.error("Could not create a coupon", errorKind(error));

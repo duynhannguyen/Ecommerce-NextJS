@@ -3,16 +3,16 @@ import { safeCallbackUrl } from "@/lib/safe-callback-url";
 
 test.each([
   "/",
-  "/thanh-toan",
-  "/thanh-toan/hoan-tat?payment_intent=pi_1",
+  "/checkout",
+  "/checkout/complete?payment_intent=pi_1",
 ])("giữ %s", (path) => expect(safeCallbackUrl(path)).toBe(path));
 
 test.each([
   undefined,
   null,
-  ["/thanh-toan"],
+  ["/checkout"],
   "",
-  "thanh-toan",
+  "checkout",
   "https://evil.example",
   "javascript:alert(1)",
   "//evil.example",
@@ -25,5 +25,5 @@ test.each([
   "/\n/evil.example",
   "/a\u0000",
   "/a\u007f",
-  " /thanh-toan",
+  " /checkout",
 ])("từ chối %j", (value) => expect(safeCallbackUrl(value)).toBe("/"));

@@ -67,7 +67,7 @@ test("title và canonical", async () => {
   const product = (await getProductBySlug(t.db, "tuoi-tre-dang-gia-bao-nhieu"))!;
   const m = productMetadata(product);
   expect(m.title).toBe("Tuổi Trẻ Đáng Giá Bao Nhiêu, Rosie Nguyễn");
-  expect(m.alternates!.canonical).toBe("/san-pham/tuoi-tre-dang-gia-bao-nhieu");
+  expect(m.alternates!.canonical).toBe("/product/tuoi-tre-dang-gia-bao-nhieu");
   expect(m.description).toBe("Mô tả");
 
   const bare = productMetadata({ ...product, descriptionText: "" });
@@ -77,7 +77,7 @@ test("title và canonical", async () => {
 test("metadata của danh mục", () => {
   const m = categoryMetadata({ name: "Sổ tay", slug: "so-tay", description: null });
   expect(m.title).toBe("Sổ tay");
-  expect(m.alternates!.canonical).toBe("/danh-muc/so-tay");
+  expect(m.alternates!.canonical).toBe("/categories/so-tay");
   expect(m.description).toContain("Sổ tay");
 });
 
@@ -88,7 +88,7 @@ test("robots chặn đúng nơi", () => {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/dashboard", "/auth", "/api/", "/thanh-toan"],
+      disallow: ["/dashboard", "/auth", "/api/", "/checkout"],
     },
     sitemap: "https://x.vn/sitemap.xml",
   });
@@ -107,10 +107,10 @@ test("sitemap không có hàng ẩn, danh mục trống, hay link tương đối
   // The home page and the category take the newest date of their products.
   expect(entries).toEqual([
     { url: "https://x.vn/", lastModified: newer },
-    { url: "https://x.vn/danh-muc/sach", lastModified: newer },
-    { url: "https://x.vn/san-pham/moi-hon", lastModified: newer },
+    { url: "https://x.vn/categories/sach", lastModified: newer },
+    { url: "https://x.vn/product/moi-hon", lastModified: newer },
     {
-      url: "https://x.vn/san-pham/tuoi-tre-dang-gia-bao-nhieu",
+      url: "https://x.vn/product/tuoi-tre-dang-gia-bao-nhieu",
       lastModified: older,
     },
   ]);

@@ -79,9 +79,9 @@ test("giữ hàng xong thì làm mới trang của sản phẩm vừa mua", asyn
 
   expect(result?.data?.success).toBeTruthy();
   expect(revalidated()).toEqual(
-    expect.arrayContaining(["/", "/san-pham/but"])
+    expect.arrayContaining(["/", "/product/but"])
   );
-  expect(revalidated()).not.toContain("/san-pham/so");
+  expect(revalidated()).not.toContain("/product/so");
 });
 
 test("tồn chưa theo dõi thì không có trang nào đổi", async () => {
@@ -98,7 +98,7 @@ test("đơn mới thay đơn cũ: làm mới cả sản phẩm được trả h�
   await buy(shop.variants.but);
 
   expect(revalidated()).toEqual(
-    expect.arrayContaining(["/san-pham/so", "/san-pham/but"])
+    expect.arrayContaining(["/product/so", "/product/but"])
   );
 });
 
@@ -108,7 +108,7 @@ test("Stripe lỗi nên đơn bị hủy: trang vẫn được làm mới", asyn
   const result = await buy(shop.variants.but);
 
   expect(result?.data?.error).toBeTruthy();
-  expect(revalidated()).toContain("/san-pham/but");
+  expect(revalidated()).toContain("/product/but");
 });
 
 test("làm mới lỗi thì đơn vẫn được tạo", async () => {
@@ -146,7 +146,7 @@ test("cron trả hàng thì làm mới trang", async () => {
   const res = await runCron();
 
   expect(await res.json()).toEqual({ released: 1 });
-  expect(revalidated()).toContain("/san-pham/but");
+  expect(revalidated()).toContain("/product/but");
 });
 
 test("/api/stock làm mới trang trước khi trả lời", async () => {
@@ -154,7 +154,7 @@ test("/api/stock làm mới trang trước khi trả lời", async () => {
 
   expect((await askStock()).status).toBe(200);
 
-  expect(revalidated()).toContain("/san-pham/but");
+  expect(revalidated()).toContain("/product/but");
 });
 
 test("/api/stock không làm mới gì khi không có đơn quá hạn", async () => {
@@ -177,5 +177,5 @@ test("trả hàng xong sau câu trả lời thì lần gọi sau làm mới", as
     expect(order.status).toBe("expired");
   });
   await askStock();
-  expect(revalidated()).toContain("/san-pham/but");
+  expect(revalidated()).toContain("/product/but");
 }, 30_000);

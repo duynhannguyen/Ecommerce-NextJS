@@ -202,10 +202,10 @@ describe("listProducts", () => {
   });
 
   test("sắp theo giá, bằng giá thì id lớn trước", async () => {
-    expect(ids(await listProducts(t.db, { sort: "gia-tang" }))).toEqual([
+    expect(ids(await listProducts(t.db, { sort: "price-asc" }))).toEqual([
       2, 7, 1, 3,
     ]);
-    expect(ids(await listProducts(t.db, { sort: "gia-giam" }))).toEqual([
+    expect(ids(await listProducts(t.db, { sort: "price-desc" }))).toEqual([
       3, 7, 1, 2,
     ]);
   });
