@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
 import { BANNER_COLORS, BANNER_KINDS } from "../lib/banner";
@@ -494,5 +495,24 @@ export const banner = pgTable(
       "banner_color_check",
       sql`${table.color} IN ('blue', 'ink', 'pink', 'mint', 'yellow')`
     ),
+  })
+);
+
+/** One stay in the 3D town. No address and no browser name. */
+export const townVisits = pgTable(
+  "townVisit",
+  {
+    /** The browser makes it, new for each stay. */
+    id: uuid("id").primaryKey(),
+    userId: text("userId").references(() => users.id, { onDelete: "set null" }),
+    startedAt: timestamp("startedAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    seconds: integer("seconds").notNull().default(0),
+    /** Items that went into the cart. */
+    added: integer("added").notNull().default(0),
+  },
+  (table) => ({
+    startedIdx: index("town_visit_started_idx").on(table.startedAt),
   })
 );

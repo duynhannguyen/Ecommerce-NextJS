@@ -7,6 +7,7 @@ import {
   Package,
   Settings,
   Shapes,
+  Store,
   Ticket,
   Truck,
   type LucideIcon,
@@ -23,6 +24,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/dashboard/banners": GalleryHorizontal,
   "/dashboard/coupon": Ticket,
   "/dashboard/analytics": BarChart,
+  "/dashboard/town": Store,
   "/dashboard/orders": Truck,
   "/dashboard/settings": Settings,
 };

@@ -27,6 +27,7 @@ import ProductPanel from "./ui/product-panel";
 import SearchPanel from "./ui/search-panel";
 import TownDialog from "./ui/town-dialog";
 import { useAct } from "./use-act";
+import { useVisit } from "./use-visit";
 
 const INTRO_KEY = "town-intro";
 /** Radians for each pixel of a drag. */
@@ -56,6 +57,7 @@ export default function TownGame({
   const controls = useControls(!panel && !cartOpen && !intro);
   const position = useRef<Vec2>(useTown.getState().at);
   const act = useAct(shops);
+  useVisit();
 
   useEffect(() => {
     rememberTown();
