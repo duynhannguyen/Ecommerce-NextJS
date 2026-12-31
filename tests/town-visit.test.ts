@@ -169,9 +169,9 @@ describe("database", () => {
     auth.mockResolvedValue({ user: { id: "u1", role: "user" } });
     await expect(TownPage()).rejects.toThrow("NEXT_REDIRECT");
     auth.mockResolvedValue({ user: { id: "ad", role: "admin" } });
-    expect(renderToStaticMarkup(await TownPage())).toContain(
-      "Chưa có lượt nào vào phố.",
-    );
+    const empty = renderToStaticMarkup(await TownPage());
+    expect(empty).toContain("Chưa có lượt nào vào phố.");
+    expect(empty).toMatch(/href="\/town"[^>]*>(<svg.*?<\/svg>)?\s*Vào phố/);
     await save(75, START);
     await save(75, later(75));
     vi.useFakeTimers({ now: later(3600), toFake: ["Date"] });

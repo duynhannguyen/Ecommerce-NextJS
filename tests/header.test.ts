@@ -110,6 +110,9 @@ describe("danh mục trên header", () => {
       createElement(CategoryNav, { categories }),
     );
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    // The way into the 3D town, after the categories.
+    expect(html.indexOf('href="/town"')).toBeGreaterThan(html.indexOf("Bút"));
+    expect(html).toContain("Dạo phố 3D");
     expect(
       renderToStaticMarkup(createElement(CategoryNav, { categories: [] })),
     ).toBe("");

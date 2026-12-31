@@ -1,4 +1,7 @@
+import { Store } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -33,13 +36,21 @@ export default async function TownPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-extrabold leading-tight">Phố 3D</h1>
-        <p className="text-sm text-muted-foreground">
-          {days.length === 0
-            ? "Chưa có lượt nào vào phố."
-            : `Các lượt vào phố trong ${DAYS} ngày gần nhất.`}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold leading-tight">Phố 3D</h1>
+          <p className="text-sm text-muted-foreground">
+            {days.length === 0
+              ? "Chưa có lượt nào vào phố."
+              : `Các lượt vào phố trong ${DAYS} ngày gần nhất.`}
+          </p>
+        </div>
+        <Button asChild>
+          <Link href="/town" prefetch={false} className="gap-2">
+            <Store aria-hidden="true" size={16} />
+            Vào phố
+          </Link>
+        </Button>
       </div>
       {days.length > 0 && (
         <>
