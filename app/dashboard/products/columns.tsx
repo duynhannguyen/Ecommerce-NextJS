@@ -43,7 +43,8 @@ const VariantRow = ({ variant }: { variant: VariantWithHeld }) => {
   const name = variant.productType;
   const label = `${variant.hidden ? "Hiện" : "Ẩn"} phân loại ${name}`;
   return (
-    <li className="flex items-center gap-2">
+    // Fixed columns on the right, so that the inputs line up in every row.
+    <li className="grid grid-cols-[minmax(12rem,1fr)_8rem_2rem] items-center gap-x-2 max-sm:grid-cols-[minmax(8rem,1fr)_8rem_2.75rem]">
       <ProductVariant
         editMode={true}
         productId={variant.productId}
@@ -52,7 +53,7 @@ const VariantRow = ({ variant }: { variant: VariantWithHeld }) => {
         <button
           type="button"
           aria-label={`Sửa phân loại ${name}`}
-          className="flex min-w-32 items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span
             aria-hidden="true"
@@ -62,14 +63,10 @@ const VariantRow = ({ variant }: { variant: VariantWithHeld }) => {
           <span className={cn(variant.hidden && "text-muted-foreground")}>
             {name}
           </span>
+          {variant.hidden && <Badge variant="outline">Đang ẩn</Badge>}
         </button>
       </ProductVariant>
       <StockCell variantId={variant.id} name={name} stock={variant.stock} />
-      {variant.held > 0 && (
-        <span className="whitespace-nowrap text-xs text-muted-foreground">
-          Đang giữ {variant.held}
-        </span>
-      )}
       <Button
         type="button"
         variant="ghost"
@@ -84,7 +81,12 @@ const VariantRow = ({ variant }: { variant: VariantWithHeld }) => {
           <Eye aria-hidden="true" className="h-4 w-4" />
         )}
       </Button>
-      {variant.hidden && <Badge variant="outline">Đang ẩn</Badge>}
+      {variant.held > 0 && (
+        // Under the input: beside it, it would push this row out of line.
+        <span className="col-start-2 text-xs text-muted-foreground">
+          Đang giữ {variant.held}
+        </span>
+      )}
     </li>
   );
 };
