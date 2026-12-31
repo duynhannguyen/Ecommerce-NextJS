@@ -17,6 +17,8 @@ Cho khách:
 - Thanh toán bằng thẻ qua Stripe, xem lại đơn của mình.
 - Đánh giá sản phẩm, mỗi người một lần cho mỗi sản phẩm.
 - Dạo phố 3D ở `/town`: chọn nhân vật, vào từng tiệm, lấy hàng trên kệ. Dùng chung giỏ hàng với shop.
+- Mỗi ngày nhặt 5 con hạc giấy và giúp một người hàng xóm, rồi đổi hạc lấy đồ trang trí góc học tập. Hàng đã mua tự có trên kệ. Chia sẻ phòng bằng link.
+- Nhận mã giảm giá khi đạt mốc trong phố.
 
 Cho chủ shop:
 
@@ -24,7 +26,7 @@ Cho chủ shop:
 - Theo dõi và sửa tồn kho.
 - Quản lý đơn hàng và đổi trạng thái đơn.
 - Tạo mã giảm giá, xem thống kê.
-- Xem khách ở trong phố 3D bao lâu và có quay lại không.
+- Xem khách ở trong phố 3D bao lâu và có quay lại không. Đặt mức mã thưởng và tắt từng mã đã phát.
 
 ## Kiến trúc
 
@@ -164,6 +166,6 @@ File danh sách id của `redirects:check` có mỗi dòng một id, có thể t
 ## Tài liệu
 
 - [Hướng dẫn đưa shop lên Google và Bing](docs/huong-dan-seo.md)
-- [Thiết kế của phố 3D](docs/superpowers/specs/2026-12-31-paper-town-3d-design.md). Mới xong giai đoạn 1.
-- [Phát hành phố 3D](docs/release-town-phase-1.md)
+- [Thiết kế của phố 3D](docs/superpowers/specs/2026-12-31-paper-town-3d-design.md). Đã xong cả bốn giai đoạn.
+- [Phát hành phố 3D](docs/release-town.md)
 - [Thiết kế của đợt làm lại](docs/superpowers/specs/2026-12-22-shop-redesign-design.md). Một số phần trong đó chưa làm.
