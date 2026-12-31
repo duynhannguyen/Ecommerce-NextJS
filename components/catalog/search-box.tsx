@@ -20,10 +20,13 @@ const DELAY_MS = 200;
 export default function SearchBox({
   defaultValue = "",
   label,
+  onPick,
 }: {
   defaultValue?: string;
   /** Names the landmark of a page that has a second search box. */
   label?: string;
+  /** Takes the chosen product instead of a page. Enter takes the first one. */
+  onPick?(slug: string): void;
 }) {
   const router = useRouter();
   // The header keeps this box between pages, except to or from the search page.
@@ -82,6 +85,12 @@ export default function SearchBox({
     router.push(url);
   }
 
+  function pick(slug: string) {
+    if (!onPick) return go(`/product/${slug}`);
+    close();
+    onPick(slug);
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     // Enter and the arrows belong to the keyboard while it builds a word.
     if (event.nativeEvent.isComposing) return;
@@ -97,7 +106,7 @@ export default function SearchBox({
         ?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter" && shown >= 0) {
       event.preventDefault();
-      go(`/product/${items[shown].slug}`);
+      pick(items[shown].slug);
     } else if (event.key === "Escape") {
       event.preventDefault();
       if (open) close();
@@ -115,6 +124,10 @@ export default function SearchBox({
       className="relative"
       onSubmit={(event) => {
         event.preventDefault();
+        if (onPick) {
+          if (fresh && items[0]) pick(items[0].slug);
+          return;
+        }
         go(`/search?q=${encodeURIComponent(term)}`);
       }}
     >
@@ -187,7 +200,7 @@ export default function SearchBox({
               index === shown && "bg-accent text-accent-foreground",
             )}
             onMouseMove={() => setActive(index)}
-            onClick={() => go(`/product/${item.slug}`)}
+            onClick={() => pick(item.slug)}
           >
             <Image
               src={item.image}

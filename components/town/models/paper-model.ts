@@ -95,6 +95,19 @@ export class PaperModel {
     return this.shape(geometry, color);
   }
 
+  /** Another model, with its own colors. */
+  add(model: BufferGeometry, at: Vec3, turn?: Vec3, scale?: number): this {
+    const { position, color } = model.attributes;
+    const place = this.matrix.clone().multiply(matrixOf(at, turn, scale));
+    const point = new Vector3();
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i).applyMatrix4(place);
+      this.positions.push(point.x, point.y, point.z);
+      this.colors.push(color.getX(i), color.getY(i), color.getZ(i));
+    }
+    return this;
+  }
+
   build(): BufferGeometry {
     const geometry = new BufferGeometry();
     geometry.setAttribute(

@@ -40,3 +40,33 @@ export function signTexture(
   document.fonts?.load(`700 138px ${family}`, text).then(draw, () => {});
   return texture;
 }
+
+/** The name of a product, for a picture that did not load. */
+export function labelTexture(text: string, paper: string): CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 384;
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = paper;
+  context.fillRect(0, 0, 256, 384);
+  context.fillStyle = "#17255a";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.font = `700 34px ${displayFont()}`;
+  const lines: string[] = [];
+  for (const word of text.split(/\s+/)) {
+    const longer = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+    if (lines.length && context.measureText(longer).width <= 224) {
+      lines[lines.length - 1] = longer;
+    } else {
+      lines.push(word);
+    }
+  }
+  const shown = lines.slice(0, 8);
+  shown.forEach((line, i) =>
+    context.fillText(line, 128, 192 + (i - (shown.length - 1) / 2) * 40, 236),
+  );
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}

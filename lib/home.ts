@@ -1,4 +1,5 @@
 import type { BannerView } from "@/lib/banner";
+import { pictureOf } from "@/lib/picture-of";
 import { listLiveBanners } from "@/server/banner/queries";
 import type { Db } from "@/server/db-types";
 import { errorKind } from "@/server/orders/log-failure";
@@ -20,9 +21,7 @@ export function buildShelves(
   });
 }
 
-/** The first picture of a product, of any variant. */
-export const pictureOf = (product: ProductCard | undefined) =>
-  product?.variants.find((variant) => variant.images.length > 0)?.images[0].url;
+export { pictureOf };
 
 /**
  * What the big box shows when no banner runs: the newest product that has a

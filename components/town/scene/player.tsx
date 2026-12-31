@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import type { Group, Mesh } from "three";
 import { basketLevel } from "@/lib/town/character";
 import { move, SPEED, worldDirection, type World } from "@/lib/town/movement";
+import type { Interaction } from "@/lib/town/interactions";
 import type { Vec2 } from "@/lib/town/shelves";
 import { cartCount, useCartStore } from "@/lib/client-store";
 import { buildBasket, buildCharacter } from "../models/characters";
@@ -20,11 +21,14 @@ export default function Player({
   world,
   controls,
   position,
+  onArrive,
 }: {
   world: World;
   controls: MutableRefObject<Controls>;
   /** Where the visitor is. The camera and the prompts read it. */
   position: MutableRefObject<Vec2>;
+  /** The visitor reached the thing that was clicked. */
+  onArrive(interaction: Interaction): void;
 }) {
   const at = useTown((state) => state.at);
   const facing = useTown((state) => state.facing);
@@ -60,8 +64,10 @@ export default function Player({
       const x = target.x - from.x;
       const z = target.z - from.z;
       const distance = Math.hypot(x, z);
-      if (distance < ARRIVED) current.target = null;
-      else {
+      if (distance < ARRIVED) {
+        current.target = null;
+        if (current.then) onArrive(current.then);
+      } else {
         way = { x: x / distance, z: z / distance };
         step = Math.min(distance, SPEED * seconds);
       }

@@ -53,8 +53,7 @@ export const PROPS = {
     m.box([0.6, 0.34, 0.46], C.rose, [0.9, 1.17, 0]);
     m.box([0.5, 0.26, 0.06], C.ink, [0.9, 1.45, 0.1], [0.4, 0, 0]);
     book(m, [0.14, 0.4, 0.5], C.leaf, [-0.8, 1.07, 0], [0, 0, Math.PI / 2]);
-    for (const x of [-1.6, 1.6]) m.box([0.1, 2.6, 0.1], C.wood, [x, 1.3, 0.36]);
-    m.box([3.6, 0.1, 1.5], C.sun, [0, 2.65, 0.1], [0.12, 0, 0]);
+    // No roof: it would be between the camera and the square.
   }),
   bannerBoard: prop((m) => {
     for (const x of [-1.5, 1.5]) pencil(m, [x, 0, 0], 2.9, C.sun, 0.12);

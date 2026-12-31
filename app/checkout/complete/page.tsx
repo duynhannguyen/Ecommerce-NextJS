@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import BackToTown from "@/components/checkout/back-to-town";
 import ClearCart from "@/components/checkout/clear-cart";
 import OrderDone from "@/components/checkout/order-done";
 import { Button } from "@/components/ui/button";
@@ -92,6 +93,7 @@ export default async function Page({ searchParams }: Props) {
           <Link href={view.href}>{view.link}</Link>
         )}
       </Button>
+      <BackToTown />
       {result.view === "paid" && <ClearCart orderId={result.orderId} />}
     </div>
   );

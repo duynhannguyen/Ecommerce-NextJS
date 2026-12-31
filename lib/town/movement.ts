@@ -56,6 +56,27 @@ function slide(
   return good;
 }
 
+/** The straight way from `a` to `b` goes over the box. */
+export function crosses(a: Vec2, b: Vec2, box: Rect): boolean {
+  let enter = 0;
+  let leave = 1;
+  for (const [from, to, min, max] of [
+    [a.x, b.x, box.minX, box.maxX],
+    [a.z, b.z, box.minZ, box.maxZ],
+  ]) {
+    const way = to - from;
+    if (way === 0) {
+      if (from < min || from > max) return false;
+      continue;
+    }
+    const first = (min - from) / way;
+    const second = (max - from) / way;
+    enter = Math.max(enter, Math.min(first, second));
+    leave = Math.min(leave, Math.max(first, second));
+  }
+  return enter < leave;
+}
+
 /** `KeyboardEvent.code`: the place of a key, the same with Telex or Caps Lock. */
 const KEYS: Record<string, Vec2> = {
   KeyW: { x: 0, z: -1 },

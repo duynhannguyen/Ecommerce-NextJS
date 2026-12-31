@@ -1,5 +1,6 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { isMoveKey, keyVector } from "@/lib/town/movement";
+import type { Interaction } from "@/lib/town/interactions";
 import type { Vec2 } from "@/lib/town/shelves";
 
 /** What the visitor wants now. The scene reads it once for each frame. */
@@ -12,6 +13,9 @@ export type Controls = {
   stick: Vec2;
   /** The place that a click asked for. */
   target: Vec2 | null;
+  /** What to use on arrival there. */
+  then: Interaction | null;
+  goTo(target: Vec2, then?: Interaction): void;
   /** Counts the presses, so that one press works once. */
   interact: number;
 };
@@ -38,6 +42,11 @@ export function useControls(enabled: boolean): MutableRefObject<Controls> {
     yaw: 0,
     stick: { x: 0, z: 0 },
     target: null,
+    then: null,
+    goTo(target, then) {
+      this.target = target;
+      this.then = then ?? null;
+    },
     interact: 0,
   });
 

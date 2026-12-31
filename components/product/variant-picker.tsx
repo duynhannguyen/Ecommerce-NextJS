@@ -24,11 +24,15 @@ export function VariantFromUrl({
 export default function VariantPicker({
   variants,
   selected,
+  onSelect,
 }: {
   variants: VariantView[];
   selected: VariantView;
+  /** Without it, the choice goes into `?variant=` of the page. */
+  onSelect?(id: number): void;
 }) {
   const select = (id: number) => {
+    if (onSelect) return onSelect(id);
     const url = new URL(window.location.href);
     url.searchParams.set("variant", String(id));
     // Next.js reads the new URL. replaceState adds no history entry.
