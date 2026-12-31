@@ -3,6 +3,7 @@
 import { Check, Circle } from "lucide-react";
 import type { ReactNode } from "react";
 import { CRANES_A_DAY, QUEST_CRANES } from "@/lib/town/cranes";
+import { shopText } from "@/lib/town/interactions";
 import { cranesOf, spotsOf, useMe } from "../me";
 import { useTown } from "../store";
 import type { Quest } from "../use-quest";
@@ -53,7 +54,7 @@ export default function TodayPanel({ quest }: { quest: Quest }) {
               {done
                 ? "Mai Thỏ Bông cần món khác."
                 : accepted && item
-                  ? `Tìm ${item.title}${shop ? ` ở ${shop.name}` : ""}.`
+                  ? `Tìm ${item.title}${shop ? ` ở ${shopText(shop.name)}` : ""}.`
                   : "Thỏ Bông đứng bên phải quảng trường."}
             </p>
           </Task>

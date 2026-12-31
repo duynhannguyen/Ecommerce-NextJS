@@ -61,13 +61,14 @@ function draw(): Record<string, string> {
 export function useThumbnails(): Record<string, string> {
   const [ready, setReady] = useState(pictures ?? {});
   useEffect(() => {
-    if (pictures) return;
+    // Many cards ask at once: the first one draws for all.
     try {
-      pictures = draw();
-      setReady(pictures);
+      pictures ??= draw();
     } catch {
       // No second WebGL view: the cards show their names.
+      pictures = {};
     }
+    setReady(pictures);
   }, []);
   return ready;
 }

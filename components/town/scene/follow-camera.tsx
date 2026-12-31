@@ -7,6 +7,10 @@ import type { Controls } from "./use-controls";
 
 const TURN_SPEED = 1.8;
 const LOOK_AT_HEIGHT = 1;
+/** How large the study room is on the screen, and its half depth. */
+const ROOM_WIDE = 8.6;
+const ROOM_HIGH = 8.4;
+const ROOM_DEPTH = 2.4;
 /** In front of the visitor, while a dialog changes the looks. */
 const POSE = { distance: 5, height: 1.9 };
 /** Half the width of that dialog in pixels. */
@@ -19,7 +23,7 @@ export default function FollowCamera({
   distance = 9,
   height = 6,
   posing,
-  overview = false,
+  overview = null,
   sceneKey,
 }: {
   controls: MutableRefObject<Controls>;
@@ -28,8 +32,11 @@ export default function FollowCamera({
   height?: number;
   /** The visitor chooses a character: show the face beside the dialog. */
   posing: boolean;
-  /** The whole room from above, while its owner changes it. */
-  overview?: boolean;
+  /**
+   * The whole room from above, while its owner changes it: the height of the
+   * list at the bottom, in pixels.
+   */
+  overview?: number | null;
   /** In a new scene the camera starts at its place, without a flight. */
   sceneKey: string;
 }) {
@@ -67,11 +74,20 @@ export default function FollowCamera({
       jump.current = true;
       return;
     }
-    if (overview) {
-      // The list of things is at the bottom: the room is above it.
-      const far = tall ? 1.45 : 1;
-      camera.position.set(0, 11.5 * far, 9.5 * far);
-      camera.lookAt(0, 0, tall ? 3 : 1.6);
+    if (overview !== null) {
+      // The whole room in the part of the window that the list leaves free.
+      const { fov } = camera as PerspectiveCamera;
+      const share = 2 * Math.tan(((fov / 2) * Math.PI) / 180);
+      const free = Math.max(0.3, 1 - overview / size.height);
+      const far =
+        ROOM_DEPTH +
+        Math.max(
+          ROOM_WIDE / (share * (size.width / size.height)),
+          ROOM_HIGH / (share * free),
+        );
+      camera.position.set(0, far * 0.78 + 1, far * 0.63);
+      camera.lookAt(0, 1, 0);
+      camera.translateY((-(1 - free) / 2) * share * far);
       jump.current = true;
       return;
     }

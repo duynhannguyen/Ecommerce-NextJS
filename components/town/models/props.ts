@@ -85,12 +85,12 @@ export const PROPS = {
       const tip: Vec3 = [s * 0.95, 0.3, 0.08];
       m.triangles(
         [front, side, top, front, under, side, back, top, side, back, side, under],
-        C.white,
+        C.rose,
       );
-      m.triangles([side, front, neck], C.white);
-      m.triangles([side, back, [0, 0.42, -0.8]], C.paper);
-      m.triangles([[0, 0.06, 0.24], tip, [0, 0.06, -0.24]], s > 0 ? C.sky : C.white);
+      m.triangles([side, front, neck], C.rose);
+      m.triangles([side, back, [0, 0.42, -0.8]], C.pink);
+      m.triangles([[0, 0.06, 0.24], tip, [0, 0.06, -0.24]], s > 0 ? C.sun : C.orange);
     }
-    m.triangles([neck, [0, 0.31, 0.62], [0, 0.28, 0.86]], C.sun);
+    m.triangles([neck, [0, 0.31, 0.62], [0, 0.28, 0.86]], C.ink);
   }),
 };

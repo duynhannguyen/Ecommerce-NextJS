@@ -94,7 +94,7 @@ export default function RoomGame({
           <p className="min-w-0 max-w-full break-words rounded-tile border bg-card/95 px-4 py-2 font-display font-bold text-card-foreground shadow-sm">
             {roomTitle(room)}
           </p>
-          <div className="pointer-events-auto flex items-center gap-1 rounded-full border bg-card/95 p-1 text-card-foreground shadow-sm">
+          <div className="pointer-events-auto ml-auto flex items-center gap-1 rounded-full border bg-card/95 p-1 text-card-foreground shadow-sm">
             <ThemeToggle />
             <Button asChild>
               <Link href="/town">Dạo phố</Link>

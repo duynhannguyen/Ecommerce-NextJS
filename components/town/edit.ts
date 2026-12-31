@@ -15,11 +15,14 @@ type EditState = {
   /** The room while the visitor changes it. Null: nobody does. */
   layout: Layout | null;
   selected: string | null;
+  /** The part of the window that the list covers, in pixels. */
+  covered: number;
 };
 
 export const useEdit = create<EditState>()(() => ({
   layout: null,
   selected: null,
+  covered: 0,
 }));
 
 export function startEdit(): void {

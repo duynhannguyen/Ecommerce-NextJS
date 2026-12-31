@@ -85,6 +85,7 @@ export default function World({
   const me = useMe((state) => state.me);
   const draft = useEdit((state) => state.layout);
   const selected = useEdit((state) => state.selected);
+  const covered = useEdit((state) => state.covered);
   const layout = draft ?? me?.layout ?? EMPTY_LAYOUT;
   const shown = useMemo(
     () => shownThings(me?.bought ?? [], layout.hidden),
@@ -162,7 +163,7 @@ export default function World({
         position={position}
         sceneKey={sceneKey}
         posing={posing}
-        overview={!!draft}
+        overview={draft && covered}
         distance={inside ? 8 : 11}
         height={inside ? 6 : 6.6}
       />

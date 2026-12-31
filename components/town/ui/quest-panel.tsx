@@ -4,6 +4,7 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { pictureOf } from "@/lib/picture-of";
 import { QUEST_CRANES } from "@/lib/town/cranes";
+import { shopText } from "@/lib/town/interactions";
 import { acceptQuest } from "../me";
 import { useTown } from "../store";
 import type { Quest } from "../use-quest";
@@ -53,7 +54,7 @@ export default function QuestPanel({ quest }: { quest: Quest }) {
         )}
         <div className="min-w-0 space-y-2 text-sm">
           <p className="break-words text-base font-semibold">{item.title}</p>
-          {shop && <p>Tôi nghĩ món này ở {shop.name}.</p>}
+          {shop && <p>Tôi nghĩ món này ở {shopText(shop.name)}.</p>}
           <p>
             Tới kệ, mở món đó ra rồi bấm <b>Đây rồi</b>. Bạn không cần mua. Tôi
             tặng bạn {QUEST_CRANES} hạc.

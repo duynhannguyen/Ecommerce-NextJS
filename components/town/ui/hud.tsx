@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import ThemeToggle from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { cartCount, useCartStore } from "@/lib/client-store";
-import { prompt, type Interaction } from "@/lib/town/interactions";
+import { prompt, shopText, type Interaction } from "@/lib/town/interactions";
 import type { TownShop } from "@/lib/town/shops";
 import { cranesOf, useMe } from "../me";
 import { useTown } from "../store";
@@ -87,7 +87,7 @@ export default function Hud({
             </Link>
           </Button>
         </div>
-        <div className={BAR}>
+        <div className={`${BAR} ml-auto`}>
           <Button
             type="button"
             variant="ghost"
@@ -124,7 +124,6 @@ export default function Hud({
             </span>
           </Button>
         </div>
-        {scene.kind === "home" && <HomeBar />}
         {scene.kind !== "home" &&
           quest.accepted &&
           !quest.done &&
@@ -136,28 +135,31 @@ export default function Hud({
             >
               <span className="line-clamp-1 break-all">
                 Tìm giúp Thỏ Bông: <b>{quest.item.title}</b>
-                {quest.shop && ` ở ${quest.shop.name}`}
+                {quest.shop && ` ở ${shopText(quest.shop.name)}`}
               </span>
             </button>
           )}
       </div>
-      <div className="flex items-end justify-between gap-3">
-        <div className="pointer-events-auto hidden shrink-0 [@media(pointer:coarse)]:block">
-          {joystick}
-        </div>
-        <div className="flex min-w-0 flex-1 justify-center max-sm:justify-end">
-          {near && (
-            <Button
-              type="button"
-              className="pointer-events-auto h-auto min-h-12 max-w-full max-sm:h-auto whitespace-normal break-words px-5 py-2 text-left shadow-md"
-              onClick={() => act(near)}
-            >
-              <span className="line-clamp-3 min-w-0">{text}</span>
-              <kbd className="ml-3 rounded border border-current px-1.5 font-sans text-xs [@media(pointer:coarse)]:hidden">
-                E
-              </kbd>
-            </Button>
-          )}
+      <div className="space-y-3">
+        {scene.kind === "home" && <HomeBar />}
+        <div className="flex min-h-12 items-end justify-between gap-3">
+          <div className="pointer-events-auto hidden shrink-0 [@media(pointer:coarse)]:block">
+            {joystick}
+          </div>
+          <div className="flex min-w-0 flex-1 justify-center max-sm:justify-end">
+            {near && (
+              <Button
+                type="button"
+                className="pointer-events-auto h-auto min-h-12 max-w-full max-sm:h-auto whitespace-normal break-words px-5 py-2 text-left shadow-md"
+                onClick={() => act(near)}
+              >
+                <span className="line-clamp-3 min-w-0">{text}</span>
+                <kbd className="ml-3 rounded border border-current px-1.5 font-sans text-xs [@media(pointer:coarse)]:hidden">
+                  E
+                </kbd>
+              </Button>
+            )}
+          </div>
         </div>
       </div>
       <p role="status" aria-live="polite" className="sr-only">

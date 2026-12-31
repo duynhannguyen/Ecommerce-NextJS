@@ -89,6 +89,13 @@ beforeEach(() => {
     "fetch",
     vi.fn(async () => Response.json({})),
   );
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
   localStorage.clear();
   useMe.setState({
     me: undefined,

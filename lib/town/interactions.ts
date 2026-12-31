@@ -48,12 +48,14 @@ export function nearest(position: Vec2, spots: Spot[]): Interaction | null {
   return best;
 }
 
+/** "tiệm Sách". A name that starts so already stays as it is. */
+export const shopText = (name: string) =>
+  /^tiệm /i.test(name) ? name : `tiệm ${name}`;
+
 export function prompt(interaction: Interaction): string {
   switch (interaction.kind) {
     case "shop":
-      return /^tiệm /i.test(interaction.name)
-        ? `Vào ${interaction.name}`
-        : `Vào tiệm ${interaction.name}`;
+      return `Vào ${shopText(interaction.name)}`;
     case "exit":
       return interaction.room === 0 ? "Ra phố" : "Về phòng trước";
     case "room":

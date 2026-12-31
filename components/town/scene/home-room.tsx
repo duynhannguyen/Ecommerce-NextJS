@@ -133,8 +133,13 @@ export default function HomeRoom({
               <mesh
                 geometry={BOX}
                 material={CHOSEN}
-                position={[0, 0.004, 0]}
-                scale={[size[0], 0.012, size[1]]}
+                // Over a rug that lies there, and around a rug itself.
+                position={[0, flat ? 0.004 : 0.045, 0]}
+                scale={[
+                  size[0] + (flat ? 0.2 : 0),
+                  0.012,
+                  size[1] + (flat ? 0.2 : 0),
+                ]}
               />
             )}
             <mesh

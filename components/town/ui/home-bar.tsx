@@ -21,14 +21,14 @@ export default function HomeBar() {
   return (
     <ul
       aria-label="Góc học tập"
-      className="pointer-events-auto flex w-full flex-wrap gap-2"
+      className="flex flex-wrap justify-center gap-2"
     >
       {ACTIONS.map(({ text, icon: Icon, panel }) => (
         <li key={text}>
           <Button
             type="button"
             variant="outline"
-            className="h-11 gap-2 rounded-full bg-card/95 px-4 text-card-foreground shadow-sm"
+            className="pointer-events-auto h-11 gap-2 rounded-full bg-card/95 px-4 text-card-foreground shadow-sm"
             onClick={() => openMine(panel)}
           >
             <Icon aria-hidden="true" size={18} />

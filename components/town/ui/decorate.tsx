@@ -67,6 +67,7 @@ export default function Decorate() {
   const selected = useEdit((state) => state.selected);
   const [message, setMessage] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
   const chosen = selected ? decoration(selected) : undefined;
   const turns = chosen?.kind === "floor" || chosen?.kind === "rug";
 
@@ -75,6 +76,16 @@ export default function Decorate() {
     heading.current?.focus();
     return stopEdit;
   }, []);
+
+  // The camera keeps the room above this list.
+  useEffect(() => {
+    if (!panel) return;
+    const measure = () => useEdit.setState({ covered: panel.offsetHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [panel]);
 
   const close = () => {
     stopEdit();
@@ -123,6 +134,7 @@ export default function Decorate() {
 
   return (
     <section
+      ref={setPanel}
       aria-labelledby="decorate-title"
       className="absolute inset-x-0 bottom-0 max-h-[52dvh] space-y-3 overflow-y-auto overscroll-contain rounded-t-tile border-t bg-card p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-card-foreground shadow-lg"
     >
