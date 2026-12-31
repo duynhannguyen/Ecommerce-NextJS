@@ -2,17 +2,31 @@ import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { toast } from "sonner";
 import { useCartStore } from "@/lib/client-store";
+import { HOME } from "@/lib/town/home";
 import type { Interaction } from "@/lib/town/interactions";
 import { TOWN } from "@/lib/town/map";
 import type { Vec2 } from "@/lib/town/shelves";
 import type { TownShop } from "@/lib/town/shops";
-import { useTown } from "./store";
+import { enter, pick, useMe } from "./me";
+import { useTown, type Panel } from "./store";
 
 /** Inside a door, out of reach of it: a second press must not go back. */
 export const AT_FRONT: Vec2 = { x: 0, z: 3.9 };
 const AT_BACK: Vec2 = { x: 0, z: -3.9 };
 const NORTH = Math.PI;
 const SOUTH = 0;
+
+/** Opens a part of the study room. It needs an account. */
+export function openMine(panel: NonNullable<Panel>) {
+  const { me } = useMe.getState();
+  const { open } = useTown.getState();
+  if (me) open(panel);
+  else if (me === null) open({ kind: "sign-in" });
+  else {
+    toast("Đang tải góc học tập của bạn. Bạn bấm lại sau vài giây nhé.");
+    void enter();
+  }
+}
 
 /** Uses the thing that is in reach. */
 export function useAct(shops: TownShop[]) {
@@ -53,7 +67,20 @@ export function useAct(shops: TownShop[]) {
           useCartStore.getState().setCartOpen(true);
           return;
         case "house":
-          toast("Góc học tập sắp mở.");
+          go({ kind: "home" }, HOME.entry, NORTH);
+          return;
+        case "leave-home":
+          go({ kind: "street" }, TOWN.house.door, TOWN.house.rotationY);
+          return;
+        case "crane":
+          void pick(interaction.spot);
+          return;
+        case "neighbour":
+          open({ kind: "quest" });
+          return;
+        case "decorate":
+        case "bought":
+          openMine({ kind: interaction.kind });
           return;
         case "banner":
           if (interaction.href.startsWith("/")) router.push(interaction.href);

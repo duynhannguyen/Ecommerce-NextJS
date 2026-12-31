@@ -1,6 +1,7 @@
 import type { BannerView } from "@/lib/banner";
 import { formatPrice } from "@/lib/format-price";
 import type { ProductCard } from "@/server/catalog/types";
+import { CRANE_SPOTS } from "./cranes";
 import { TOWN } from "./map";
 import type { Vec2 } from "./shelves";
 import type { TownShop } from "./shops";
@@ -94,6 +95,8 @@ export function streetSpots(
   shops: TownShop[],
   newest: ProductCard[],
   banner: BannerView | null,
+  /** The cranes that this visitor did not find yet. */
+  cranes: number[] = [],
 ): Spot[] {
   const spots: Spot[] = shops.map(({ key, name, plot }) => ({
     at: TOWN.plots[plot].door,
@@ -117,5 +120,8 @@ export function streetSpots(
     const interaction = productInteraction(product, soldOutOnPage(product));
     spots.push({ at, interaction });
   });
+  for (const spot of cranes) {
+    spots.push({ at: CRANE_SPOTS[spot], interaction: { kind: "crane", spot } });
+  }
   return spots;
 }

@@ -16,6 +16,11 @@ import { findProduct } from "@/lib/town/shelves";
 import { assignShops } from "@/lib/town/shops";
 import { cat, many, product } from "./helpers/town";
 
+// No server here: the visitor is a guest.
+vi.mock("@/server/actions/enter-town", () => ({
+  enterTown: async () => ({ data: { me: null } }),
+}));
+vi.mock("@/server/actions/town", () => ({}));
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
@@ -245,5 +250,8 @@ test("vào tiệm, ra phố, sang phòng: đúng cảnh và đúng chỗ", async
   use({ kind: "counter" });
   expect(useCartStore.getState().cartOpen).toBe(true);
   use({ kind: "house" });
-  expect(toast).toHaveBeenCalledWith("Góc học tập sắp mở.");
+  expect(getState().scene).toEqual({ kind: "home" });
+  use({ kind: "leave-home" });
+  expect(getState().scene).toEqual({ kind: "street" });
+  expect(getState().at).toEqual(TOWN.house.door);
 });

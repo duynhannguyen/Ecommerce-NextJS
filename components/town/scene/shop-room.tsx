@@ -5,13 +5,12 @@ import type { Room, Vec2 } from "@/lib/town/shelves";
 import type { TownShop } from "@/lib/town/shops";
 import { isSoldOut, type LiveStock } from "@/lib/town/stock";
 import { productInteraction } from "@/lib/town/interactions";
-import { buildCharacter } from "../models/characters";
-import { PAPER_MATERIAL } from "../models/paper-model";
 import { roomModel } from "../models/places";
 import { signTexture } from "../models/sign";
 import { useTown } from "../store";
 import Ground from "./ground";
-import ProductShelf, { isClick } from "./product-shelf";
+import Person from "./person";
+import ProductShelf from "./product-shelf";
 
 function Sign({ text, y, z }: { text: string; y: number; z: number }) {
   const texture = useMemo(
@@ -35,30 +34,13 @@ function Sign({ text, y, z }: { text: string; y: number; z: number }) {
 function Keeper({ at, onPick }: { at: Vec2; onPick(): void }) {
   // Never the same animal as the visitor.
   const bear = useTown((state) => state.look.character !== "bear");
-  const model = buildCharacter({
-    character: bear ? "bear" : "cat",
-    outfit: "rose",
-  });
   return (
-    <group
-      position={[at.x, 0, at.z + 0.75]}
-      rotation-y={Math.PI}
-      onClick={(event) => {
-        if (!isClick(event)) return;
-        event.stopPropagation();
-        onPick();
-      }}
-    >
-      <mesh geometry={model.body} material={PAPER_MATERIAL} castShadow />
-      {[-1, 1].map((side) => (
-        <mesh
-          key={side}
-          geometry={model.leg}
-          material={PAPER_MATERIAL}
-          position={[side * model.hip.x, model.hip.y, 0]}
-        />
-      ))}
-    </group>
+    <Person
+      at={{ x: at.x, z: at.z + 0.75 }}
+      rotationY={Math.PI}
+      look={{ character: bear ? "bear" : "cat", outfit: "rose" }}
+      onPick={onPick}
+    />
   );
 }
 

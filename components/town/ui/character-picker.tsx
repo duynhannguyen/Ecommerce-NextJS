@@ -7,6 +7,7 @@ import {
   OUTFITS,
 } from "@/lib/town/character";
 import { cn } from "@/lib/utils";
+import { chooseLook } from "../me";
 import { useTown } from "../store";
 
 function Choices<T extends string>({
@@ -55,7 +56,6 @@ function Choices<T extends string>({
 
 export default function CharacterPicker() {
   const look = useTown((state) => state.look);
-  const setLook = useTown((state) => state.setLook);
   return (
     <div className="space-y-4">
       <Choices
@@ -64,7 +64,7 @@ export default function CharacterPicker() {
         values={CHARACTERS}
         names={CHARACTER_NAMES}
         value={look.character}
-        onChange={(character) => setLook({ ...look, character })}
+        onChange={(character) => chooseLook({ ...look, character })}
       />
       <Choices
         legend="Màu áo, khăn"
@@ -72,7 +72,7 @@ export default function CharacterPicker() {
         values={OUTFITS}
         names={OUTFIT_NAMES}
         value={look.outfit}
-        onChange={(outfit) => setLook({ ...look, outfit })}
+        onChange={(outfit) => chooseLook({ ...look, outfit })}
       />
     </div>
   );

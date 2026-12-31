@@ -27,8 +27,13 @@ import { RADIUS } from "@/lib/town/movement";
 import { inside } from "./helpers/town";
 
 const ALL = DECORATIONS.map(({ id }) => id);
-const put = (layout: Layout, id: string, col: number, row: number, turned = 0) =>
-  placeOnFloor(layout, { id, col, row, turn: turned });
+const put = (
+  layout: Layout,
+  id: string,
+  col: number,
+  row: number,
+  turned = 0,
+) => placeOnFloor(layout, { id, col, row, turn: turned });
 /** Every thing at its first free place. */
 const furnished = ALL.reduce(
   (layout, id) => firstPlace(layout, id) ?? layout,
@@ -81,7 +86,16 @@ test("cửa vào và chỗ đứng không bao giờ bị chặn", () => {
 
 test("đồ không ra ngoài, không đè nhau, không đè bàn, kệ và lối vào", () => {
   expect(put(EMPTY_LAYOUT, "cactus", 0, 0)).not.toBeNull();
-  for (const [col, row] of [[-1, 0], [CELLS, 0], [0, CELLS], [1, 0], [2, 1], [5, 0], [3, 7], [4, 5]]) {
+  for (const [col, row] of [
+    [-1, 0],
+    [CELLS, 0],
+    [0, CELLS],
+    [1, 0],
+    [2, 1],
+    [5, 0],
+    [3, 7],
+    [4, 5],
+  ]) {
     expect(put(EMPTY_LAYOUT, "cactus", col, row), `${col},${row}`).toBeNull();
   }
   // Two cells wide.
@@ -99,7 +113,10 @@ test("đồ không ra ngoài, không đè nhau, không đè bàn, kệ và lối
 test("đi qua chỗ có đồ khác, dừng ở tường", () => {
   const both = put(put(EMPTY_LAYOUT, "cactus", 0, 3)!, "owl", 1, 3)!;
   const moved = moveBy(both, "cactus", { x: 1, z: 0 })!;
-  expect(moved.floor.find(({ id }) => id === "cactus")).toMatchObject({ col: 2, row: 3 });
+  expect(moved.floor.find(({ id }) => id === "cactus")).toMatchObject({
+    col: 2,
+    row: 3,
+  });
   expect(moveBy(both, "cactus", { x: -1, z: 0 })).toBeNull();
   expect(moveBy(both, "globe", { x: 1, z: 0 })).toBeNull();
 });
@@ -110,7 +127,9 @@ test("tranh chuyển sang chỗ trống kế tiếp trên tường", () => {
   const [first, second] = two.wall;
   expect(second.slot).toBe(first.slot + 1);
   const moved = moveBy(two, "leaf-picture", { x: 1, z: 0 })!;
-  expect(moved.wall.find(({ id }) => id === "leaf-picture")!.slot).toBe(first.slot + 2);
+  expect(moved.wall.find(({ id }) => id === "leaf-picture")!.slot).toBe(
+    first.slot + 2,
+  );
 });
 
 test("xoay 90 độ; không vừa thì xoay tiếp; bấm vào sàn thì đồ tới đó", () => {
@@ -135,7 +154,14 @@ test("cất đồ đi thì phòng không còn món đó", () => {
 });
 
 test("phòng đã lưu: bỏ món sai, giữ món đúng, không bao giờ lỗi", () => {
-  for (const bad of [null, undefined, 1, "x", [], { floor: 1, wall: {}, hidden: "a", paint: 3 }]) {
+  for (const bad of [
+    null,
+    undefined,
+    1,
+    "x",
+    [],
+    { floor: 1, wall: {}, hidden: "a", paint: 3 },
+  ]) {
     expect(cleanLayout(bad, ALL)).toEqual(EMPTY_LAYOUT);
   }
   const saved = {
@@ -150,7 +176,10 @@ test("phòng đã lưu: bỏ món sai, giữ món đúng, không bao giờ lỗi
       { id: "leaf-picture", col: 6, row: 5, turn: 0 },
       null,
     ],
-    wall: [{ id: "leaf-picture", slot: 99 }, { id: "cat-picture", slot: 2 }],
+    wall: [
+      { id: "leaf-picture", slot: 99 },
+      { id: "cat-picture", slot: 2 },
+    ],
     hidden: [3, 3, -1, "4", 5],
     extra: "x",
   };
@@ -166,5 +195,7 @@ test("phòng đã lưu: bỏ món sai, giữ món đúng, không bao giờ lỗi
 
 test("chủ phòng có bàn và kệ để dùng, khách chỉ có cửa ra", () => {
   expect(homeSpots(true)).toHaveLength(3);
-  expect(homeSpots(false).map((s) => s.interaction.kind)).toEqual(["leave-home"]);
+  expect(homeSpots(false).map((s) => s.interaction.kind)).toEqual([
+    "leave-home",
+  ]);
 });

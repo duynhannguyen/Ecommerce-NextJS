@@ -15,9 +15,9 @@ const filesContaining = (text: string) =>
   sources.filter((file) => read(file).includes(text));
 const useServer = /^\s*["']use server["']/m;
 
-const PUBLIC = ["email-signin", "email-register", "password-reset", "new-password", "verify-email", "get-cart-quote"];
+const PUBLIC = ["email-signin", "email-register", "password-reset", "new-password", "verify-email", "get-cart-quote", "enter-town"];
 const ADMIN = ["create-product", "create-variant", "delete-product", "delete-variant", "add-discount-code", "delete-code", "toggle-active-code", "set-stock", "set-hidden", "set-order-status", "save-category", "delete-category", "reorder-categories", "save-banner", "delete-banner", "toggle-banner", "reorder-banners"];
-const ADMIN_PAGES = ["analytics", "products", "coupon", "coupon/create-coupon", "add-product", "manage-orders", "categories", "banners"];
+const ADMIN_PAGES = ["analytics", "products", "coupon", "coupon/create-coupon", "add-product", "manage-orders", "categories", "banners", "town"];
 
 test("chỉ safe-action.ts tạo client", () =>
   expect(filesContaining("createSafeActionClient")).toEqual(["server/safe-action.ts"]));
@@ -27,6 +27,13 @@ test.each(ADMIN)("%s dùng adminAction", (f) =>
 
 test("place-order dùng userAction: chỉ người đăng nhập đặt được", () =>
   expect(read("server/actions/place-order.ts")).toMatch(/= userAction\b/));
+
+test("việc trong phố dùng userAction: chỉ người đăng nhập đổi được phòng", () => {
+  const code = read("server/actions/town.ts");
+  expect(code.match(/= \w+Action\b/g)).toEqual(
+    code.match(/^const /gm)!.map(() => "= userAction"),
+  );
+});
 
 test("file dùng publicAction phải nằm trong danh sách", () => {
   const names = filesContaining("publicAction")

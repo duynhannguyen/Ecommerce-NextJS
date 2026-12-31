@@ -2,37 +2,40 @@
 
 import { Canvas } from "@react-three/fiber";
 import { useTheme } from "next-themes";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCartStore } from "@/lib/client-store";
 import { rememberTown } from "@/lib/town-visited";
+import { HOME } from "@/lib/town/home";
 import { TOWN } from "@/lib/town/map";
 import type { Vec2 } from "@/lib/town/shelves";
 import Quality from "./scene/quality";
 import { useControls } from "./scene/use-controls";
+import { useDragTurn } from "./scene/use-drag-turn";
 import World from "./scene/world";
+import { stopEdit } from "./edit";
+import { checkDay, enter, hasHome, useMe } from "./me";
 import { useTown } from "./store";
 import type { TownData } from "./town-loader";
+import BoughtPanel from "./ui/bought-panel";
 import CharacterPicker from "./ui/character-picker";
+import Decorate from "./ui/decorate";
+import DecorationShop from "./ui/decoration-shop";
 import { focusTown, TOWN_VIEW_ID } from "./ui/focus-town";
 import Hud from "./ui/hud";
 import Intro from "./ui/intro";
 import Joystick from "./ui/joystick";
 import ProductPanel from "./ui/product-panel";
+import QuestPanel from "./ui/quest-panel";
 import SearchPanel from "./ui/search-panel";
+import SharePanel from "./ui/share-panel";
+import SignInPanel from "./ui/sign-in";
+import TodayPanel from "./ui/today-panel";
 import TownDialog from "./ui/town-dialog";
 import { useAct } from "./use-act";
+import { useQuest } from "./use-quest";
 import { useVisit } from "./use-visit";
 
 const INTRO_KEY = "town-intro";
-/** Radians for each pixel of a drag. */
-const DRAG_TURN = 0.006;
 
 function introSeen(): boolean {
   try {
@@ -40,6 +43,19 @@ function introSeen(): boolean {
   } catch {
     return false;
   }
+}
+
+/** The first visit of this tab chooses where it starts. Later ones go on. */
+let started = false;
+
+/** "Góc học tập" of the account menu leads to the study room. */
+function wantsHome(): boolean {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("to") !== "home") return false;
+  url.searchParams.delete("to");
+  // The same state object: Next.js keeps its own data there.
+  window.history.replaceState(window.history.state, "", url);
+  return true;
 }
 
 export default function TownGame({
@@ -58,6 +74,7 @@ export default function TownGame({
   const controls = useControls(!panel && !cartOpen && !intro);
   const position = useRef<Vec2>(useTown.getState().at);
   const act = useAct(shops);
+  const quest = useQuest(shops);
   useVisit();
 
   useEffect(() => {
@@ -65,6 +82,7 @@ export default function TownGame({
     // Back from another page: the panel is old, and the shop can be gone.
     const { scene, go, open: show } = useTown.getState();
     show(null);
+    stopEdit();
     if (
       scene.kind === "shop" &&
       !shops.some(({ key }) => key === scene.shopKey)
@@ -72,6 +90,23 @@ export default function TownGame({
       go({ kind: "street" }, TOWN.spawn);
     }
   }, [shops]);
+
+  useEffect(() => {
+    const { go } = useTown.getState();
+    const asked = wantsHome();
+    const again = !started && hasHome();
+    started = true;
+    if (asked || again) go({ kind: "home" }, HOME.entry);
+    void enter().then(() => {
+      // Signed out since the last visit: the town is the better start.
+      if (again && !asked && useMe.getState().me === null) {
+        const { scene } = useTown.getState();
+        if (scene.kind === "home") go({ kind: "street" }, TOWN.spawn);
+      }
+    });
+    const timer = setInterval(checkDay, 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   // The cart gives the focus back to the header, which is inert here.
   const hadCart = useRef(false);
@@ -86,15 +121,7 @@ export default function TownGame({
     window.matchMedia("(pointer: coarse)").matches ? 1.5 : 2,
   );
 
-  const drag = useRef<{ id: number; x: number } | null>(null);
-  const onPointerMove = (event: PointerEvent) => {
-    if (event.pointerId !== drag.current?.id) return;
-    controls.current.yaw -= (event.clientX - drag.current.x) * DRAG_TURN;
-    drag.current.x = event.clientX;
-  };
-  const endDrag = (event: PointerEvent) => {
-    if (event.pointerId === drag.current?.id) drag.current = null;
-  };
+  const drag = useDragTurn(controls);
 
   const closeIntro = useCallback(() => {
     setIntro(false);
@@ -121,15 +148,7 @@ export default function TownGame({
         role="application"
         aria-label="Phố 3D. Phím mũi tên để đi, Q và R để xoay, E để chọn."
         className="h-full w-full touch-none select-none outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-ring"
-        onPointerDown={(event) => {
-          if (!drag.current) {
-            drag.current = { id: event.pointerId, x: event.clientX };
-          }
-        }}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        onPointerLeave={endDrag}
+        {...drag}
       >
         <Canvas
           // The paper keeps its own colors, as in the mockup.
@@ -144,7 +163,13 @@ export default function TownGame({
               if (domElement.isConnected) onLost();
             });
             if (process.env.NODE_ENV !== "production") {
-              (window as any).__town = { gl, scene, camera, position, controls };
+              (window as any).__town = {
+                gl,
+                scene,
+                camera,
+                position,
+                controls,
+              };
             }
           }}
         >
@@ -156,24 +181,44 @@ export default function TownGame({
             controls={controls}
             position={position}
             posing={intro || panel?.kind === "character"}
+            asking={!!quest.item && !quest.done}
             act={act}
           />
         </Canvas>
       </div>
-      <Hud
-        shops={shops}
-        act={act}
-        joystick={
-          <Joystick
-            onMove={(value) => {
-              controls.current.stick = value;
-              if (value.x || value.z) controls.current.target = null;
-            }}
-          />
-        }
-      />
+      {panel?.kind === "decorate" ? (
+        <Decorate />
+      ) : (
+        <Hud
+          shops={shops}
+          act={act}
+          quest={quest}
+          joystick={
+            <Joystick
+              onMove={(value) => {
+                controls.current.stick = value;
+                if (value.x || value.z) controls.current.target = null;
+              }}
+            />
+          }
+        />
+      )}
       {intro && <Intro onClose={closeIntro} />}
-      {product && <ProductPanel key={product.id} product={product} />}
+      {product && (
+        <ProductPanel
+          key={product.id}
+          product={product}
+          wanted={
+            quest.accepted && !quest.done && quest.item?.id === product.id
+          }
+        />
+      )}
+      {panel?.kind === "today" && <TodayPanel quest={quest} />}
+      {panel?.kind === "quest" && <QuestPanel quest={quest} />}
+      {panel?.kind === "sign-in" && <SignInPanel />}
+      {panel?.kind === "decorations" && <DecorationShop />}
+      {panel?.kind === "bought" && <BoughtPanel />}
+      {panel?.kind === "share" && <SharePanel />}
       {panel?.kind === "search" && <SearchPanel shops={shops} />}
       {panel?.kind === "character" && (
         <TownDialog

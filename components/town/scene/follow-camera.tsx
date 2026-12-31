@@ -2,6 +2,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { Vector3, type PerspectiveCamera } from "three";
 import type { Vec2 } from "@/lib/town/shelves";
+import { calm } from "./calm";
 import type { Controls } from "./use-controls";
 
 const TURN_SPEED = 1.8;
@@ -11,9 +12,6 @@ const POSE = { distance: 5, height: 1.9 };
 /** Half the width of that dialog in pixels. */
 const DIALOG_HALF = 224;
 
-const calm = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 /** Behind and above the visitor. */
 export default function FollowCamera({
   controls,
@@ -21,6 +19,7 @@ export default function FollowCamera({
   distance = 9,
   height = 6,
   posing,
+  overview = false,
   sceneKey,
 }: {
   controls: MutableRefObject<Controls>;
@@ -29,6 +28,8 @@ export default function FollowCamera({
   height?: number;
   /** The visitor chooses a character: show the face beside the dialog. */
   posing: boolean;
+  /** The whole room from above, while its owner changes it. */
+  overview?: boolean;
   /** In a new scene the camera starts at its place, without a flight. */
   sceneKey: string;
 }) {
@@ -55,12 +56,22 @@ export default function FollowCamera({
       camera.lookAt(x, 0.75, z);
       // The dialog is at the bottom of a phone, and else in the middle.
       const seenHeight =
-        2 * far * Math.tan((((camera as PerspectiveCamera).fov / 2) * Math.PI) / 180);
+        2 *
+        far *
+        Math.tan((((camera as PerspectiveCamera).fov / 2) * Math.PI) / 180);
       if (tall) camera.translateY(-seenHeight * 0.33);
       else {
         const pixels = (DIALOG_HALF + size.width / 2) / 2;
         camera.translateX((-pixels / size.height) * seenHeight);
       }
+      jump.current = true;
+      return;
+    }
+    if (overview) {
+      // The list of things is at the bottom: the room is above it.
+      const far = tall ? 1.45 : 1;
+      camera.position.set(0, 11.5 * far, 9.5 * far);
+      camera.lookAt(0, 0, tall ? 3 : 1.6);
       jump.current = true;
       return;
     }
@@ -70,8 +81,7 @@ export default function FollowCamera({
     // A narrow screen shows less to the sides: step back.
     const back = tall ? 1.25 : 1;
     const { x, z } = position.current;
-    const share =
-      jump.current || calm() ? 1 : 1 - Math.exp(-6 * seconds);
+    const share = jump.current || calm() ? 1 : 1 - Math.exp(-6 * seconds);
     jump.current = false;
     wanted.current.set(x, LOOK_AT_HEIGHT, z);
     seen.current.lerp(wanted.current, share);

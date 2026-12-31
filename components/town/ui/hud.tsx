@@ -1,6 +1,13 @@
 "use client";
 
-import { ArrowLeft, List, Search, ShoppingBag, UserRound } from "lucide-react";
+import {
+  ArrowLeft,
+  Bird,
+  List,
+  Search,
+  ShoppingBag,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import ThemeToggle from "@/components/layout/theme-toggle";
@@ -8,7 +15,10 @@ import { Button } from "@/components/ui/button";
 import { cartCount, useCartStore } from "@/lib/client-store";
 import { prompt, type Interaction } from "@/lib/town/interactions";
 import type { TownShop } from "@/lib/town/shops";
+import { cranesOf, useMe } from "../me";
 import { useTown } from "../store";
+import type { Quest } from "../use-quest";
+import HomeBar from "./home-bar";
 
 const BAR =
   "pointer-events-auto flex items-center gap-1 rounded-full border bg-card/95 p-1 text-card-foreground shadow-sm";
@@ -40,15 +50,18 @@ function IconButton({
 export default function Hud({
   shops,
   act,
+  quest,
   joystick,
 }: {
   shops: TownShop[];
+  quest: Quest;
   act(interaction: Interaction): void;
   joystick: ReactNode;
 }) {
   const scene = useTown((state) => state.scene);
   const near = useTown((state) => state.near);
   const open = useTown((state) => state.open);
+  const cranes = useMe(cranesOf);
   const count = useCartStore(cartCount);
   const setCartOpen = useCartStore((state) => state.setCartOpen);
   const shop =
@@ -75,10 +88,20 @@ export default function Hud({
           </Button>
         </div>
         <div className={BAR}>
-          <IconButton
-            label="Tìm món"
-            onClick={() => open({ kind: "search" })}
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-11 gap-1.5 px-3"
+            aria-label={`Hạc giấy của bạn: ${cranes}`}
+            title="Hạc giấy của bạn"
+            onClick={() => open({ kind: "today" })}
           >
+            <Bird aria-hidden="true" size={20} />
+            <span aria-hidden="true" className="tabular-nums">
+              {cranes}
+            </span>
+          </Button>
+          <IconButton label="Tìm món" onClick={() => open({ kind: "search" })}>
             <Search aria-hidden="true" size={20} />
           </IconButton>
           <IconButton
@@ -101,6 +124,22 @@ export default function Hud({
             </span>
           </Button>
         </div>
+        {scene.kind === "home" && <HomeBar />}
+        {scene.kind !== "home" &&
+          quest.accepted &&
+          !quest.done &&
+          quest.item && (
+            <button
+              type="button"
+              className="pointer-events-auto max-w-full rounded-full border bg-card/95 px-4 py-2 text-left text-sm text-card-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => open({ kind: "quest" })}
+            >
+              <span className="line-clamp-1 break-all">
+                Tìm giúp Thỏ Bông: <b>{quest.item.title}</b>
+                {quest.shop && ` ở ${quest.shop.name}`}
+              </span>
+            </button>
+          )}
       </div>
       <div className="flex items-end justify-between gap-3">
         <div className="pointer-events-auto hidden shrink-0 [@media(pointer:coarse)]:block">

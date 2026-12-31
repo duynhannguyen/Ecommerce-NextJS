@@ -1,5 +1,5 @@
 import type { ThreeEvent } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   BoxGeometry,
   Color,
@@ -7,7 +7,6 @@ import {
   InstancedMesh,
   Matrix4,
   MeshLambertMaterial,
-  PlaneGeometry,
   Quaternion,
   Vector3,
 } from "three";
@@ -17,18 +16,15 @@ import { CATEGORY_PAPER, TOWN_COLORS } from "@/lib/town/colors";
 import type { Slot } from "@/lib/town/shelves";
 import { isSoldOut, type LiveStock } from "@/lib/town/stock";
 import type { ProductCard } from "@/server/catalog/types";
-import { labelTexture, signTexture } from "../models/sign";
-import { usePicture } from "./use-picture";
+import { signTexture } from "../models/sign";
+import Picture, { PLANE, type Body } from "./picture";
 
 const BOX = new BoxGeometry(1, 1, 1);
-const PLANE = new PlaneGeometry(1, 1);
 const PAPER = new MeshLambertMaterial();
 /** The nearest product comes out of the shelf. */
 const OUT = 0.15;
 /** A click, not the end of a drag that turned the view. */
 export const isClick = (event: ThreeEvent<MouseEvent>) => event.delta <= 6;
-
-type Body = { width: number; height: number; depth: number; cover: boolean };
 
 /** A book, a notebook, or a paper card with the picture on it. */
 function bodyOf(product: ProductCard): Body {
@@ -43,47 +39,6 @@ function bodyOf(product: ProductCard): Body {
 
 const paperOf = (product: ProductCard) =>
   CATEGORY_PAPER[product.category?.color ?? "butter"];
-
-function Picture({ product, body }: { product: ProductCard; body: Body }) {
-  const { texture, failed } = usePicture(pictureOf(product));
-  const label = useMemo(
-    () => (failed ? labelTexture(product.title, paperOf(product)) : null),
-    [failed, product],
-  );
-  useEffect(() => () => label?.dispose(), [label]);
-
-  const image = texture?.image as { width: number; height: number } | undefined;
-  const ratio = image ? image.width / image.height : 1;
-  const wanted = body.width / body.height;
-  useLayoutEffect(() => {
-    if (!texture || !body.cover) return;
-    // Fill the cover and cut what is too much, the same on both sides.
-    const x = Math.min(1, wanted / ratio);
-    const y = Math.min(1, ratio / wanted);
-    texture.repeat.set(x, y);
-    texture.offset.set((1 - x) / 2, (1 - y) / 2);
-  }, [texture, body.cover, ratio, wanted]);
-
-  const map = texture ?? label;
-  if (!map) return null;
-  const edge = body.cover ? 1 : 0.92;
-  const whole = !texture || body.cover;
-  return (
-    <mesh
-      key={map.uuid}
-      geometry={PLANE}
-      position={[0, body.height / 2, body.depth / 2 + 0.004]}
-      scale={[
-        body.width * edge * (whole ? 1 : Math.min(1, ratio)),
-        body.height * edge * (whole ? 1 : Math.min(1, 1 / ratio)),
-        1,
-      ]}
-      raycast={() => null}
-    >
-      <meshBasicMaterial map={map} toneMapped={false} />
-    </mesh>
-  );
-}
 
 let soldOutSign: ReturnType<typeof signTexture> | undefined;
 /** One texture for all, made on first use: it needs the document. */
@@ -150,13 +105,14 @@ export default function ProductShelf({
         }}
       />
       {slots.map(({ product, position, rotationY }, index) => (
-        <group
-          key={product.id}
-          position={position}
-          rotation-y={rotationY}
-        >
+        <group key={product.id} position={position} rotation-y={rotationY}>
           <group position-z={product.slug === near ? OUT : 0}>
-            <Picture product={product} body={bodies[index]} />
+            <Picture
+              url={pictureOf(product)}
+              title={product.title}
+              paper={paperOf(product)}
+              body={bodies[index]}
+            />
           </group>
           {isSoldOut(product, live) && (
             <mesh

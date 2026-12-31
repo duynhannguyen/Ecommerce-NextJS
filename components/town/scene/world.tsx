@@ -5,13 +5,19 @@ import {
   streetSpots,
   type Interaction,
 } from "@/lib/town/interactions";
+import { dailyCranes } from "@/lib/town/cranes";
+import { EMPTY_LAYOUT, HOME, homeBoxes, homeSpots } from "@/lib/town/home";
 import { TOWN } from "@/lib/town/map";
 import { layoutRooms, type Vec2 } from "@/lib/town/shelves";
+import { shownThings } from "@/lib/town/show";
 import { roomSpots } from "@/lib/town/stock";
 import type { TownData } from "../town-loader";
+import { choose, dropAt, useEdit } from "../edit";
+import { dayOf, spotsOf, useMe } from "../me";
 import { useTown } from "../store";
 import { useRoomStock } from "../use-room-stock";
 import FollowCamera from "./follow-camera";
+import HomeRoom from "./home-room";
 import Lights from "./lights";
 import Player from "./player";
 import ShopRoom from "./shop-room";
@@ -30,6 +36,7 @@ export default function World({
   controls,
   position,
   posing,
+  asking,
   act,
 }: TownData & {
   night: boolean;
@@ -37,6 +44,8 @@ export default function World({
   controls: MutableRefObject<Controls>;
   position: MutableRefObject<Vec2>;
   posing: boolean;
+  /** The neighbour still needs help today. */
+  asking: boolean;
   act(interaction: Interaction): void;
 }) {
   const scene = useTown((state) => state.scene);
@@ -60,9 +69,30 @@ export default function World({
   );
   const live = useRoomStock(products);
   const banner = banners[0] ?? null;
-  const spots = useMemo(
-    () => (room ? roomSpots(room, live) : streetSpots(shops, newest, banner)),
-    [room, live, shops, newest, banner],
+  const home = scene.kind === "home";
+  const day = useMe(dayOf);
+  const found = useMe(spotsOf);
+  const cranes = useMemo(
+    () => dailyCranes(day).filter((spot) => !found.includes(spot)),
+    [day, found],
+  );
+  const spots = useMemo(() => {
+    if (home) return homeSpots(true);
+    if (room) return roomSpots(room, live);
+    return streetSpots(shops, newest, banner, cranes);
+  }, [home, room, live, shops, newest, banner, cranes]);
+
+  const me = useMe((state) => state.me);
+  const draft = useEdit((state) => state.layout);
+  const selected = useEdit((state) => state.selected);
+  const layout = draft ?? me?.layout ?? EMPTY_LAYOUT;
+  const shown = useMemo(
+    () => shownThings(me?.bought ?? [], layout.hidden),
+    [me, layout.hidden],
+  );
+  const homeWorld = useMemo(
+    () => ({ bounds: HOME.bounds, boxes: homeBoxes(layout) }),
+    [layout],
   );
 
   const pressed = useRef(controls.current.interact);
@@ -76,17 +106,28 @@ export default function World({
     }
   });
 
-  const goTo = (at: Vec2, then?: Interaction) => controls.current.goTo(at, then);
-  const sceneKey = shop && room ? `${shop.key}/${room.index}` : "street";
+  const goTo = (at: Vec2, then?: Interaction) =>
+    controls.current.goTo(at, then);
+  const place = shop && room ? `${shop.key}/${room.index}` : "street";
+  const sceneKey = home ? "home" : place;
+  const inside = home || !!room;
   return (
     <>
       <Lights
         night={night}
-        indoors={!!room}
+        indoors={inside}
         shadows={shadows}
         position={position}
       />
-      {shop && room ? (
+      {home ? (
+        <HomeRoom
+          layout={layout}
+          shown={shown}
+          own
+          editing={draft && { selected, onChoose: choose, onFloor: dropAt }}
+          goTo={goTo}
+        />
+      ) : shop && room ? (
         <ShopRoom
           key={sceneKey}
           shop={shop}
@@ -102,23 +143,28 @@ export default function World({
           banner={banner}
           night={night}
           near={near}
+          cranes={cranes}
+          asking={asking}
           position={position}
           goTo={goTo}
         />
       )}
-      <Player
-        world={room ?? TOWN}
-        controls={controls}
-        position={position}
-        onArrive={act}
-      />
+      {!draft && (
+        <Player
+          world={home ? homeWorld : (room ?? TOWN)}
+          controls={controls}
+          position={position}
+          onArrive={act}
+        />
+      )}
       <FollowCamera
         controls={controls}
         position={position}
         sceneKey={sceneKey}
         posing={posing}
-        distance={room ? 8 : 11}
-        height={room ? 6 : 6.6}
+        overview={!!draft}
+        distance={inside ? 8 : 11}
+        height={inside ? 6 : 6.6}
       />
     </>
   );

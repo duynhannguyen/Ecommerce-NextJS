@@ -1,5 +1,6 @@
 import { useEffect, useMemo, type MutableRefObject } from "react";
 import type { BannerView } from "@/lib/banner";
+import type { Look } from "@/lib/town/character";
 import { CATEGORY_PAPER, TOWN_COLORS } from "@/lib/town/colors";
 import type { Interaction } from "@/lib/town/interactions";
 import { TOWN } from "@/lib/town/map";
@@ -12,12 +13,15 @@ import { PAPER_MATERIAL } from "../models/paper-model";
 import { emptyPlots, ground, lampGlow, scenery } from "../models/places";
 import { signTexture } from "../models/sign";
 import Building, { GLOW } from "./building";
+import Cranes from "./cranes";
 import Ground from "./ground";
+import Person from "./person";
 import ProductShelf, { isClick } from "./product-shelf";
 import { usePicture } from "./use-picture";
 
 type GoTo = (at: Vec2, then?: Interaction) => void;
 const NO_NEWS: LiveStock = {};
+const NEIGHBOUR: Look = { character: "rabbit", outfit: "leaf" };
 
 /** What the big box of the home page shows, on a board of the square. */
 function Banner({
@@ -83,6 +87,8 @@ export default function Street({
   banner,
   night,
   near,
+  cranes,
+  asking,
   position,
   goTo,
 }: {
@@ -91,6 +97,10 @@ export default function Street({
   banner: BannerView | null;
   night: boolean;
   near: Interaction | null;
+  /** The cranes that are still there. */
+  cranes: number[];
+  /** The neighbour still needs help today. */
+  asking: boolean;
   position: MutableRefObject<Vec2>;
   goTo: GoTo;
 }) {
@@ -113,7 +123,12 @@ export default function Street({
   return (
     <>
       <Ground geometry={ground()} goTo={goTo} />
-      <mesh geometry={still} material={PAPER_MATERIAL} castShadow receiveShadow />
+      <mesh
+        geometry={still}
+        material={PAPER_MATERIAL}
+        castShadow
+        receiveShadow
+      />
       <mesh geometry={lampGlow()} material={night ? GLOW : PAPER_MATERIAL} />
       {shops.map((shop) => {
         const plot = TOWN.plots[shop.plot];
@@ -143,11 +158,16 @@ export default function Street({
         position={position}
         onPick={() => goTo(TOWN.house.door, { kind: "house" })}
       />
-      <Banner
-        banner={banner}
-        onPick={() => goTo(TOWN.bannerBoard.stand)}
-      />
+      <Banner banner={banner} onPick={() => goTo(TOWN.bannerBoard.stand)} />
       <NewSign />
+      <Cranes spots={cranes} night={night} goTo={goTo} />
+      <Person
+        at={TOWN.neighbour.center}
+        rotationY={TOWN.neighbour.rotationY}
+        look={NEIGHBOUR}
+        mark={asking ? "!" : null}
+        onPick={() => goTo(TOWN.neighbour.stand, { kind: "neighbour" })}
+      />
       <ProductShelf
         slots={slots}
         live={NO_NEWS}

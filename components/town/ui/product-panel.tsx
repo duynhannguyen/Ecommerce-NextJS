@@ -9,14 +9,25 @@ import VariantPicker from "@/components/product/variant-picker";
 import { pictureOf } from "@/lib/picture-of";
 import { stockView } from "@/lib/stock";
 import type { ProductCard } from "@/server/catalog/types";
+import { QUEST_CRANES } from "@/lib/town/cranes";
+import { Button } from "@/components/ui/button";
+import { foundIt, useMe } from "../me";
 import { useTown } from "../store";
 import TownDialog from "./town-dialog";
 
 const NO_COUPONS: never[] = [];
 
 /** What the visitor took from the shelf. It buys like the product page. */
-export default function ProductPanel({ product }: { product: ProductCard }) {
+export default function ProductPanel({
+  product,
+  wanted = false,
+}: {
+  product: ProductCard;
+  /** The neighbour looks for this product, and the visitor knows it. */
+  wanted?: boolean;
+}) {
   const open = useTown((state) => state.open);
+  const busy = useMe((state) => state.busy);
   const { variants, title, price, slug } = product;
   const [chosen, setChosen] = useState(
     () =>
@@ -32,6 +43,21 @@ export default function ProductPanel({ product }: { product: ProductCard }) {
       description={product.category?.name ?? "Tiệm tạp hóa"}
       onClose={() => open(null)}
     >
+      {wanted && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-tile bg-secondary p-3">
+          <p className="text-sm font-semibold">Thỏ Bông đang tìm món này.</p>
+          <Button
+            type="button"
+            variant="sun"
+            disabled={busy}
+            onClick={async () => {
+              if (await foundIt(slug)) open(null);
+            }}
+          >
+            Đây rồi! +{QUEST_CRANES} hạc
+          </Button>
+        </div>
+      )}
       <div className="flex gap-4">
         {picture && (
           <Image

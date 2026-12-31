@@ -52,3 +52,8 @@ export const SaveRoomSchema = z.object({
     hidden: z.array(z.number()).max(500),
   }),
 });
+export const ShareRoomSchema = z.object({
+  on: z.boolean(),
+  showName: z.boolean(),
+  showBought: z.boolean(),
+});

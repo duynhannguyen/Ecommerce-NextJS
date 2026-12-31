@@ -9,6 +9,11 @@ import { useCartStore } from "@/lib/client-store";
 import { assignShops } from "@/lib/town/shops";
 import { cat, product } from "./helpers/town";
 
+// No server here: the visitor is a guest.
+vi.mock("@/server/actions/enter-town", () => ({
+  enterTown: async () => ({ data: { me: null } }),
+}));
+vi.mock("@/server/actions/town", () => ({}));
 // jsdom has no WebGL: only the HTML around the 3D view is under test.
 vi.mock("@react-three/fiber", () => ({ Canvas: () => null }));
 vi.mock("@/components/town/scene/world", () => ({ default: () => null }));

@@ -2,13 +2,18 @@
 import { createElement } from "react";
 import { act } from "react-dom/test-utils";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useControls, type Controls } from "@/components/town/scene/use-controls";
 import { useTown } from "@/components/town/store";
 import CharacterPicker from "@/components/town/ui/character-picker";
 import Joystick from "@/components/town/ui/joystick";
 import { basketLevel, parseLook } from "@/lib/town/character";
 
+// No server here: the visitor is a guest.
+vi.mock("@/server/actions/enter-town", () => ({
+  enterTown: async () => ({ data: { me: null } }),
+}));
+vi.mock("@/server/actions/town", () => ({}));
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root;
 let host: HTMLElement;

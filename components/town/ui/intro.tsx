@@ -35,6 +35,10 @@ export default function Intro({ onClose }: { onClose(): void }) {
           <b>Vào tiệm, xem hàng:</b> lại gần rồi bấm nút hiện ra
           <span className={MOUSE}>, hoặc phím E</span>.
         </li>
+        <li>
+          <b>Nhặt hạc giấy:</b> mỗi ngày có 5 con trong phố. Đổi hạc lấy đồ
+          trang trí cho góc học tập của bạn.
+        </li>
       </ol>
       <Button type="button" className="w-full" onClick={onClose}>
         Bắt đầu dạo phố

@@ -1,9 +1,15 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { buildFacade, buildHouse } from "@/components/town/models/facades";
+import {
+  DECORATION_MODELS,
+  WALL_PAPER,
+} from "@/components/town/models/decorations";
+import { homeFloor, homeWalls } from "@/components/town/models/home";
 import { PaperModel } from "@/components/town/models/paper-model";
 import { PROPS } from "@/components/town/models/props";
 import { TOWN_COLORS } from "@/lib/town/colors";
+import { DECORATIONS } from "@/lib/town/decorations";
 import type { Facade } from "@/lib/town/shops";
 
 test("gom các khối thành một geometry có màu ở đỉnh", () => {
@@ -74,6 +80,29 @@ test("mọi đồ trang trí đều đứng trên mặt đất", () => {
       expect(size(geometry).floor, name).toBeGreaterThanOrEqual(-0.01);
     }
   }
+});
+
+test.each(DECORATIONS)("đồ trang trí $id có mẫu vừa chỗ của nó", (item) => {
+  if (item.kind === "paint") {
+    expect(WALL_PAPER[item.id]).toMatch(/^#/);
+    return;
+  }
+  const geometry = DECORATION_MODELS[item.id]();
+  const { width, depth, floor } = size(geometry);
+  expect(triangles(geometry)).toBeLessThan(1500);
+  if (item.kind === "wall") {
+    expect(width).toBeLessThanOrEqual(1.5);
+    // Nothing goes into the wall.
+    expect(geometry.boundingBox!.min.z).toBeGreaterThanOrEqual(-0.01);
+    return;
+  }
+  expect(floor).toBeGreaterThanOrEqual(-0.03);
+  expect(width).toBeLessThanOrEqual(item.size[0] + 0.05);
+  expect(depth).toBeLessThanOrEqual(item.size[1] + 0.05);
+});
+
+test("phòng trống nhẹ hơn 4.000 tam giác", () => {
+  expect(triangles(homeFloor(), homeWalls(TOWN_COLORS.pink))).toBeLessThan(4000);
 });
 
 test("màu của phố giống token của web", () => {

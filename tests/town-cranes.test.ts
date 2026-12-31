@@ -34,7 +34,12 @@ test("từ quảng trường đi bộ tới được mọi chỗ", () => {
   const open = [{ x: 0, z: 3 }];
   while (open.length) {
     const from = open.pop()!;
-    for (const [x, z] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) {
+    for (const [x, z] of [
+      [0.5, 0],
+      [-0.5, 0],
+      [0, 0.5],
+      [0, -0.5],
+    ]) {
       const to = { x: from.x + x, z: from.z + z };
       const key = `${to.x},${to.z}`;
       if (seen.has(key)) continue;

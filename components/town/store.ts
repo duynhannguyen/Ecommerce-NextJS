@@ -6,12 +6,24 @@ import type { Vec2 } from "@/lib/town/shelves";
 
 export type Scene =
   | { kind: "street" }
+  /** The study room of the visitor. */
+  | { kind: "home" }
   | { kind: "shop"; shopKey: string; room: number };
 
 export type Panel =
   | { kind: "product"; slug: string }
   | { kind: "search" }
   | { kind: "character" }
+  /** The cranes and the quest of the day. */
+  | { kind: "today" }
+  | { kind: "quest" }
+  /** A guest wants something that needs an account. */
+  | { kind: "sign-in" }
+  /** Not a dialog: the room stays in view. */
+  | { kind: "decorate" }
+  | { kind: "decorations" }
+  | { kind: "bought" }
+  | { kind: "share" }
   | null;
 
 const LOOK_KEY = "town-character";

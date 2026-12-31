@@ -1,45 +1,18 @@
 "use server";
 
-import { ActionError, publicAction, userAction } from "../safe-action";
-import { auth } from "../auth";
-import { errorKind } from "../orders/log-failure";
+import { userAction } from "../safe-action";
+import { answer } from "../town/answer";
 import { townDeps } from "../town/deps";
 import * as town from "../town/profile";
+import { setShare } from "../town/share";
 import {
   BuyDecorationSchema,
   CollectCraneSchema,
-  EnterTownSchema,
   FinishQuestSchema,
   SaveLookSchema,
   SaveRoomSchema,
+  ShareRoomSchema,
 } from "@/types/town-schema";
-
-const NOT_SAVED = "Chưa lưu được. Bạn thử lại nhé.";
-
-/** The new state after a change, or the reason why there is none. */
-async function answer(
-  userId: string,
-  change: () => Promise<town.Refusal | void>,
-) {
-  try {
-    const refused = await change();
-    if (refused) return refused;
-    const me = await town.readTown(townDeps, userId);
-    return me ? { me } : { error: NOT_SAVED };
-  } catch (error) {
-    console.error("Town change failed", errorKind(error));
-    throw new ActionError(NOT_SAVED);
-  }
-}
-
-/** For guests too: they get no account data, and the town stays open. */
-const enterTown = publicAction
-  .schema(EnterTownSchema)
-  .action(async ({ parsedInput }) => {
-    const userId = (await auth())?.user?.id;
-    if (!userId) return { me: null };
-    return answer(userId, () => town.enterTown(townDeps, userId, parsedInput));
-  });
 
 const collectCrane = userAction
   .schema(CollectCraneSchema)
@@ -72,11 +45,15 @@ const saveLook = userAction
     return { success: true };
   });
 
-export {
-  buyDecoration,
-  collectCrane,
-  enterTown,
-  finishQuest,
-  saveLook,
-  saveRoom,
-};
+const shareRoom = userAction
+  .schema(ShareRoomSchema)
+  .action(({ parsedInput, ctx: { userId } }) =>
+    answer(userId, () => setShare(townDeps.db, userId, parsedInput)),
+  );
+
+export { buyDecoration };
+export { collectCrane };
+export { finishQuest };
+export { saveLook };
+export { saveRoom };
+export { shareRoom };

@@ -36,7 +36,7 @@ export function hasWebGL(): boolean {
 }
 
 /** A broken 3D scene must not take the page with it. */
-class Guard extends Component<{ onError(): void; children: ReactNode }> {
+export class Guard extends Component<{ onError(): void; children: ReactNode }> {
   state = { broken: false };
   static getDerivedStateFromError() {
     return { broken: true };
@@ -50,7 +50,7 @@ class Guard extends Component<{ onError(): void; children: ReactNode }> {
 }
 
 /** Over the whole window. The page behind it takes no focus and no scroll. */
-function FullWindow({ children }: { children: ReactNode }) {
+export function FullWindow({ children }: { children: ReactNode }) {
   useEffect(() => {
     const behind = document.querySelectorAll(
       "body > header, body > footer, [data-site-header]",

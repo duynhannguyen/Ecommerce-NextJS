@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest";
 import { eq } from "drizzle-orm";
 import { dailyCranes } from "@/lib/town/cranes";
 import { DECORATIONS } from "@/lib/town/decorations";
@@ -37,7 +45,10 @@ const enter = (userId = "u1", guest: any = null) =>
   town.enterTown(deps(), userId, { guest, look: LOOK });
 const me = async (userId = "u1") => (await town.readTown(deps(), userId))!;
 const give = (cranes: number) =>
-  t.db.update(townProfiles).set({ cranes }).where(eq(townProfiles.userId, "u1"));
+  t.db
+    .update(townProfiles)
+    .set({ cranes })
+    .where(eq(townProfiles.userId, "u1"));
 
 beforeAll(async () => {
   t = await createTestDb();
@@ -56,12 +67,28 @@ beforeAll(async () => {
       categoryId: id > 10 ? 2 : 1,
     })),
   );
-  await t.db.insert(productVariants).values(
-    ids.map((id) => ({ id, productId: id, productType: "A", color: "#000000", stock: 5 })),
-  );
-  await t.db.insert(variantsImages).values(
-    ids.map((id) => ({ variantId: id, url: `https://utfs.io/f/${id}.jpg`, name: "a", size: 1, order: 0 })),
-  );
+  await t.db
+    .insert(productVariants)
+    .values(
+      ids.map((id) => ({
+        id,
+        productId: id,
+        productType: "A",
+        color: "#000000",
+        stock: 5,
+      })),
+    );
+  await t.db
+    .insert(variantsImages)
+    .values(
+      ids.map((id) => ({
+        variantId: id,
+        url: `https://utfs.io/f/${id}.jpg`,
+        name: "a",
+        size: 1,
+        order: 0,
+      })),
+    );
 });
 afterAll(() => t.close());
 beforeEach(async () => {
@@ -93,8 +120,13 @@ describe("hồ sơ và hạc", () => {
 
   test("một con hạc chỉ tính một lần, kể cả hai yêu cầu cùng lúc", async () => {
     await enter();
-    const pick = () => town.collectCrane(deps(), "u1", { day: TODAY, spot: spots[0] });
-    expect(await Promise.all([pick(), pick(), pick()])).toEqual([null, null, null]);
+    const pick = () =>
+      town.collectCrane(deps(), "u1", { day: TODAY, spot: spots[0] });
+    expect(await Promise.all([pick(), pick(), pick()])).toEqual([
+      null,
+      null,
+      null,
+    ]);
     expect(await me()).toMatchObject({ cranes: 11, spots: [spots[0]] });
     await town.collectCrane(deps(), "u1", { day: TODAY, spot: spots[1] });
     expect((await me()).cranes).toBe(12);
@@ -103,13 +135,20 @@ describe("hồ sơ và hạc", () => {
 
   test("chỗ không có hạc và ngày khác bị từ chối, không cộng gì", async () => {
     await enter();
-    const wrong = Array.from({ length: 40 }, (_, i) => i).find((i) => !spots.includes(i))!;
-    expect(await town.collectCrane(deps(), "u1", { day: TODAY, spot: wrong })).toMatchObject({
+    const wrong = Array.from({ length: 40 }, (_, i) => i).find(
+      (i) => !spots.includes(i),
+    )!;
+    expect(
+      await town.collectCrane(deps(), "u1", { day: TODAY, spot: wrong }),
+    ).toMatchObject({
       error: expect.stringContaining("không có hạc"),
     });
     const old = "2027-01-01";
     expect(
-      await town.collectCrane(deps(), "u1", { day: old, spot: dailyCranes(old)[0] }),
+      await town.collectCrane(deps(), "u1", {
+        day: old,
+        spot: dailyCranes(old)[0],
+      }),
     ).toMatchObject({ error: expect.stringContaining("ngày mới") });
     expect((await me()).cranes).toBe(10);
   });
@@ -118,15 +157,22 @@ describe("hồ sơ và hạc", () => {
     await enter();
     await town.collectCrane(deps(), "u1", { day: TODAY, spot: spots[0] });
     now = new Date("2027-01-02T17:00:00Z");
-    expect(await me()).toMatchObject({ day: "2027-01-03", cranes: 11, spots: [] });
+    expect(await me()).toMatchObject({
+      day: "2027-01-03",
+      cranes: 11,
+      spots: [],
+    });
   });
 
   test("nhiệm vụ: đúng món mới được 3 hạc, mỗi ngày một lần", async () => {
     await enter();
     const products = await listProducts(t.db);
     const wanted = questItem(products, TODAY)!.slug;
-    const finish = (slug: string) => town.finishQuest(deps(), "u1", { day: TODAY, slug });
-    expect(await finish("khong-co")).toMatchObject({ error: expect.any(String) });
+    const finish = (slug: string) =>
+      town.finishQuest(deps(), "u1", { day: TODAY, slug });
+    expect(await finish("khong-co")).toMatchObject({
+      error: expect.any(String),
+    });
     expect((await me()).cranes).toBe(10);
     await Promise.all([finish(wanted), finish(wanted)]);
     expect(await finish(wanted)).toBeNull();
@@ -135,14 +181,29 @@ describe("hồ sơ và hạc", () => {
 
   test("việc khách làm trước khi đăng nhập được kiểm tra lại rồi cộng một lần", async () => {
     const found = questItem(await listProducts(t.db), TODAY)!.slug;
-    const guest = { day: TODAY, spots: [spots[0], spots[1], 39, 38, 37, 36, 35, 34], found };
+    const guest = {
+      day: TODAY,
+      spots: [spots[0], spots[1], 39, 38, 37, 36, 35, 34],
+      found,
+    };
     const real = guest.spots.filter((spot) => spots.includes(spot)).length;
     await enter("u1", guest);
     await enter("u1", guest);
-    expect(await me()).toMatchObject({ cranes: 10 + real + 3, questDone: true });
+    expect(await me()).toMatchObject({
+      cranes: 10 + real + 3,
+      questDone: true,
+    });
 
-    await enter("u2", { day: "2027-01-01", spots: dailyCranes("2027-01-01"), found });
-    expect(await me("u2")).toMatchObject({ cranes: 10, spots: [], questDone: false });
+    await enter("u2", {
+      day: "2027-01-01",
+      spots: dailyCranes("2027-01-01"),
+      found,
+    });
+    expect(await me("u2")).toMatchObject({
+      cranes: 10,
+      spots: [],
+      questDone: false,
+    });
   });
 });
 
@@ -150,7 +211,9 @@ describe("đồ trang trí và phòng", () => {
   test("đổi hạc lấy đồ; không đủ hạc thì không mất gì; mua hai lần chỉ trả một lần", async () => {
     await enter();
     const buy = (id: string) => town.buyDecoration(deps(), "u1", id);
-    expect(await buy("telescope")).toEqual({ error: "Bạn chưa đủ hạc cho món này." });
+    expect(await buy("telescope")).toEqual({
+      error: "Bạn chưa đủ hạc cho món này.",
+    });
     expect(await me()).toMatchObject({ cranes: 10, owned: [] });
     await Promise.all([buy("cactus"), buy("cactus")]);
     expect(await me()).toMatchObject({ cranes: 5, owned: ["cactus"] });
@@ -183,14 +246,26 @@ describe("đồ trang trí và phòng", () => {
 
 describe("hàng đã mua", () => {
   let id = 100;
-  const order = async (userId: string, status: string, products: number[], day: number) => {
+  const order = async (
+    userId: string,
+    status: string,
+    products: number[],
+    day: number,
+  ) => {
     const orderId = id++;
     await t.db.insert(orders).values({
-      id: orderId, userId, status, total: 1, created: new Date(Date.UTC(2026, 11, day)),
+      id: orderId,
+      userId,
+      status,
+      total: 1,
+      created: new Date(Date.UTC(2026, 11, day)),
     });
     await t.db.insert(orderProduct).values(
       products.map((productId) => ({
-        orderId, productId, productVariantId: productId, quantity: 1,
+        orderId,
+        productId,
+        productVariantId: productId,
+        quantity: 1,
         title: productId === 2 ? "Tên lúc mua" : null,
       })),
     );
@@ -205,9 +280,24 @@ describe("hàng đã mua", () => {
     await order("u1", "cancelled", [4], 7);
     await order("u2", "paid", [5], 8);
     expect((await me()).bought).toEqual([
-      { productId: 11, title: "Món 11", image: "https://utfs.io/f/11.jpg", kind: "thing" },
-      { productId: 1, title: "Món 1", image: "https://utfs.io/f/1.jpg", kind: "book" },
-      { productId: 2, title: "Tên lúc mua", image: "https://utfs.io/f/2.jpg", kind: "book" },
+      {
+        productId: 11,
+        title: "Món 11",
+        image: "https://utfs.io/f/11.jpg",
+        kind: "thing",
+      },
+      {
+        productId: 1,
+        title: "Món 1",
+        image: "https://utfs.io/f/1.jpg",
+        kind: "book",
+      },
+      {
+        productId: 2,
+        title: "Tên lúc mua",
+        image: "https://utfs.io/f/2.jpg",
+        kind: "book",
+      },
     ]);
   });
 
@@ -215,27 +305,45 @@ describe("hàng đã mua", () => {
     await enter();
     const orderId = await order("u1", "paid", [1], 1);
     expect((await me()).bought).toHaveLength(1);
-    await t.db.update(orders).set({ status: "cancelled" }).where(eq(orders.id, orderId));
+    await t.db
+      .update(orders)
+      .set({ status: "cancelled" })
+      .where(eq(orders.id, orderId));
     expect((await me()).bought).toEqual([]);
   });
 });
 
 describe("action", () => {
-  const actions = () => import("@/server/actions/town");
+  const actions = async () => ({
+    ...(await import("@/server/actions/town")),
+    ...(await import("@/server/actions/enter-town")),
+  });
   test("khách chưa đăng nhập: vào phố được, không có dữ liệu; các việc khác bị từ chối", async () => {
     auth.mockResolvedValue(null);
     const { enterTown, collectCrane, buyDecoration } = await actions();
-    expect((await enterTown({ guest: null, look: LOOK }))?.data).toEqual({ me: null });
-    expect((await collectCrane({ day: TODAY, spot: spots[0] }))?.serverError).toBe("Bạn cần đăng nhập");
-    expect((await buyDecoration({ id: "cactus" }))?.serverError).toBe("Bạn cần đăng nhập");
+    expect((await enterTown({ guest: null, look: LOOK }))?.data).toEqual({
+      me: null,
+    });
+    expect(
+      (await collectCrane({ day: TODAY, spot: spots[0] }))?.serverError,
+    ).toBe("Bạn cần đăng nhập");
+    expect((await buyDecoration({ id: "cactus" }))?.serverError).toBe(
+      "Bạn cần đăng nhập",
+    );
   });
 
   test("trả lại trạng thái mới; dữ liệu lạ bị từ chối", async () => {
     auth.mockResolvedValue({ user: { id: "u1", role: "user" } });
     const { enterTown, collectCrane, saveLook } = await actions();
-    expect((await enterTown({ guest: null, look: LOOK }))?.data).toMatchObject({ me: { cranes: 10 } });
-    expect((await collectCrane({ day: TODAY, spot: spots[0] }))?.data).toMatchObject({ me: { cranes: 11 } });
-    expect((await collectCrane({ day: "x", spot: 1000 }))?.validationErrors).toBeDefined();
+    expect((await enterTown({ guest: null, look: LOOK }))?.data).toMatchObject({
+      me: { cranes: 10 },
+    });
+    expect(
+      (await collectCrane({ day: TODAY, spot: spots[0] }))?.data,
+    ).toMatchObject({ me: { cranes: 11 } });
+    expect(
+      (await collectCrane({ day: "x", spot: 1000 }))?.validationErrors,
+    ).toBeDefined();
     expect((await saveLook({ look: "<b>" }))?.validationErrors).toBeDefined();
     await saveLook({ look: "bear:sun" });
     expect((await me()).look).toEqual({ character: "bear", outfit: "sun" });
@@ -244,7 +352,10 @@ describe("action", () => {
   test("database lỗi: báo chưa lưu được, không lộ chi tiết", async () => {
     auth.mockResolvedValue({ user: { id: "u1", role: "user" } });
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    holder.deps = { ...deps(), tx: () => Promise.reject(new Error("postgresql://user:secret@host")) };
+    holder.deps = {
+      ...deps(),
+      tx: () => Promise.reject(new Error("postgresql://user:secret@host")),
+    };
     const { collectCrane } = await actions();
     const answer = await collectCrane({ day: TODAY, spot: spots[0] });
     expect(answer?.serverError).toBe("Chưa lưu được. Bạn thử lại nhé.");
