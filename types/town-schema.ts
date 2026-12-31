@@ -51,8 +51,10 @@ export const SaveRoomSchema = z.object({
     wall: z
       .array(z.object({ id: z.string().max(40), slot: z.number() }))
       .max(50),
-    hidden: z.array(z.number()).max(500),
   }),
+});
+export const HideBoughtSchema = z.object({
+  hidden: z.array(z.number().int().positive()).max(500),
 });
 export const ShareRoomSchema = z.object({
   on: z.boolean(),

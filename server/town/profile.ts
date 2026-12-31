@@ -21,9 +21,16 @@ import { listRewards } from "./rewards";
 
 export type TownDeps = { db: Db; tx: RunTx; now: () => Date };
 /** A message that the visitor can read, or nothing when it worked. */
-export type Refusal = { error: string } | null;
+export type Refusal = {
+  error: string;
+  /** The browser shows a day that is over. */
+  stale?: true;
+} | null;
 
-const NEW_DAY = { error: "Sang ngày mới rồi. Phố có hạc và nhiệm vụ mới." };
+const NEW_DAY: Refusal = {
+  error: "Sang ngày mới rồi. Phố có hạc và nhiệm vụ mới.",
+  stale: true,
+};
 
 /** The first visit with an account: ten cranes to try the room. */
 async function ensureProfile(db: Db, userId: string, look: string | null) {
@@ -159,17 +166,38 @@ const listOwned = async (db: Db, userId: string) =>
       .where(eq(decorationsOwned.userId, userId))
   ).map(({ item }) => item);
 
-export async function saveRoom(
-  { db }: TownDeps,
+/**
+ * Changes one part of the saved room. The rest stays as it is in the database:
+ * another device can have changed it.
+ */
+const changeRoom = (
+  { tx }: TownDeps,
   userId: string,
-  layout: Layout,
-): Promise<void> {
-  const clean = cleanLayout(layout, await listOwned(db, userId));
-  await db
-    .update(townProfiles)
-    .set({ layout: clean })
-    .where(eq(townProfiles.userId, userId));
-}
+  change: (saved: Layout) => Layout,
+) =>
+  tx(async (db) => {
+    const [profile] = await db
+      .select({ layout: townProfiles.layout })
+      .from(townProfiles)
+      .where(eq(townProfiles.userId, userId))
+      .for("update");
+    if (!profile) return;
+    const owned = await listOwned(db, userId);
+    const next = change(cleanLayout(profile.layout, owned));
+    await db
+      .update(townProfiles)
+      .set({ layout: cleanLayout(next, owned) })
+      .where(eq(townProfiles.userId, userId));
+  });
+
+export const saveRoom = (
+  d: TownDeps,
+  userId: string,
+  room: Omit<Layout, "hidden">,
+) => changeRoom(d, userId, ({ hidden }) => ({ ...room, hidden }));
+
+export const hideBought = (d: TownDeps, userId: string, hidden: number[]) =>
+  changeRoom(d, userId, (saved) => ({ ...saved, hidden }));
 
 export const saveLook = ({ db }: TownDeps, userId: string, look: string) =>
   db

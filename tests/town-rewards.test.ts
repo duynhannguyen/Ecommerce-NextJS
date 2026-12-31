@@ -36,6 +36,7 @@ import { placeOrder } from "@/server/orders/place";
 import { releaseOrder } from "@/server/orders/release";
 import {
   claimReward,
+  listIssuedCodes,
   listMyCodes,
   listRewards,
   readRewardReport,
@@ -78,33 +79,27 @@ const quote = (userId: string | null, couponCode: string, quantity = 2) =>
 beforeAll(async () => {
   t = await createTestDb();
   holder.db = t.db;
-  await t.db
-    .insert(Product)
-    .values({
-      id: 1,
-      slug: "sach",
-      title: "Sách",
-      description: "",
-      price: 60000,
-    });
-  await t.db
-    .insert(productVariants)
-    .values({
-      id: 1,
-      productId: 1,
-      productType: "A",
-      color: "#000000",
-      stock: 50,
-    });
-  await t.db
-    .insert(variantsImages)
-    .values({
-      variantId: 1,
-      url: "https://utfs.io/f/1.jpg",
-      name: "a",
-      size: 1,
-      order: 0,
-    });
+  await t.db.insert(Product).values({
+    id: 1,
+    slug: "sach",
+    title: "Sách",
+    description: "",
+    price: 60000,
+  });
+  await t.db.insert(productVariants).values({
+    id: 1,
+    productId: 1,
+    productType: "A",
+    color: "#000000",
+    stock: 50,
+  });
+  await t.db.insert(variantsImages).values({
+    variantId: 1,
+    url: "https://utfs.io/f/1.jpg",
+    name: "a",
+    size: 1,
+    order: 0,
+  });
 });
 afterAll(() => t.close());
 beforeEach(async () => {
@@ -115,24 +110,20 @@ beforeEach(async () => {
   await t.db.delete(rewardClaims);
   await t.db.delete(discountCode);
   await t.db.delete(users);
-  await t.db
-    .update(rewardSettings)
-    .set({
-      active: false,
-      amount: 10000,
-      minOrder: 100000,
-      days: 14,
-      monthlyLimit: 100,
-    });
-  await t.db
-    .insert(users)
-    .values(
-      ["u1", "u2", "u3"].map((id) => ({
-        id,
-        email: `${id}@example.com`,
-        emailVerified: new Date(),
-      })),
-    );
+  await t.db.update(rewardSettings).set({
+    active: false,
+    amount: 10000,
+    minOrder: 100000,
+    days: 14,
+    monthlyLimit: 100,
+  });
+  await t.db.insert(users).values(
+    ["u1", "u2", "u3"].map((id) => ({
+      id,
+      email: `${id}@example.com`,
+      emailVerified: new Date(),
+    })),
+  );
 });
 
 describe("nhận mã", () => {
@@ -208,14 +199,12 @@ describe("nhận mã", () => {
     expect(await claim()).toMatchObject({
       error: expect.stringContaining("xác minh email"),
     });
-    await t.db
-      .insert(accounts)
-      .values({
-        userId: "u1",
-        type: "oauth",
-        provider: "google",
-        providerAccountId: "1",
-      });
+    await t.db.insert(accounts).values({
+      userId: "u1",
+      type: "oauth",
+      provider: "google",
+      providerAccountId: "1",
+    });
     expect(await claim()).toBeNull();
   });
 
@@ -315,7 +304,22 @@ describe("dùng mã", () => {
     expect(await place("u2", 110000)).toMatchObject({ ok: false });
     const placed = await place("u1", 110000);
     expect(placed).toMatchObject({ ok: true, amount: 110000 });
+    // Not paid yet: the code still belongs to the customer, for this order.
+    const { orderId } = placed as { orderId: number };
+    expect((await listMyCodes(t.db, "u1", now)).map((c) => c.code)).toEqual([
+      code,
+    ]);
+    expect((await listRewards(t.db, "u1", now))[0].state).toBe("got");
+    await t.db
+      .update(orders)
+      .set({ status: "paid" })
+      .where(eq(orders.id, orderId));
     expect(await listMyCodes(t.db, "u1", now)).toEqual([]);
+    expect((await listRewards(t.db, "u1", now))[0].state).toBe("used");
+    await t.db
+      .update(orders)
+      .set({ status: "awaiting_payment" })
+      .where(eq(orders.id, orderId));
     await releaseOrder(d, (placed as { orderId: number }).orderId, "cancelled");
     expect((await listMyCodes(t.db, "u1", now)).map((c) => c.code)).toEqual([
       code,
@@ -323,14 +327,12 @@ describe("dùng mã", () => {
   });
 
   test("mã riêng không hiện trên trang sản phẩm và không nằm trong danh sách mã chung", async () => {
-    await t.db
-      .insert(discountCode)
-      .values({
-        code: "CHUNG",
-        discountType: "Fixed",
-        discountAmount: 1000,
-        allProducts: true,
-      });
+    await t.db.insert(discountCode).values({
+      code: "CHUNG",
+      discountType: "Fixed",
+      discountAmount: 1000,
+      allProducts: true,
+    });
     const product = (await getProductBySlug(t.db, "sach"))!;
     expect(product.coupons.map((c) => c.code)).toEqual(["CHUNG"]);
     auth.mockResolvedValue({ user: { id: "ad", role: "admin" } });
@@ -426,6 +428,26 @@ test("mã thường không có đơn tối thiểu vẫn tính như cũ", () => 
       coupon: { ...coupon, minOrder: 20001 },
     }).discount,
   ).toBe(0);
+});
+
+test("admin thấy từng mã đã phát và tắt được mã đó", async () => {
+  await turnOn();
+  await walk("u1");
+  await claim();
+  const [issued] = await listIssuedCodes(t.db);
+  expect(issued).toMatchObject({
+    email: "u1@example.com",
+    milestone: "first-trip",
+    isActive: true,
+    used: false,
+  });
+  auth.mockResolvedValue({ user: { id: "ad", role: "admin" } });
+  const { toggleActiveCode } =
+    await import("@/server/actions/toggle-active-code");
+  await toggleActiveCode({ id: issued.id, status: true });
+  expect((await listIssuedCodes(t.db))[0].isActive).toBe(false);
+  expect(await listMyCodes(t.db, "u1", now)).toEqual([]);
+  expect((await quote("u1", issued.code)).discount).toBe(0);
 });
 
 describe("cài đặt của admin", () => {

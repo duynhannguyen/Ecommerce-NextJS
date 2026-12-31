@@ -10,11 +10,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import IssuedCodes from "@/components/town/issued-codes";
 import RewardSettings from "@/components/town/reward-settings";
 import { townStats } from "@/lib/town/visit";
 import { db } from "@/server";
 import { requireAdmin } from "@/server/require-admin";
-import { readRewardReport } from "@/server/town/rewards";
+import { listIssuedCodes, readRewardReport } from "@/server/town/rewards";
 import { listVisits } from "@/server/town/visits";
 
 export const metadata: Metadata = { title: "Phố 3D" };
@@ -34,9 +35,10 @@ export default async function TownPage() {
   await requireAdmin();
   const now = new Date();
   const since = new Date(now.getTime() - DAYS * 24 * 60 * 60_000);
-  const [visits, rewards] = await Promise.all([
+  const [visits, rewards, issued] = await Promise.all([
     listVisits(db, since),
     readRewardReport(db, now),
+    listIssuedCodes(db),
   ]);
   const { days, returnRate } = townStats(visits, now);
 
@@ -91,6 +93,7 @@ export default async function TownPage() {
         </>
       )}
       <RewardSettings rewards={rewards} />
+      <IssuedCodes codes={issued} />
     </div>
   );
 }

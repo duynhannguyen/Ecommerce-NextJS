@@ -39,6 +39,7 @@ const server = vi.hoisted(() => ({
   saveLook: vi.fn(async () => ({})),
   shareRoom: vi.fn(),
   claimReward: vi.fn(),
+  hideBought: vi.fn(),
 }));
 vi.mock("@/server/actions/enter-town", () => server);
 vi.mock("@/server/actions/town", () => server);
@@ -226,6 +227,55 @@ describe("khách đã đăng nhập", () => {
   });
 });
 
+describe("qua nửa đêm khi phố đang mở", () => {
+  const NEXT = "2027-01-03";
+  const midnight = () => vi.setSystemTime(new Date("2027-01-02T17:00:30Z"));
+
+  test("khách chưa đăng nhập: hạc cũ không được tính, có lời báo ngày mới", async () => {
+    server.enterTown.mockImplementation(says(null));
+    await enter();
+    midnight();
+    await pick(spots[0]);
+    expect(spotsOf(useMe.getState())).toEqual([]);
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining("ngày mới"));
+    midnight();
+  });
+
+  test("món của hôm qua không làm xong nhiệm vụ hôm nay", async () => {
+    server.enterTown.mockImplementation(says(null));
+    await enter();
+    midnight();
+    expect(await foundIt("p1")).toBe(false);
+    expect(questDone(useMe.getState())).toBe(false);
+  });
+
+  test("mất mạng đúng lúc sang ngày: lần sau vẫn thử lại tới khi có ngày mới", async () => {
+    server.enterTown.mockImplementation(says(account()));
+    await enter();
+    midnight();
+    server.enterTown.mockRejectedValue(new Error("offline"));
+    checkDay();
+    await act(async () => {});
+    expect(useMe.getState().me!.day).toBe(TODAY);
+    server.enterTown.mockImplementation(says(account({ day: NEXT })));
+    checkDay();
+    await act(async () => {});
+    expect(useMe.getState().me!.day).toBe(NEXT);
+  });
+
+  test("server báo sang ngày mới thì phố tự tải ngày mới", async () => {
+    useMe.setState({ me: account() });
+    server.collectCrane.mockResolvedValue({
+      data: { error: "Sang ngày mới rồi.", stale: true },
+    });
+    server.enterTown.mockImplementation(says(account({ day: NEXT })));
+    await pick(spots[0]);
+    await act(async () => {});
+    expect(useMe.getState().me!.day).toBe(NEXT);
+  });
+});
+
 test("nút Đây rồi chỉ có khi khách đang tìm đúng món đó", async () => {
   useMe.setState({ me: null });
   await show(createElement(ProductPanel, { product: product(1) }));
@@ -280,6 +330,11 @@ describe("trang trí phòng", () => {
     expect(cactus()).toMatchObject({ col: col - 1, row: row - 1 });
     await key("KeyR");
     expect(cactus()!.turn).toBe(1);
+    button("Cất đi").focus();
+    await press(button("Cất đi"));
+    expect(cactus()).toBeUndefined();
+    expect(document.activeElement!.id).toBe("decorate-title");
+    await press(card("Xương rồng"));
     await key("Delete");
     expect(cactus()).toBeUndefined();
   });
@@ -330,15 +385,13 @@ test("ẩn một món đã mua", async () => {
     kind: "book" as const,
   }));
   useMe.setState({ me: account({ bought }) });
-  server.saveRoom.mockImplementation(says(account({ bought })));
+  server.hideBought.mockImplementation(says(account({ bought })));
   await show(createElement(BoughtPanel));
   await press(
     document.querySelectorAll<HTMLElement>("input[type=checkbox]")[1],
   );
   await press(button("Lưu"));
-  expect(server.saveRoom).toHaveBeenCalledWith({
-    layout: { ...EMPTY_LAYOUT, hidden: [2] },
-  });
+  expect(server.hideBought).toHaveBeenCalledWith({ hidden: [2] });
 });
 
 test("chia sẻ: mặc định riêng tư và không hiện tên, hàng đã mua", async () => {
@@ -361,6 +414,42 @@ test("chia sẻ: mặc định riêng tư và không hiện tên, hàng đã mua
   expect(link.value).toMatch(/\/rooms\/abcdefghijklmnop$/);
   await press(button("Tắt chia sẻ"));
   expect(server.shareRoom.mock.lastCall![0].on).toBe(false);
+});
+
+test("đang có link thì đổi lựa chọn là lưu ngay; lưu lỗi thì trở lại như cũ", async () => {
+  const share = { code: "abcdefghijklmnop", showName: false, showBought: true };
+  useMe.setState({ me: account({ share }) });
+  await show(createElement(SharePanel));
+  const boxes = () =>
+    document.querySelectorAll<HTMLInputElement>("input[type=checkbox]");
+  server.shareRoom.mockRejectedValueOnce(new Error("offline"));
+  await press(boxes()[1]);
+  expect(boxes()[1].checked).toBe(true);
+  server.shareRoom.mockImplementation(
+    says(account({ share: { ...share, showBought: false } })),
+  );
+  await press(boxes()[1]);
+  expect(server.shareRoom).toHaveBeenLastCalledWith({
+    on: true,
+    showName: false,
+    showBought: false,
+  });
+  expect(boxes()[1].checked).toBe(false);
+});
+
+test("nút tự biến mất thì focus ở lại gần đó", async () => {
+  useMe.setState({ me: account({ cranes: 5 }) });
+  server.buyDecoration.mockImplementation(
+    says(account({ cranes: 0, owned: ["cactus"] })),
+  );
+  await show(createElement(DecorationShop));
+  const buyButton = button("Đổi 5 hạc lấy Xương rồng");
+  buyButton.focus();
+  await press(buyButton);
+  await vi.waitFor(() =>
+    expect(document.activeElement!.tagName).toBe("LI"),
+  );
+  expect(document.activeElement!.textContent).toContain("Xương rồng");
 });
 
 test("quà tặng: đủ điều kiện thì có nút nhận, nhận xong thấy mã và hạn dùng", async () => {

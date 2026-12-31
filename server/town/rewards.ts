@@ -1,6 +1,6 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import { and, asc, count, eq, gt, gte, isNotNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, isNotNull } from "drizzle-orm";
 import { isCouponUsable } from "@/lib/pricing/coupon";
 import { vnDay } from "@/lib/town/day";
 import { hasFullCollection } from "@/lib/town/decorations";
@@ -18,6 +18,8 @@ import {
   craneClaims,
   decorationsOwned,
   discountCode,
+  discountCodeOrder,
+  orders,
   questClaims,
   rewardClaims,
   rewardSettings,
@@ -142,7 +144,31 @@ export const claimReward = (
     return null;
   });
 
-const toCode = (row: typeof discountCode.$inferSelect): RewardCode => ({
+/** Codes that wait in an order that this customer did not pay yet. */
+async function heldCodes(db: Db, userId: string): Promise<Set<string>> {
+  const rows = await db
+    .select({ id: discountCodeOrder.discountCodeId })
+    .from(discountCodeOrder)
+    .innerJoin(orders, eq(orders.id, discountCodeOrder.orderId))
+    .where(
+      and(
+        eq(orders.userId, userId),
+        eq(orders.status, "awaiting_payment"),
+        eq(orders.couponHeld, true),
+      ),
+    );
+  return new Set(rows.map(({ id }) => id));
+}
+
+type CodeRow = typeof discountCode.$inferSelect;
+/** The same answer as the checkout: an unpaid order does not use the code. */
+const isMine = (row: CodeRow, held: Set<string>, now: Date) =>
+  isCouponUsable(
+    { ...row, uses: (row.uses ?? 0) - (held.has(row.id) ? 1 : 0) },
+    now,
+  );
+
+const toCode = (row: CodeRow): RewardCode => ({
   code: row.code,
   amount: row.discountAmount,
   minOrder: row.minOrder ?? 0,
@@ -161,6 +187,7 @@ export async function listRewards(
     .from(rewardClaims)
     .leftJoin(discountCode, eq(discountCode.id, rewardClaims.codeId))
     .where(eq(rewardClaims.userId, userId));
+  const held = await heldCodes(db, userId);
   const rewards: Reward[] = [];
   for (const milestone of MILESTONES) {
     const setting = settings.find((row) => row.milestone === milestone);
@@ -169,7 +196,7 @@ export async function listRewards(
     const offer = { milestone, amount, minOrder, days };
     const claim = claims.find((row) => row.milestone === milestone);
     if (claim) {
-      const usable = !!claim.code && isCouponUsable(claim.code, now);
+      const usable = !!claim.code && isMine(claim.code, held, now);
       rewards.push({
         ...offer,
         state: usable ? "got" : "used",
@@ -194,8 +221,9 @@ export async function listMyCodes(
     .from(discountCode)
     .where(eq(discountCode.ownerId, userId))
     .orderBy(asc(discountCode.expiresAt));
+  const held = await heldCodes(db, userId);
   return rows
-    .filter((row) => row.expiresAt && isCouponUsable(row, now))
+    .filter((row) => row.expiresAt && isMine(row, held, now))
     .map(toCode);
 }
 
@@ -236,6 +264,29 @@ export async function readRewardReport(
     return { ...setting, month: of(month), total: of(total), used: of(used) };
   });
 }
+
+const ISSUED_SHOWN = 50;
+
+/** The newest codes, so that the owner can stop one. */
+export async function listIssuedCodes(db: Db) {
+  const rows = await db
+    .select({
+      id: discountCode.id,
+      code: discountCode.code,
+      milestone: rewardClaims.milestone,
+      email: users.email,
+      createdAt: rewardClaims.createdAt,
+      isActive: discountCode.isActive,
+      uses: discountCode.uses,
+    })
+    .from(rewardClaims)
+    .innerJoin(discountCode, eq(discountCode.id, rewardClaims.codeId))
+    .innerJoin(users, eq(users.id, rewardClaims.userId))
+    .orderBy(desc(rewardClaims.createdAt))
+    .limit(ISSUED_SHOWN);
+  return rows.map(({ uses, ...row }) => ({ ...row, used: (uses ?? 0) > 0 }));
+}
+export type IssuedCode = Awaited<ReturnType<typeof listIssuedCodes>>[number];
 
 export const saveRewardSetting = (
   db: Db,

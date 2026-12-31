@@ -11,6 +11,7 @@ import {
 import { claimReward } from "@/server/actions/town";
 import { send, useMe } from "../me";
 import { useTown } from "../store";
+import { keepFocus } from "./keep-focus";
 import TownDialog from "./town-dialog";
 
 const NOTHING: Reward[] = [];
@@ -22,7 +23,7 @@ function Card({ reward }: { reward: Reward }) {
   const { milestone, state, code, amount, minOrder, days } = reward;
   const { amount: off, minOrder: from } = code ?? { amount, minOrder };
   return (
-    <li className="space-y-2 rounded-tile bg-secondary p-4 text-sm">
+    <li className="space-y-2 rounded-tile bg-secondary p-4 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <h3 className="font-display text-base font-bold">
         {MILESTONE_NAMES[milestone]}
       </h3>
@@ -41,11 +42,13 @@ function Card({ reward }: { reward: Reward }) {
             type="button"
             variant="sun"
             aria-disabled={busy}
-            onClick={async () => {
-              if (await send(() => claimReward({ milestone }))) {
-                toast.success("Bạn đã nhận mã.");
-              }
-            }}
+            onClick={({ currentTarget }) =>
+              keepFocus(currentTarget, async () => {
+                if (await send(() => claimReward({ milestone }))) {
+                  toast.success("Bạn đã nhận mã.");
+                }
+              })
+            }
           >
             Nhận mã
           </Button>

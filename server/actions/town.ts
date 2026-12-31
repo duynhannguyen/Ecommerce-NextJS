@@ -11,6 +11,7 @@ import {
   ClaimRewardSchema,
   CollectCraneSchema,
   FinishQuestSchema,
+  HideBoughtSchema,
   SaveLookSchema,
   SaveRoomSchema,
   ShareRoomSchema,
@@ -40,6 +41,12 @@ const saveRoom = userAction
     answer(userId, () => town.saveRoom(townDeps, userId, layout)),
   );
 
+const hideBought = userAction
+  .schema(HideBoughtSchema)
+  .action(({ parsedInput: { hidden }, ctx: { userId } }) =>
+    answer(userId, () => town.hideBought(townDeps, userId, hidden)),
+  );
+
 const saveLook = userAction
   .schema(SaveLookSchema)
   .action(async ({ parsedInput: { look }, ctx: { userId } }) => {
@@ -63,6 +70,7 @@ export { buyDecoration };
 export { claimReward };
 export { collectCrane };
 export { finishQuest };
+export { hideBought };
 export { saveLook };
 export { saveRoom };
 export { shareRoom };

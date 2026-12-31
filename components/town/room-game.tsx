@@ -3,11 +3,12 @@
 import { Canvas } from "@react-three/fiber";
 import { useTheme } from "next-themes";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import ThemeToggle from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { HOME, homeBoxes } from "@/lib/town/home";
-import { type Vec2 } from "@/lib/town/shelves";
+import { TOWN } from "@/lib/town/map";
+import type { Vec2 } from "@/lib/town/shelves";
 import type { SharedRoom } from "@/server/town/share";
 import { roomTitle } from "./room-loader";
 import FollowCamera from "./scene/follow-camera";
@@ -39,8 +40,12 @@ export default function RoomGame({
     [layout],
   );
   const position = useRef<Vec2>(HOME.entry);
-  // Before the first drawing: the town may have left the visitor elsewhere.
-  useState(() => useTown.getState().go({ kind: "home" }, HOME.entry));
+  // The town keeps its place in the same store: it starts on the square then.
+  useLayoutEffect(() => {
+    const { go } = useTown.getState();
+    go({ kind: "home" }, HOME.entry);
+    return () => go({ kind: "street" }, TOWN.spawn);
+  }, []);
 
   return (
     <>

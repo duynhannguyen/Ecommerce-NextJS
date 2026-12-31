@@ -5,6 +5,7 @@ import { COLLECTIONS, inCollection } from "@/lib/town/decorations";
 import { buy, cranesOf, useMe } from "../me";
 import { useTown } from "../store";
 import DecorationPicture from "./decoration-picture";
+import { keepFocus } from "./keep-focus";
 import TownDialog from "./town-dialog";
 
 const NOTHING: string[] = [];
@@ -40,7 +41,7 @@ export default function DecorationShop() {
                 return (
                   <li
                     key={item.id}
-                    className="flex items-center gap-3 rounded-tile border p-2"
+                    className="flex items-center gap-3 rounded-tile border p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <DecorationPicture item={item} />
                     <div className="min-w-0 flex-1 space-y-1">
@@ -62,7 +63,9 @@ export default function DecorationShop() {
                           className="min-h-11"
                           aria-label={`Đổi ${item.price} hạc lấy ${item.name}`}
                           aria-disabled={busy}
-                          onClick={() => buy(item.id)}
+                          onClick={({ currentTarget }) =>
+                            keepFocus(currentTarget, () => buy(item.id))
+                          }
                         >
                           Đổi {item.price} hạc
                         </Button>

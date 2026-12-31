@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { EMPTY_LAYOUT } from "@/lib/town/home";
 import type { BoughtThing } from "@/lib/town/me";
 import { DESK_PLACES, SHELF_PLACES } from "@/lib/town/show";
-import { keepRoom, useMe } from "../me";
+import { hideBought } from "@/server/actions/town";
+import { send, useMe } from "../me";
 import { useTown } from "../store";
 import TownDialog from "./town-dialog";
 
@@ -71,7 +72,7 @@ export default function BoughtPanel() {
         className="w-full"
         aria-disabled={busy}
         onClick={async () => {
-          if (await keepRoom({ ...layout, hidden })) close();
+          if (await send(() => hideBought({ hidden }))) close();
         }}
       >
         {busy ? "Đang lưu…" : "Lưu"}

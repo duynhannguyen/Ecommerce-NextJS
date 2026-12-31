@@ -104,7 +104,7 @@ export const cranesOf = ({ me, local }: MeState) =>
 
 type Answer =
   | {
-      data?: { me?: TownMe | null; error?: string };
+      data?: { me?: TownMe | null; error?: string; stale?: boolean };
       serverError?: string;
       validationErrors?: unknown;
     }
@@ -125,15 +125,22 @@ export async function send(call: () => Promise<Answer>): Promise<boolean> {
     useMe.setState({ me: answer.data.me });
     return true;
   }
+  // The clock of this browser can be behind the server.
+  if (answer?.data?.stale) void enter();
   toast.error(answer?.data?.error ?? answer?.serverError ?? OFFLINE);
   return false;
 }
+
+let entering: Promise<void> | undefined;
 
 /**
  * Asks who the visitor is, and gives the server what a guest did today. Call it
  * at each entry: the visitor can come back from the sign-in.
  */
-export async function enter(): Promise<void> {
+export const enter = (): Promise<void> =>
+  (entering ??= askWho().finally(() => (entering = undefined)));
+
+async function askWho(): Promise<void> {
   const local = savedDay();
   useMe.setState({ local });
   const { spots, found, day } = local;
@@ -160,18 +167,28 @@ export async function enter(): Promise<void> {
   if (latest.found && !found) await foundIt(latest.found);
 }
 
-/** After midnight there are new cranes and a new quest. */
-export function checkDay(): void {
+/**
+ * After midnight there are new cranes and a new quest. True when the day just
+ * changed: what the visitor pressed belongs to the old one. Without a network
+ * the next call asks the server again.
+ */
+export function checkDay(): boolean {
   const { local, me } = useMe.getState();
-  if (local.day === vnDay(new Date())) return;
+  const today = vnDay(new Date());
+  if (me && me.day !== today) void enter();
+  if (local.day === today) return false;
   setLocal(newDay());
-  if (me) void enter();
+  return true;
 }
 
+const NEW_DAY = "Sang ngày mới rồi. Phố có hạc và nhiệm vụ mới.";
 const SIGN_IN_HINT = "Đăng nhập trong hôm nay để giữ hạc nhé.";
 
 export async function pick(spot: number): Promise<void> {
-  checkDay();
+  if (checkDay()) {
+    toast(NEW_DAY);
+    return;
+  }
   const { me, local } = useMe.getState();
   if (spotsOf(useMe.getState()).includes(spot)) return;
   if (me) {
@@ -192,7 +209,10 @@ export const acceptQuest = () => setLocal({ accepted: true });
 
 /** The visitor shows the right product. True when it counts. */
 export async function foundIt(slug: string): Promise<boolean> {
-  checkDay();
+  if (checkDay()) {
+    toast(NEW_DAY);
+    return false;
+  }
   const { me } = useMe.getState();
   if (questDone(useMe.getState())) return true;
   if (me) {

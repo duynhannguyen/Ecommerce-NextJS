@@ -61,6 +61,9 @@ const WRITERS: Record<string, Writer> = {
   "server/orders/place.ts update productVariants x1": HELD,
   "server/orders/release.ts update discountCode x1": RELEASED,
   "server/orders/release.ts update productVariants x1": RELEASED,
+  "server/town/rewards.ts insert discountCode x1": {
+    reason: "The code has an owner, so no page of the shop shows it.",
+  },
 };
 
 const WRITE =

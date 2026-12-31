@@ -67,28 +67,24 @@ beforeAll(async () => {
       categoryId: id > 10 ? 2 : 1,
     })),
   );
-  await t.db
-    .insert(productVariants)
-    .values(
-      ids.map((id) => ({
-        id,
-        productId: id,
-        productType: "A",
-        color: "#000000",
-        stock: 5,
-      })),
-    );
-  await t.db
-    .insert(variantsImages)
-    .values(
-      ids.map((id) => ({
-        variantId: id,
-        url: `https://utfs.io/f/${id}.jpg`,
-        name: "a",
-        size: 1,
-        order: 0,
-      })),
-    );
+  await t.db.insert(productVariants).values(
+    ids.map((id) => ({
+      id,
+      productId: id,
+      productType: "A",
+      color: "#000000",
+      stock: 5,
+    })),
+  );
+  await t.db.insert(variantsImages).values(
+    ids.map((id) => ({
+      variantId: id,
+      url: `https://utfs.io/f/${id}.jpg`,
+      name: "a",
+      size: 1,
+      order: 0,
+    })),
+  );
 });
 afterAll(() => t.close());
 beforeEach(async () => {
@@ -241,6 +237,21 @@ describe("đồ trang trí và phòng", () => {
     const saved = (await me()).layout;
     expect(saved.floor.map(({ id }) => id)).toEqual(["cactus"]);
     expect((await me("u2")).layout).toEqual(EMPTY_LAYOUT);
+  });
+
+  test("ẩn món đã mua không ghi đè cách xếp phòng, và ngược lại", async () => {
+    await enter();
+    await give(100);
+    await town.buyDecoration(deps(), "u1", "cactus");
+    // Two devices: each one knows only its own change.
+    await town.saveRoom(deps(), "u1", firstPlace(EMPTY_LAYOUT, "cactus")!);
+    await town.hideBought(deps(), "u1", [7, 7, 9]);
+    expect((await me()).layout).toMatchObject({
+      floor: [{ id: "cactus" }],
+      hidden: [7, 9],
+    });
+    await town.saveRoom(deps(), "u1", EMPTY_LAYOUT);
+    expect((await me()).layout).toEqual({ ...EMPTY_LAYOUT, hidden: [7, 9] });
   });
 });
 

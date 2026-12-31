@@ -4,7 +4,9 @@ import { act } from "react-dom/test-utils";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { useTown } from "@/components/town/store";
 import TownLoader from "@/components/town/town-loader";
+import { TOWN } from "@/lib/town/map";
 import { assignShops } from "@/lib/town/shops";
 import { revalidateBanners, revalidateCatalog } from "@/server/catalog/revalidate";
 import { cat, product } from "./helpers/town";
@@ -17,6 +19,7 @@ vi.mock("@/components/town/town-game", () => ({
     return createElement("div", { id: "game" });
   },
 }));
+vi.mock("@react-three/fiber", () => ({ Canvas: () => null, useFrame: () => {}, useThree: () => null }));
 const revalidatePath = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ revalidatePath }));
 
@@ -110,6 +113,27 @@ test("lỗi trong phần 3D hiện lời báo, không làm hỏng trang", async 
   await show();
   failed();
   expect(isInert()).toEqual([false, false]);
+});
+
+test("rời phòng của bạn bè rồi vào phố thì đứng ở quảng trường", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const { default: RoomGame } = await import("@/components/town/room-game");
+  const room = {
+    name: null,
+    look: { character: "fox", outfit: "sun" },
+    layout: { paint: null, floor: [], wall: [] },
+    shown: { books: [], things: [] },
+  } as const;
+  await act(async () =>
+    root.render(
+      createElement(RoomGame, { room: room as any, onLost: () => {} }),
+    ),
+  );
+  expect(useTown.getState().scene).toEqual({ kind: "home" });
+  await act(async () => root.render(null));
+  expect(useTown.getState().scene).toEqual({ kind: "street" });
+  expect(useTown.getState().at).toEqual(TOWN.spawn);
+  vi.unstubAllGlobals();
 });
 
 test("lưu sản phẩm hoặc banner thì làm mới cả /town", () => {

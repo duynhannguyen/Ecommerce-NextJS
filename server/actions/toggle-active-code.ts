@@ -24,6 +24,8 @@ const toggleActiveCode = adminAction
         .where(eq(discountCode.id, id))
         .returning();
       revalidatePath("/dashboard/coupon");
+      // The codes that customers earned in town.
+      revalidatePath("/dashboard/town");
       // The product pages list the coupons.
       revalidatePath("/product/[slug]", "page");
       return { success: `Đã ${status ? "tắt" : "bật"} mã ${data[0].code}.` };

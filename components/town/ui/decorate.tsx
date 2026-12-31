@@ -99,6 +99,8 @@ export default function Decorate() {
   const spin = () => tell(rotate(), `Đã xoay ${chosen?.name}.`);
   const putAway = () => {
     store();
+    // The tools of this thing are gone.
+    heading.current?.focus();
     setMessage(`Đã cất ${chosen?.name}.`);
   };
   const save = async () => {

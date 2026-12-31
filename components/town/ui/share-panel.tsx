@@ -44,13 +44,18 @@ export default function SharePanel() {
   const open = useTown((state) => state.open);
   const share = useMe((state) => state.me?.share ?? PRIVATE);
   const busy = useMe((state) => state.busy);
-  const [showName, setShowName] = useState(share.showName);
-  const [showBought, setShowBought] = useState(share.showBought);
+  /** Choices for a room that has no link yet. */
+  const [wanted, setWanted] = useState(share);
   const url = share.code && `${window.location.origin}/rooms/${share.code}`;
-  const changed =
-    showName !== share.showName || showBought !== share.showBought;
-  const save = (on: boolean) =>
-    send(() => shareRoom({ on, showName, showBought }));
+  const { showName, showBought } = share.code ? share : wanted;
+  const save = (on: boolean, change: Partial<Share> = {}) =>
+    send(() => shareRoom({ on, showName, showBought, ...change }));
+  // With a link, a choice counts at once: closing the dialog must not leave
+  // something public that looks private.
+  const choose = (change: Partial<Share>) => {
+    setWanted({ showName, showBought, ...change, code: null });
+    if (share.code) void save(true, change);
+  };
 
   return (
     <TownDialog
@@ -66,13 +71,13 @@ export default function SharePanel() {
         label="Hiện tên của bạn"
         hint="Khi tắt, người xem không biết phòng của ai."
         checked={showName}
-        onChange={setShowName}
+        onChange={(on) => choose({ showName: on })}
       />
       <Choice
         label="Hiện sách và đồ tôi đã mua"
         hint="Khi tắt, kệ và bàn trống với người xem. Giá và ngày mua không bao giờ hiện."
         checked={showBought}
-        onChange={setShowBought}
+        onChange={(on) => choose({ showBought: on })}
       />
       {url ? (
         <>
@@ -98,15 +103,6 @@ export default function SharePanel() {
             </Button>
           </div>
           <div className="flex flex-wrap gap-2">
-            {changed && (
-              <Button
-                type="button"
-                aria-disabled={busy}
-                onClick={() => save(true)}
-              >
-                Lưu thay đổi
-              </Button>
-            )}
             <Button
               type="button"
               variant="outline"
