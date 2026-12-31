@@ -1,7 +1,8 @@
 import "server-only";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
 import {
   computeQuote,
+  isFreeQuote,
   type CartLineInput,
   type Quote,
   type QuoteCoupon,
@@ -21,6 +22,7 @@ import {
 } from "../schema";
 
 const COUPON_NOT_USABLE = "Mã không dùng được hoặc đã hết hạn";
+const FREE_ORDER_USED = "Bạn đã dùng mã này cho một đơn 0 ₫ rồi.";
 
 /** What the customer's unpaid order already took out of stock and coupon uses. */
 type OwnHold = { stock: Map<number, number>; couponIds: Set<string> };
@@ -138,6 +140,33 @@ async function loadCoupon(
 }
 
 /**
+ * One free order for each customer and code. Without this a code with no limit
+ * gives everything away, one cart after the other.
+ */
+export async function hadFreeOrder(
+  db: Db,
+  userId: string,
+  couponId: string,
+  exceptOrderId?: number
+): Promise<boolean> {
+  const found = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .innerJoin(discountCodeOrder, eq(discountCodeOrder.orderId, orders.id))
+    .where(
+      and(
+        eq(orders.userId, userId),
+        eq(orders.amount, 0),
+        notInArray(orders.status, ["cancelled", "expired"]),
+        eq(discountCodeOrder.discountCodeId, couponId),
+        exceptOrderId === undefined ? undefined : ne(orders.id, exceptOrderId)
+      )
+    )
+    .limit(1);
+  return found.length > 0;
+}
+
+/**
  * Prices a cart from the database. Read only, so it also runs inside a
  * transaction. Queries run one at a time: a transaction has one connection.
  */
@@ -158,10 +187,20 @@ export async function loadQuote(
     ? await loadCoupon(db, couponCode!, hold, now)
     : null;
 
-  return computeQuote({
+  const quote = computeQuote({
     lines,
     variants,
     coupon,
     couponError: wantsCoupon && !coupon ? COUPON_NOT_USABLE : null,
   });
+  if (
+    userId &&
+    coupon &&
+    isFreeQuote(quote) &&
+    (await hadFreeOrder(db, userId, coupon.id))
+  ) {
+    const couponError = FREE_ORDER_USED;
+    return computeQuote({ lines, variants, coupon: null, couponError });
+  }
+  return quote;
 }

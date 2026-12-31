@@ -164,6 +164,60 @@ test("hai yêu cầu cùng lúc chỉ tạo một đơn 0 ₫", async () => {
   expect(await uses()).toBe(1);
 });
 
+const USED = "Bạn đã dùng mã này cho một đơn 0 ₫ rồi.";
+const other = { name: "An", phone: "0900000000", address: "2 Lê Lợi" };
+
+test("mỗi tài khoản chỉ có một đơn 0 ₫ cho mỗi mã, kể cả khi đổi giỏ", async () => {
+  await placed();
+  const again = await place({ shipping: other });
+  expect(again).toMatchObject({
+    ok: false,
+    quote: { coupon: null, couponError: USED, discount: 0, total: 17000 },
+  });
+  expect(await allOrders()).toHaveLength(1);
+  expect(await uses()).toBe(1);
+  expect((await placed({ userId: "u2" })).amount).toBe(0);
+});
+
+test("đơn 0 ₫ bị hủy thì dùng lại mã được", async () => {
+  const { orderId } = await placed();
+  await changeOrderStatus(d, orderId, "cancelled");
+  expect((await placed({ shipping: other })).amount).toBe(0);
+});
+
+test("đã có đơn 0 ₫ thì mã vẫn giảm được một phần cho đơn khác", async () => {
+  await t.db
+    .update(discountCode)
+    .set({ discountType: "Fixed", discountAmount: 17000 })
+    .where(eq(discountCode.code, "FREE"));
+  await placed();
+  const lines = [{ variantId: shop.variants.sach, quantity: 1 }];
+  expect(await placed({ lines, expectedTotal: 73000 })).toMatchObject({
+    amount: 73000,
+  });
+});
+
+test("hai yêu cầu cùng lúc với hai giỏ khác nhau chỉ có một đơn 0 ₫", async () => {
+  let pending = true;
+  d = {
+    ...d,
+    tx: async (fn) => {
+      if (pending) {
+        pending = false;
+        await placed();
+      }
+      return t.tx(fn);
+    },
+  };
+  expect(await place({ shipping: other })).toMatchObject({
+    ok: false,
+    message: USED,
+  });
+  expect(await allOrders()).toHaveLength(1);
+  expect(await stock()).toBe(8);
+  expect(await uses()).toBe(1);
+});
+
 test("đơn đang chờ trả tiền được thay bằng đơn 0 ₫", async () => {
   const waiting = await placed({ couponCode: null, expectedTotal: 17000 });
   await placed();

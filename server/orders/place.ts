@@ -11,7 +11,7 @@ import {
   productVariants,
 } from "../schema";
 import type { OrderDeps } from "./deps";
-import { loadQuote } from "./load-quote";
+import { hadFreeOrder, loadQuote } from "./load-quote";
 import { logFailure } from "./log-failure";
 import { releaseExpiredOrders, releaseOrder } from "./release";
 import { settlePayment } from "./settle";
@@ -202,6 +202,10 @@ function createHeldOrder(
       const db = { db: tx, now: () => now };
       const other = await findJustPaid(db, input.userId, fingerprint, order.id);
       if (other) throw new PaidTwice(other.id);
+      const { userId } = input;
+      if (await hadFreeOrder(tx, userId, quote.coupon!.id, order.id)) {
+        throw new HoldFailed("coupon");
+      }
     }
 
     return { id: order.id, expiresAt, taken: takenFrom };
