@@ -62,8 +62,9 @@ export default function TownGame({
 
   useEffect(() => {
     rememberTown();
-    // Back from another page: the shop can be gone by now.
-    const { scene, go } = useTown.getState();
+    // Back from another page: the panel is old, and the shop can be gone.
+    const { scene, go, open: show } = useTown.getState();
+    show(null);
     if (
       scene.kind === "shop" &&
       !shops.some(({ key }) => key === scene.shopKey)

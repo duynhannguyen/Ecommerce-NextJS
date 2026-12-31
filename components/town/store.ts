@@ -57,7 +57,9 @@ export const useTown = create<TownState>()((set) => ({
   panel: null,
   near: null,
   go: (scene, at, facing = Math.PI) =>
-    set({ scene, at, facing, panel: null, near: null }),
+    // A copy: the player looks for a new object, and two rooms can have the
+    // same place.
+    set({ scene, at: { ...at }, facing, panel: null, near: null }),
   open: (panel) => set({ panel }),
   setNear: (near) => set({ near }),
 }));

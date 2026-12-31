@@ -230,8 +230,13 @@ test("vào tiệm, ra phố, sang phòng: đúng cảnh và đúng chỗ", async
   const { getState } = useTown;
   use({ kind: "shop", shopKey: "sach", name: "Sách" });
   expect(getState().scene).toEqual({ kind: "shop", shopKey: "sach", room: 0 });
+  const { at: entered } = getState();
   use({ kind: "room", room: 1 });
   expect(getState().scene).toMatchObject({ room: 1 });
+  // The player moves only when the place is a new object: it is the same place
+  // in every room.
+  expect(getState().at).toEqual(entered);
+  expect(getState().at).not.toBe(entered);
   use({ kind: "exit", room: 1 });
   expect(getState().scene).toMatchObject({ room: 0 });
   use({ kind: "exit", room: 0 });

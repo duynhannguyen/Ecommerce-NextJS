@@ -34,6 +34,20 @@ test("khi hết chỗ, tiệm chưa có hàng nhường chỗ cho tiệm có hà
   expect(shops.map((shop) => shop.key)).toEqual(slugs.slice(1));
 });
 
+test("còn chỗ thì tiệm chưa có hàng vẫn mở, theo thứ tự của menu", () => {
+  const slugs = Array.from({ length: 8 }, (_, i) => `c${i}`);
+  // c2 and c5 are empty: one of them still gets the seventh place.
+  const full = slugs.filter((slug) => slug !== "c2" && slug !== "c5");
+  const shops = assignShops(
+    slugs.map(cat),
+    full.map((slug, i) => product(i + 1, slug)),
+  );
+  expect(shops.map((shop) => shop.key)).toEqual(
+    slugs.filter((slug) => slug !== "c5"),
+  );
+  expect(shops.map((shop) => shop.plot)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+});
+
 test("hàng không có danh mục vào Tiệm tạp hóa ở chỗ cuối", () => {
   expect(assignShops([], [product(1, null)])).toMatchObject([
     {

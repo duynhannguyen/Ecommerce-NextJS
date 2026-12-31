@@ -1,21 +1,39 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { cartCount, useCartStore } from "@/lib/client-store";
 import { createVisitClock, MAX_ADDED } from "@/lib/town/visit";
 
 const EVERY_MS = 60_000;
+/** Away for longer than this is a new stay. A look at a product page is not. */
+const PAUSE_MS = 30 * 60_000;
 
-/** Tells the shop how long the visitor stays. A failure stays silent. */
-export function useVisit() {
-  const visit = useRef<{ id: string; clock: ReturnType<typeof createVisitClock>; added: number }>();
+type Stay = {
+  id: string;
+  clock: ReturnType<typeof createVisitClock>;
+  added: number;
+  leftAt: number;
+};
+/** Not in the component: the town goes away while a product page is open. */
+let last: Stay | undefined;
 
-  useEffect(() => {
-    // Only in a secure context, as on the real site and on localhost.
-    if (!crypto.randomUUID) return;
-    const stay = (visit.current ??= {
+function currentStay(): Stay {
+  const now = Date.now();
+  if (!last || now - last.leftAt > PAUSE_MS) {
+    last = {
       id: crypto.randomUUID(),
       clock: createVisitClock(),
       added: 0,
-    });
+      leftAt: now,
+    };
+  }
+  return last;
+}
+
+/** Tells the shop how long the visitor stays. A failure stays silent. */
+export function useVisit() {
+  useEffect(() => {
+    // Only in a secure context, as on the real site and on localhost.
+    if (!crypto.randomUUID) return;
+    const stay = currentStay();
     const { clock } = stay;
 
     const send = () => {
@@ -49,6 +67,7 @@ export function useVisit() {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
       unsubscribe();
+      stay.leftAt = Date.now();
       clock.hide(Date.now());
       send();
     };

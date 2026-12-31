@@ -4,6 +4,7 @@ import {
   keyVector,
   move,
   RADIUS,
+  walkTo,
   worldDirection,
   type World,
 } from "@/lib/town/movement";
@@ -37,6 +38,26 @@ test("không ra khỏi biên", () => {
     -10 + RADIUS,
     2,
   );
+});
+
+test("bấm sát tường hay trong tường thì đứng ngoài, và vẫn đi ra được", () => {
+  const target = { x: 0.9, z: 0 };
+  let at = { x: 0, z: 0 };
+  // A slow phone: a frame is long enough to pass the wall in one step.
+  for (let i = 0; i < 20; i++) at = walkTo(at, target, 0.1, world).at;
+  expect(at.x).toBeLessThanOrEqual(1 - RADIUS + 1e-6);
+  expect(move(at, { x: -0.05, z: 0 }, world).x).toBeLessThan(at.x);
+});
+
+test("đi tới chỗ trống thì tới đúng chỗ, không đi quá", () => {
+  let step = { at: { x: 0, z: 0 }, arrived: false };
+  let count = 0;
+  while (!step.arrived && count++ < 100) {
+    step = walkTo(step.at, { x: 0, z: 3 }, 0.1, world);
+    expect(step.at.z).toBeLessThanOrEqual(3 + 1e-9);
+  }
+  expect(step).toMatchObject({ arrived: true });
+  expect(step.at.z).toBeCloseTo(3, 1);
 });
 
 test("đi chéo không nhanh hơn đi thẳng", () => {

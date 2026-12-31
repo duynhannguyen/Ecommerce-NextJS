@@ -49,13 +49,12 @@ export function assignShops(
     category,
     products: products.filter((p) => p.category?.id === category.id),
   }));
-  // Without a place for all, the empty ones wait.
-  const open =
-    all.length > GENERAL_PLOT
-      ? all.filter((shop) => shop.products.length > 0)
-      : all;
-  const shops = open
-    .slice(0, GENERAL_PLOT)
+  // Without a place for all, the empty ones get what the others leave.
+  const full = all.filter((shop) => shop.products.length > 0);
+  const empty = all.filter((shop) => shop.products.length === 0);
+  const open = new Set([...full, ...empty].slice(0, GENERAL_PLOT));
+  const shops = all
+    .filter((shop) => open.has(shop))
     .map(
       ({ category, products }, plot): TownShop => ({
         key: category.slug,

@@ -36,6 +36,26 @@ export function move(from: Vec2, delta: Vec2, { bounds, boxes }: World): Vec2 {
   return { x, z };
 }
 
+const ARRIVED = 0.08;
+
+/** One frame of the straight way to a click. A wall in between still stops. */
+export function walkTo(
+  from: Vec2,
+  target: Vec2,
+  seconds: number,
+  world: World,
+): { at: Vec2; arrived: boolean } {
+  const x = target.x - from.x;
+  const z = target.z - from.z;
+  const distance = Math.hypot(x, z);
+  if (distance < ARRIVED) return { at: from, arrived: true };
+  // Not past the target in a long frame.
+  const share = Math.min(1, (SPEED * seconds) / distance);
+  const at = move(from, { x: x * share, z: z * share }, world);
+  const left = Math.hypot(target.x - at.x, target.z - at.z);
+  return { at, arrived: left < ARRIVED };
+}
+
 /** The value nearest to `to` that touches no box, on the way from `from`. */
 function slide(
   from: number,

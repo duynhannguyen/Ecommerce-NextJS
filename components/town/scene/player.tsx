@@ -2,7 +2,13 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import type { Group, Mesh } from "three";
 import { basketLevel } from "@/lib/town/character";
-import { move, SPEED, worldDirection, type World } from "@/lib/town/movement";
+import {
+  move,
+  SPEED,
+  walkTo,
+  worldDirection,
+  type World,
+} from "@/lib/town/movement";
 import type { Interaction } from "@/lib/town/interactions";
 import type { Vec2 } from "@/lib/town/shelves";
 import { cartCount, useCartStore } from "@/lib/client-store";
@@ -15,7 +21,6 @@ import type { Controls } from "./use-controls";
 const MAX_FRAME = 0.1;
 /** Without progress for this long, a click asked for a place behind a wall. */
 const GIVE_UP = 0.5;
-const ARRIVED = 0.08;
 
 export default function Player({
   world,
@@ -55,30 +60,23 @@ export default function Player({
     const { current } = controls;
     const from = position.current;
 
-    let way = worldDirection(current.direction(), current.yaw);
-    let step = Math.hypot(way.x, way.z) * SPEED * seconds;
+    const way = worldDirection(current.direction(), current.yaw);
     const { target } = current;
-    if (step > 0) {
+    let next = from;
+    if (way.x !== 0 || way.z !== 0) {
       current.target = null;
+      const step = SPEED * seconds;
+      next = move(from, { x: way.x * step, z: way.z * step }, world);
     } else if (target) {
-      const x = target.x - from.x;
-      const z = target.z - from.z;
-      const distance = Math.hypot(x, z);
-      if (distance < ARRIVED) {
+      const { at: reached, arrived } = walkTo(from, target, seconds, world);
+      next = reached;
+      way.x = target.x - from.x;
+      way.z = target.z - from.z;
+      if (arrived) {
         current.target = null;
         if (current.then) onArrive(current.then);
-      } else {
-        way = { x: x / distance, z: z / distance };
-        step = Math.min(distance, SPEED * seconds);
       }
     }
-
-    const to =
-      step > 0
-        ? move(from, { x: way.x * SPEED * seconds, z: way.z * SPEED * seconds }, world)
-        : from;
-    // The last step to a click must not go past it.
-    const next = target && current.target && step < SPEED * seconds ? target : to;
     const moved = Math.hypot(next.x - from.x, next.z - from.z);
     position.current = next;
     group.position.set(next.x, 0, next.z);
@@ -92,7 +90,7 @@ export default function Player({
       gait.stuck = 0;
     }
 
-    if (step > 0) {
+    if (way.x !== 0 || way.z !== 0) {
       const wanted = Math.atan2(way.x, way.z);
       const turn = Math.atan2(
         Math.sin(wanted - group.rotation.y),
