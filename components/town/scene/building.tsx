@@ -13,7 +13,8 @@ import { isClick } from "./product-shelf";
 const FADED = new MeshLambertMaterial({
   vertexColors: true,
   transparent: true,
-  opacity: 0.3,
+  // Low, because the layers of a building add up. Cranes hide behind it.
+  opacity: 0.08,
   depthWrite: false,
 });
 export const GLOW = new MeshBasicMaterial({ vertexColors: true });
@@ -36,6 +37,7 @@ export default function Building({
   const camera = useThree((state) => state.camera);
   const solid = useRef<Mesh>(null);
   const board = useRef<Mesh>(null);
+  const lights = useRef<Mesh>(null);
   const [width, height] = model.signSize;
   const texture = useMemo(
     () =>
@@ -54,6 +56,7 @@ export default function Building({
     const hides = crosses(camera.position, position.current, plot.box);
     solid.current.material = hides ? FADED : PAPER_MATERIAL;
     board.current.visible = !hides;
+    if (lights.current) lights.current.visible = !hides;
   });
 
   return (
@@ -74,6 +77,7 @@ export default function Building({
         receiveShadow
       />
       <mesh
+        ref={lights}
         geometry={model.glow}
         material={night ? GLOW : PAPER_MATERIAL}
       />

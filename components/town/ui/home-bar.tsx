@@ -18,6 +18,8 @@ const ACTIONS: {
   { text: "Chia sẻ phòng", icon: Share2, panel: { kind: "share" } },
 ];
 
+const NARROW = "[@media(max-height:500px)]:sr-only";
+
 /** What the owner does in the study room. */
 export default function HomeBar() {
   const rewards = useMe((state) => state.me?.rewards.length ?? 0);
@@ -27,7 +29,8 @@ export default function HomeBar() {
   return (
     <ul
       aria-label="Góc học tập"
-      className="flex flex-wrap justify-center gap-2"
+      // On a phone on its side the row would hide the visitor: a column of icons.
+      className="flex flex-wrap justify-center gap-2 [@media(max-height:500px)]:absolute [@media(max-height:500px)]:right-4 [@media(max-height:500px)]:top-[4.75rem] [@media(max-height:500px)]:flex-col"
     >
       {rewards > 0 && (
         <li>
@@ -41,7 +44,7 @@ export default function HomeBar() {
             onClick={() => openMine({ kind: "rewards" })}
           >
             <Gift aria-hidden="true" size={18} />
-            {ready ? "Bạn có quà!" : "Quà tặng"}
+            <span className={NARROW}>{ready ? "Bạn có quà!" : "Quà tặng"}</span>
           </Button>
         </li>
       )}
@@ -54,7 +57,7 @@ export default function HomeBar() {
             onClick={() => openMine(panel)}
           >
             <Icon aria-hidden="true" size={18} />
-            {text}
+            <span className={NARROW}>{text}</span>
           </Button>
         </li>
       ))}
