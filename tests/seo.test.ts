@@ -107,6 +107,7 @@ test("sitemap không có hàng ẩn, danh mục trống, hay link tương đối
   // The home page and the category take the newest date of their products.
   expect(entries).toEqual([
     { url: "https://x.vn/", lastModified: newer },
+    { url: "https://x.vn/town", lastModified: newer },
     { url: "https://x.vn/categories/sach", lastModified: newer },
     { url: "https://x.vn/product/moi-hon", lastModified: newer },
     {

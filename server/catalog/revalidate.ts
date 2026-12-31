@@ -10,6 +10,7 @@ type CatalogSlugs = { product?: string | null; category?: string | null };
 /** Call after each change that an admin makes to the catalog. */
 export function revalidateCatalog(slugs: CatalogSlugs = {}) {
   revalidatePath("/");
+  revalidatePath("/town");
   revalidatePath("/sitemap.xml");
   revalidatePath("/dashboard/products");
   if (slugs.product) revalidatePath(`/product/${slugs.product}`);
@@ -93,8 +94,9 @@ export async function revalidateCategory(
   }
 }
 
-/** The banners are on the home page only. */
+/** The banners are on the home page and in the town. */
 export function revalidateBanners() {
   revalidatePath("/");
+  revalidatePath("/town");
   revalidatePath("/dashboard/banners");
 }

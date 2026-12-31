@@ -346,6 +346,7 @@ export async function listSitemapPages(
 
   return [
     { path: "/", updatedAt: newest(products) },
+    { path: "/town", updatedAt: newest(products) },
     ...categories.flatMap(({ slug }) => {
       const inside = products.filter((p) => p.category?.slug === slug);
       return inside.length
