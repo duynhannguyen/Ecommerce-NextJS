@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { lookText, parseLook, type Look } from "@/lib/town/character";
 import type { Interaction } from "@/lib/town/interactions";
 import { TOWN } from "@/lib/town/map";
 import type { Vec2 } from "@/lib/town/shelves";
@@ -13,7 +14,20 @@ export type Panel =
   | { kind: "character" }
   | null;
 
+const LOOK_KEY = "town-character";
+
+/** The browser remembers the look. Without storage it is the first choice. */
+function savedLook(): Look {
+  try {
+    return parseLook(localStorage.getItem(LOOK_KEY));
+  } catch {
+    return parseLook(null);
+  }
+}
+
 type TownState = {
+  look: Look;
+  setLook(look: Look): void;
   scene: Scene;
   /** Where the visitor enters the scene. The player moves on from there. */
   at: Vec2;
@@ -28,6 +42,15 @@ type TownState = {
 };
 
 export const useTown = create<TownState>()((set) => ({
+  look: savedLook(),
+  setLook: (look) => {
+    set({ look });
+    try {
+      localStorage.setItem(LOOK_KEY, lookText(look));
+    } catch {
+      // Blocked storage: the look lasts for this visit.
+    }
+  },
   scene: { kind: "street" },
   at: TOWN.spawn,
   facing: Math.PI,
