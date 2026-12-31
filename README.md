@@ -16,6 +16,7 @@ Cho khách:
 - Đăng nhập bằng email, Google hoặc GitHub. Bật xác thực 2 bước qua email.
 - Thanh toán bằng thẻ qua Stripe, xem lại đơn của mình.
 - Đánh giá sản phẩm, mỗi người một lần cho mỗi sản phẩm.
+- Dạo phố 3D ở `/town`: chọn nhân vật, vào từng tiệm, lấy hàng trên kệ. Dùng chung giỏ hàng với shop.
 
 Cho chủ shop:
 
@@ -23,6 +24,7 @@ Cho chủ shop:
 - Theo dõi và sửa tồn kho.
 - Quản lý đơn hàng và đổi trạng thái đơn.
 - Tạo mã giảm giá, xem thống kê.
+- Xem khách ở trong phố 3D bao lâu và có quay lại không.
 
 ## Kiến trúc
 
@@ -37,7 +39,7 @@ flowchart LR
   N --> U[UploadThing: ảnh]
 ```
 
-## Năm quyết định khó nhất
+## Sáu quyết định khó nhất
 
 ### 1. Giá do server tính
 
@@ -68,6 +70,12 @@ Code: [server/index.ts](server/index.ts), [server/catalog/revalidate.ts](server/
 Postgres tìm kiếm bằng hai phần mở rộng `unaccent` và `pg_trgm`. Lượt đầu cần đúng mọi từ, không phân biệt dấu. Không có kết quả thì lượt hai chấp nhận từ gõ gần đúng. Tên khớp được xếp trước.
 
 Code: [server/catalog/search.ts](server/catalog/search.ts), [app/api/tim-kiem/route.ts](app/api/tim-kiem/route.ts), [tests/search.test.ts](tests/search.test.ts).
+
+### 6. Phố 3D không làm chậm shop
+
+Phần 3D (three.js) chỉ tải khi khách mở `/town`. Mọi mẫu 3D dựng bằng code, nên không có file mẫu phải tải. Luật chơi là hàm thuần trong `lib/town/`, tách khỏi phần vẽ. Phố tự xếp tiệm và kệ từ danh mục và sản phẩm. Build thất bại nếu phần 3D quá 350 KB hoặc lọt vào trang chủ.
+
+Code: [lib/town](lib/town), [components/town](components/town), [scripts/check-town-size.mjs](scripts/check-town-size.mjs).
 
 ## Chạy trên máy
 
@@ -156,4 +164,6 @@ File danh sách id của `redirects:check` có mỗi dòng một id, có thể t
 ## Tài liệu
 
 - [Hướng dẫn đưa shop lên Google và Bing](docs/huong-dan-seo.md)
+- [Thiết kế của phố 3D](docs/superpowers/specs/2026-12-31-paper-town-3d-design.md). Mới xong giai đoạn 1.
+- [Phát hành phố 3D](docs/release-town-phase-1.md)
 - [Thiết kế của đợt làm lại](docs/superpowers/specs/2026-12-22-shop-redesign-design.md). Một số phần trong đó chưa làm.

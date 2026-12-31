@@ -14,6 +14,7 @@ import { useCartStore } from "@/lib/client-store";
 import { rememberTown } from "@/lib/town-visited";
 import { TOWN } from "@/lib/town/map";
 import type { Vec2 } from "@/lib/town/shelves";
+import Quality from "./scene/quality";
 import { useControls } from "./scene/use-controls";
 import World from "./scene/world";
 import { useTown } from "./store";
@@ -78,6 +79,12 @@ export default function TownGame({
     hadCart.current = cartOpen;
   }, [cartOpen]);
 
+  const [slow, setSlow] = useState(false);
+  // A phone has small pixels: more of them only cost time.
+  const [finest] = useState(() =>
+    window.matchMedia("(pointer: coarse)").matches ? 1.5 : 2,
+  );
+
   const drag = useRef<{ id: number; x: number } | null>(null);
   const onPointerMove = (event: PointerEvent) => {
     if (event.pointerId !== drag.current?.id) return;
@@ -127,21 +134,27 @@ export default function TownGame({
           // The paper keeps its own colors, as in the mockup.
           flat
           shadows="soft"
-          dpr={[1, 2]}
+          dpr={slow ? 1 : [1, finest]}
           camera={{ fov: 40, near: 0.5, far: 90 }}
-          onCreated={({ gl }) => {
-            gl.domElement.addEventListener("webglcontextlost", onLost);
+          onCreated={({ gl, scene, camera }) => {
+            const { domElement } = gl;
+            domElement.addEventListener("webglcontextlost", () => {
+              // React Three Fiber also ends the context of a view that is gone.
+              if (domElement.isConnected) onLost();
+            });
             if (process.env.NODE_ENV !== "production") {
-              (window as any).__town = { info: gl.info, position, controls };
+              (window as any).__town = { gl, scene, camera, position, controls };
             }
           }}
         >
+          <Quality onSlow={() => setSlow(true)} />
           <World
             {...data}
             night={night}
-            shadows
+            shadows={!slow}
             controls={controls}
             position={position}
+            posing={intro || panel?.kind === "character"}
             act={act}
           />
         </Canvas>

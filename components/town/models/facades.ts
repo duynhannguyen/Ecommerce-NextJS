@@ -59,7 +59,7 @@ function gableWalls(solid: PaperModel, glow: PaperModel, top: number) {
   const attic = octagon(0, 3.22, 0.32);
   wall(solid, [...doorway, ...roof], C.paper, D - 0.14, [shopWindow, attic]);
   wall(solid, [[-W, 0], [W, 0], ...roof], C.paper, -D);
-  wall(glow, octagon(0, 3.22, 0.33), "#ffe2a0", D - 0.12, [], 0.02);
+  wall(glow, octagon(0, 3.22, 0.33), C.glow, D - 0.12, [], 0.02);
   wall(solid, octagon(0, 3.22, 0.4), C.blue, D, [octagon(0, 3.22, 0.31)], 0.06);
 }
 
@@ -620,7 +620,7 @@ export const buildHouse = once(() =>
         solid.box([0.14, 0.75, 2 * D], C.pink, [s * (W - 0.07), 2.75, 0]);
       }
       openings(solid, C.white, C.blue);
-      wall(glow, study, "#ffe2a0", D - 0.3, [], 0.02);
+      wall(glow, study, C.glow, D - 0.3, [], 0.02);
       solid.box([0.06, 1.2, 0.1], C.white, [0, 3.75, D]);
       solid.box([1.5, 0.06, 0.1], C.white, [0, 3.75, D]);
       // A small balcony with flowers.

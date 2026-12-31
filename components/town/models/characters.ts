@@ -117,9 +117,9 @@ function pointedEars(
 
 const FURS: Record<Exclude<Look["character"], "person">, Fur> = {
   fox: { fur: C.orange, light: C.white, inner: C.white },
-  cat: { fur: "#8f9bbf", light: C.white, inner: C.pink },
+  cat: { fur: C.catFur, light: C.white, inner: C.pink },
   rabbit: { fur: C.white, light: C.paper, inner: C.pink },
-  bear: { fur: "#b07d52", light: C.wood, inner: C.wood },
+  bear: { fur: C.bearFur, light: C.wood, inner: C.wood },
 };
 
 function fox(m: PaperModel, fur: Fur) {

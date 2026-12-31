@@ -29,12 +29,14 @@ export default function World({
   shadows,
   controls,
   position,
+  posing,
   act,
 }: TownData & {
   night: boolean;
   shadows: boolean;
   controls: MutableRefObject<Controls>;
   position: MutableRefObject<Vec2>;
+  posing: boolean;
   act(interaction: Interaction): void;
 }) {
   const scene = useTown((state) => state.scene);
@@ -114,6 +116,7 @@ export default function World({
         controls={controls}
         position={position}
         sceneKey={sceneKey}
+        posing={posing}
         distance={room ? 8 : 11}
         height={room ? 6 : 6.6}
       />

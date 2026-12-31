@@ -1,6 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, type MutableRefObject } from "react";
 import { Object3D, type DirectionalLight, type PointLight } from "three";
+import { TOWN_LIGHT } from "@/lib/town/colors";
 import type { Vec2 } from "@/lib/town/shelves";
 
 const SUN = { x: 7, y: 13, z: 9 };
@@ -34,28 +35,28 @@ export default function Lights({
     target.position.set(x, 0, z);
     lantern.current?.position.set(
       position.current.x,
-      2.2,
+      3.2,
       position.current.z + 0.6,
     );
   });
 
+  const { sky, above, below, sun: beam } = TOWN_LIGHT[night ? "night" : "day"];
+  const { indoors: room, lantern: flame } = TOWN_LIGHT;
   return (
     <>
-      <color attach="background" args={[night ? "#0e1638" : "#c5e2ff"]} />
+      <color attach="background" args={[sky]} />
       <hemisphereLight
         args={
           indoors
-            ? ["#ffffff", "#fff1d6", night ? 1.5 : 2.3]
-            : night
-              ? ["#8fa2ff", "#1b2550", 0.95]
-              : ["#ffffff", "#dff0e4", 2]
+            ? [room.above, room.below, night ? 1.5 : 2.3]
+            : [above, below, night ? 0.95 : 2]
         }
       />
       <primitive object={target} />
       <directionalLight
         ref={sun}
         target={target}
-        color={night ? "#a9b9ff" : "#fff3d6"}
+        color={beam}
         intensity={night ? 0.8 : 2.1}
         castShadow={shadows}
         shadow-mapSize={[2048, 2048]}
@@ -68,7 +69,13 @@ export default function Lights({
         shadow-camera-far={45}
       />
       {night && (
-        <pointLight ref={lantern} color="#ffc56b" intensity={26} distance={11} decay={1.6} />
+        <pointLight
+          ref={lantern}
+          color={flame}
+          intensity={9}
+          distance={12}
+          decay={1.4}
+        />
       )}
     </>
   );

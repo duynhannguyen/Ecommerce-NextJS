@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Hero from "@/components/home/hero";
 import Shelf from "@/components/home/shelf";
+import TownCard from "@/components/home/town-card";
 import JsonLd from "@/components/seo/json-ld";
 import { buildShelves, fallbackBanner, readBanners } from "@/lib/home";
 import { siteJsonLd } from "@/lib/seo/json-ld";
@@ -35,6 +36,7 @@ export default async function Home() {
         categories={categories}
         products={products}
       />
+      <TownCard />
       {/* Phase 4: the flash sale block goes here. */}
       {products.length === 0 ? (
         <p className="py-16 text-center text-muted-foreground">

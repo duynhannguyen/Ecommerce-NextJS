@@ -19,6 +19,11 @@ export const TOWN_COLORS = {
   leafDark: "#4fa97e",
   wood: "#e2b27a",
   orange: "#f28c4b",
+  plank: "#e8bd89",
+  catFur: "#8f9bbf",
+  bearFur: "#b07d52",
+  /** A lit window. */
+  glow: "#ffe2a0",
 } as const;
 
 /** From the token of a category to its paper. */
@@ -28,4 +33,12 @@ export const CATEGORY_PAPER = {
   mint: TOWN_COLORS.mint,
   sky: TOWN_COLORS.sky,
   yellow: TOWN_COLORS.sun,
+} as const;
+
+/** The sky and the lamps of each time of the day. */
+export const TOWN_LIGHT = {
+  day: { sky: "#c5e2ff", above: "#ffffff", below: "#dff0e4", sun: "#fff3d6" },
+  night: { sky: "#0e1638", above: "#8fa2ff", below: "#1b2550", sun: "#a9b9ff" },
+  indoors: { above: "#ffffff", below: "#fff1d6" },
+  lantern: "#ffc56b",
 } as const;

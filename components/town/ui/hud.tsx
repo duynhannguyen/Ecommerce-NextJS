@@ -110,7 +110,7 @@ export default function Hud({
           {near && (
             <Button
               type="button"
-              className="pointer-events-auto h-auto min-h-12 max-w-full whitespace-normal break-words px-5 py-2 text-left shadow-md"
+              className="pointer-events-auto h-auto min-h-12 max-w-full max-sm:h-auto whitespace-normal break-words px-5 py-2 text-left shadow-md"
               onClick={() => act(near)}
             >
               <span className="line-clamp-3 min-w-0">{text}</span>

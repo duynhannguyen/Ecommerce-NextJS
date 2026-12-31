@@ -82,7 +82,7 @@ export function scenery(emptyPlots: number[]): BufferGeometry {
 export const lampGlow = once((): BufferGeometry => {
   const m = new PaperModel();
   TOWN.lamps.forEach(({ x, z }) =>
-    m.tube([0.13, 0.09, 0.2], 6, "#ffe2a0", [x, 2.42, z]),
+    m.tube([0.13, 0.09, 0.2], 6, C.glow, [x, 2.42, z]),
   );
   return m.build();
 });
@@ -104,7 +104,7 @@ export function roomModel(room: Room, color: string): BufferGeometry {
   const d = maxZ - minZ;
   const m = new PaperModel();
   for (let i = 0; i < 12; i++) {
-    m.box([w, 0.1, d / 12 - 0.03], i % 2 ? C.wood : "#e8bd89", [
+    m.box([w, 0.1, d / 12 - 0.03], i % 2 ? C.wood : C.plank, [
       0,
       -0.05,
       minZ + ((i + 0.5) * d) / 12,

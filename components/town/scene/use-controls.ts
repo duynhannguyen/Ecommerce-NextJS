@@ -10,6 +10,8 @@ export type Controls = {
   /** 1 turns the view to the left, -1 to the right. */
   turn(): number;
   yaw: number;
+  /** Where the face of the visitor looks. The player writes it. */
+  heading: number;
   stick: Vec2;
   /** The place that a click asked for. */
   target: Vec2 | null;
@@ -40,6 +42,7 @@ export function useControls(enabled: boolean): MutableRefObject<Controls> {
     turn: () =>
       Number(pressed.current.has("KeyQ")) - Number(pressed.current.has("KeyR")),
     yaw: 0,
+    heading: Math.PI,
     stick: { x: 0, z: 0 },
     target: null,
     then: null,

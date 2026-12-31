@@ -1,4 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
+import { TOWN_COLORS } from "@/lib/town/colors";
 
 const HEIGHT = 200;
 
@@ -49,7 +50,7 @@ export function labelTexture(text: string, paper: string): CanvasTexture {
   const context = canvas.getContext("2d")!;
   context.fillStyle = paper;
   context.fillRect(0, 0, 256, 384);
-  context.fillStyle = "#17255a";
+  context.fillStyle = TOWN_COLORS.ink;
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.font = `700 34px ${displayFont()}`;

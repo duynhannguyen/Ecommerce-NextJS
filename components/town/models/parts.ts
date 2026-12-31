@@ -107,7 +107,7 @@ export function room(model: PaperModel, walls: string, trim: string) {
 
 /** The light wall behind the shelves. It glows at night. */
 export const lightWall = (model: PaperModel) =>
-  model.box([3.7, 2.1, 0.06], "#ffe2a0", [0, 1.25, -0.5]);
+  model.box([3.7, 2.1, 0.06], C.glow, [0, 1.25, -0.5]);
 
 /** The frames of the shop window and the door, and the open door. */
 export function openings(model: PaperModel, trim: string, door: string) {

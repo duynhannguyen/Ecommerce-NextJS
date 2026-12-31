@@ -100,6 +100,7 @@ export default function Player({
       );
       group.rotation.y += turn * (1 - Math.exp(-14 * seconds));
     }
+    current.heading = group.rotation.y;
     gait.phase += seconds * 11;
     gait.amount += ((walking ? 1 : 0) - gait.amount) * (1 - Math.exp(-12 * seconds));
     const swing = Math.sin(gait.phase) * 0.75 * gait.amount;
