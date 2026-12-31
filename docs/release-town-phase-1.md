@@ -20,7 +20,7 @@ Migration `0020_town_visit` chỉ thêm một bảng, dùng để đếm lượt
 ## 2. Hai tiệm mới
 
 - [ ] Trong `/dashboard/categories`, tạo danh mục "Họa cụ" và "Quà tặng". Tên phải đúng để có slug `hoa-cu` và `qua-tang`, vì hình của tiệm gắn với slug.
-- [ ] Hai danh mục cũng hiện trên menu của shop thường ngay khi tạo. Nếu chưa muốn khách thấy danh mục trống, đợi có hàng rồi tạo.
+- [ ] Menu của shop thường chỉ hiện danh mục đã có hàng. Trong phố, tiệm hiện ngay cả khi còn trống.
 
 ## 3. Deploy
 
