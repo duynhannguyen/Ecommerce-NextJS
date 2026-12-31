@@ -5,19 +5,33 @@ import { cat, inside, many, product } from "./helpers/town";
 
 test("mỗi danh mục có hàng là một tiệm, đúng thứ tự và mặt tiền", () => {
   const shops = assignShops(
-    [cat("sach"), cat("but-viet"), cat("qua-tang")],
-    [product(1, "sach"), product(2, "but-viet"), product(3, "qua-tang")],
+    [cat("sach"), cat("but-viet"), cat("do-choi")],
+    [product(1, "sach"), product(2, "but-viet"), product(3, "do-choi")],
   );
   expect(shops.map((s) => [s.key, s.facade, s.plot])).toEqual([
     ["sach", "sach", 0],
     ["but-viet", "but-viet", 1],
-    ["qua-tang", "plain", 2],
+    ["do-choi", "plain", 2],
   ]);
   expect(shops[0]).toMatchObject({ name: "Tên sach", href: "/categories/sach" });
 });
 
-test("danh mục không có hàng thì không mở tiệm", () => {
-  expect(assignShops([cat("sach")], [])).toEqual([]);
+test("danh mục chưa có hàng vẫn có tiệm, với một phòng kệ trống", () => {
+  const [shop] = assignShops([cat("hoa-cu")], []);
+  expect(shop).toMatchObject({ facade: "hoa-cu", plot: 0, products: [] });
+  const rooms = layoutRooms(shop.products);
+  expect(rooms).toHaveLength(1);
+  expect(rooms[0]).toMatchObject({ slots: [], next: null });
+});
+
+test("khi hết chỗ, tiệm chưa có hàng nhường chỗ cho tiệm có hàng", () => {
+  const slugs = Array.from({ length: 8 }, (_, i) => `c${i}`);
+  // c0 is empty, c1 to c7 have a product.
+  const shops = assignShops(
+    slugs.map(cat),
+    slugs.slice(1).map((slug, i) => product(i + 1, slug)),
+  );
+  expect(shops.map((shop) => shop.key)).toEqual(slugs.slice(1));
 });
 
 test("hàng không có danh mục vào Tiệm tạp hóa ở chỗ cuối", () => {

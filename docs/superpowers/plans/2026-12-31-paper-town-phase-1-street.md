@@ -71,7 +71,7 @@
 ```ts
 // shops.ts
 export const PLOT_COUNT = 8;
-export type Facade = "sach" | "so-tay" | "but-viet" | "dung-cu-hoc-tap" | "plain" | "general";
+export type Facade = "sach" | "so-tay" | "but-viet" | "dung-cu-hoc-tap" | "hoa-cu" | "qua-tang" | "plain" | "general";
 export type TownShop = {
   key: string;            // slug của danh mục, hoặc "general"
   name: string;           // tên danh mục, hoặc "Tiệm tạp hóa"
@@ -158,7 +158,7 @@ test("tìm món ở phòng thứ hai; món không có thì null", () => {
 ```
 
 - [ ] **Step 2:** Run `npx vitest run tests/town-shops.test.ts`. Expected: FAIL, không tìm thấy `@/lib/town/shops`.
-- [ ] **Step 3:** Viết `assignShops`, `layoutRooms`, `findProduct` theo chữ ký và kích thước trên. Bảy danh mục đầu có hàng dùng chỗ 0 đến 6. Danh mục thứ tám trở đi và hàng không có danh mục dùng chỗ 7.
+- [ ] **Step 3:** Viết `assignShops`, `layoutRooms`, `findProduct` theo chữ ký và kích thước trên. Bảy danh mục đầu dùng chỗ 0 đến 6. **[Chủ shop, 2026-12-31]** Danh mục chưa có hàng cũng có tiệm; khi quá bảy danh mục thì tiệm chưa có hàng nhường chỗ. Hàng còn lại vào chỗ 7.
 - [ ] **Step 4:** Chạy lại lệnh ở Step 2. Expected: PASS.
 - [ ] **Step 5:** Commit `feat(town): lay out shops and shelves from the catalog`.
 
@@ -499,7 +499,7 @@ test("phòng có chỗ cho từng món, chủ tiệm, cửa ra, và cửa sau n�
 
 - [ ] **Step 2:** Run `npx vitest run tests/town-stock.test.ts`. Expected: FAIL.
 - [ ] **Step 3:** Viết `stock.ts` và `useRoomStock`. Các lượt hỏi chạy lần lượt, vì mỗi lượt có thể nhả đơn quá hạn.
-- [ ] **Step 4:** Viết `ShopRoom`: không trần, không tường trước, tường mang màu danh mục, chủ tiệm là một con vật khác con của khách. Kệ là một geometry.
+- [ ] **Step 4:** Viết `ShopRoom`: tiệm chưa có hàng hiện biển "Sắp có hàng" trước kệ trống; không trần, không tường trước, tường mang màu danh mục, chủ tiệm là một con vật khác con của khách. Kệ là một geometry.
 - [ ] **Step 5:** Viết `ProductItem`: `sach` và `so-tay` là khối hộp dán ảnh (tỉ lệ từ `pictureShape`, cắt ảnh cho đầy), món khác là thẻ giấy trắng có chân, ảnh nằm trọn trong thẻ. Khối hộp dùng instancing, chỉ mặt ảnh vẽ riêng. Ảnh lấy bằng `pictureOf`. Ảnh lỗi thì hiện màu danh mục và tên món. Món đang gần nhô ra 0,15. Món hết hàng có nhãn "Hết hàng".
 - [ ] **Step 6:** Vào tiệm thì `go({ kind: "shop", ... }, exit)`; ra phố thì đứng trước cửa tiệm đó, mặt quay ra.
 - [ ] **Step 7:** Chạy lại Step 2. Expected: PASS. Mở trình duyệt, vào tiệm Sách (40 món), xem mọi ảnh hiện đúng, và tab Network chỉ có ảnh của tiệm đang vào.

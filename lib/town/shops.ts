@@ -8,7 +8,14 @@ import type {
 export const PLOT_COUNT = 8;
 const GENERAL_PLOT = PLOT_COUNT - 1;
 
-const OWN_FACADES = ["sach", "so-tay", "but-viet", "dung-cu-hoc-tap"] as const;
+const OWN_FACADES = [
+  "sach",
+  "so-tay",
+  "but-viet",
+  "dung-cu-hoc-tap",
+  "hoa-cu",
+  "qua-tang",
+] as const;
 export type Facade = (typeof OWN_FACADES)[number] | "plain" | "general";
 
 export type TownShop = {
@@ -30,19 +37,24 @@ const facadeOf = (slug: string): Facade =>
   OWN_FACADES.find((facade) => facade === slug) ?? "plain";
 
 /**
- * One shop for each category with products, in the order of the menu. What has
- * no shop of its own is in the general store, so that every product is in town.
+ * One shop for each category, in the order of the menu. A category can open
+ * before its products come. What has no shop of its own is in the general store,
+ * so that every product is in town.
  */
 export function assignShops(
   categories: CategoryRef[],
   products: ProductCard[],
 ): TownShop[] {
-  const shops = categories
-    .map((category) => ({
-      category,
-      products: products.filter((p) => p.category?.id === category.id),
-    }))
-    .filter((shop) => shop.products.length > 0)
+  const all = categories.map((category) => ({
+    category,
+    products: products.filter((p) => p.category?.id === category.id),
+  }));
+  // Without a place for all, the empty ones wait.
+  const open =
+    all.length > GENERAL_PLOT
+      ? all.filter((shop) => shop.products.length > 0)
+      : all;
+  const shops = open
     .slice(0, GENERAL_PLOT)
     .map(
       ({ category, products }, plot): TownShop => ({

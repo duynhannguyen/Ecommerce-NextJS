@@ -72,6 +72,13 @@ test("HTML của server có tiêu đề và link tới từng danh mục", () =>
   expect(html).toContain('href="/categories/sach"');
 });
 
+test("tiệm chưa có hàng ghi là sắp có hàng, không ghi 0 món", () => {
+  const shops = assignShops([cat("hoa-cu")], []);
+  const html = renderToString(createElement(TownLoader, { ...data, shops }));
+  expect(html).toContain("sắp có hàng");
+  expect(html).not.toContain("0 món");
+});
+
 test("có WebGL thì mở phố; header và footer chỉ inert trong lúc đó", async () => {
   webGL(true);
   await show();

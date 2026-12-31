@@ -118,9 +118,9 @@ export function turnedRect(
 export const shelfBox = ({ center, rotationY }: Shelf) =>
   turnedRect(center, rotationY, SHELF.width, SHELF.depth);
 
-/** Puts the products on the shelves, in their order. */
+/** Puts the products on the shelves, in their order. No products: one room. */
 export function layoutRooms(products: ProductCard[]): Room[] {
-  const count = Math.ceil(products.length / ROOM_SIZE);
+  const count = Math.max(1, Math.ceil(products.length / ROOM_SIZE));
   return Array.from({ length: count }, (_, index) => ({
     index,
     slots: products

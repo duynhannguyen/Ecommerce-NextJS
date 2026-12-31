@@ -116,7 +116,10 @@ export default function TownLoader(data: TownData) {
                   href={shop.href}
                   className="inline-flex min-h-11 items-center rounded-sm underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {shop.name}: {shop.products.length} món
+                  {shop.name}:{" "}
+                  {shop.products.length > 0
+                    ? `${shop.products.length} món`
+                    : "sắp có hàng"}
                 </Link>
               </li>
             ))}

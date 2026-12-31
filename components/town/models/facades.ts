@@ -252,9 +252,7 @@ const penShop = () =>
   make((solid, glow) => {
     room(solid, C.paper, C.ink);
     lightWall(glow);
-    const front: [number, number][] = [...doorway, [W, 2.75], [-W, 2.75]];
-    wall(solid, front, C.paper, D - 0.14, [shopWindow]);
-    wall(solid, [[-W, 0], [W, 0], [W, 2.75], [-W, 2.75]], C.paper, -D);
+    flatWalls(solid, C.paper);
     openings(solid, C.ink, C.leaf);
     awning(solid, C.leaf, C.white);
     signBoard(solid);
@@ -308,9 +306,7 @@ const toolShop = () =>
   make((solid, glow) => {
     room(solid, C.paper, C.leafDark);
     lightWall(glow);
-    const front: [number, number][] = [...doorway, [W, 2.75], [-W, 2.75]];
-    wall(solid, front, C.paper, D - 0.14, [shopWindow]);
-    wall(solid, [[-W, 0], [W, 0], [W, 2.75], [-W, 2.75]], C.paper, -D);
+    flatWalls(solid, C.paper);
     solid.box([4.4, 0.14, 3.5], C.sun, [0, 2.8, 0]);
     openings(solid, C.leafDark, C.rose);
     awning(solid, C.blueLight, C.white);
@@ -357,6 +353,167 @@ const toolShop = () =>
     solid.box([0.1, 0.6, 0.02], C.sun, [-0.25, 0.95, D - 0.36], [0, 0, 0.2]);
   });
 
+/** A wall to 2.75 all around, for the shops with a flat top. */
+function flatWalls(solid: PaperModel, color: string) {
+  const top: [number, number][] = [
+    [W, 2.75],
+    [-W, 2.75],
+  ];
+  wall(solid, [...doorway, ...top], color, D - 0.14, [shopWindow]);
+  wall(solid, [[-W, 0], [W, 0], ...top], color, -D);
+  for (const s of [-1, 1]) {
+    solid.box([0.14, 2.75 - H, 2 * D], color, [
+      s * (W - 0.07),
+      (2.75 + H) / 2,
+      0,
+    ]);
+  }
+}
+
+/** Art supplies: a painter's palette on two pots of paint. */
+const artShop = () =>
+  make((solid, glow) => {
+    room(solid, C.white, C.blue);
+    lightWall(glow);
+    flatWalls(solid, C.white);
+    openings(solid, C.blue, C.rose);
+    awning(solid, C.leaf, C.sun);
+    signBoard(solid);
+    solid.box([4.3, 0.12, 3.3], C.blueLight, [0, 2.8, 0]);
+
+    // Paint that runs down the side walls.
+    const paints = [C.rose, C.sun, C.leaf, C.blue, C.orange, C.blueLight];
+    for (const s of [-1, 1]) {
+      paints.forEach((color, i) => {
+        const length = [0.55, 0.3, 0.42, 0.26, 0.5, 0.34][i];
+        solid.box([0.06, length, 0.5], color, [
+          s * (W + 0.03),
+          2.74 - length / 2,
+          -1.25 + i * 0.5,
+        ]);
+      });
+    }
+    for (const [x, color] of [[-1.15, C.rose], [1.15, C.sun]] as const) {
+      solid.tube([0.5, 0.5, 1.1], 8, C.page, [x, 3.4, -0.65]);
+      solid.tube([0.56, 0.56, 0.16], 8, color, [x, 3.95, -0.65]);
+    }
+
+    const outline: [number, number][] = Array.from({ length: 16 }, (_, i) => {
+      const a = (i / 16) * Math.PI * 2;
+      // The bay at the lower right is where the arm goes.
+      const reach = i === 14 ? 0.62 : i === 13 || i === 15 ? 0.88 : 1;
+      return [Math.cos(a) * 2.5 * reach, Math.sin(a) * 1.85 * reach];
+    });
+    const thumb = octagon(1.05, -0.72, 0.3);
+    solid.group([0, 3.95, 0.1], [-Math.PI / 2 + 0.5, 0, 0], (m) => {
+      wall(m, outline, C.wood, 0, [thumb], 0.16);
+      const spots: [number, number, number][] = [
+        [-1.75, -0.35, 0.36],
+        [-1.45, 0.65, 0.42],
+        [-0.55, 1.15, 0.38],
+        [0.5, 1.15, 0.42],
+        [1.45, 0.7, 0.36],
+        [-0.75, -0.75, 0.34],
+      ];
+      spots.forEach(([x, y, r], i) =>
+        m.tube(
+          [r * 0.8, r, 0.12],
+          7,
+          paints[i],
+          [x, y, 0.22],
+          [Math.PI / 2, i, 0],
+        ),
+      );
+      // A brush that lies over it.
+      m.group([0.35, 0.05, 0.36], [0, 0, -0.55], (brush) =>
+        brush
+          .box([2.3, 0.13, 0.13], C.blue, [0.55, 0, 0])
+          .box([0.36, 0.17, 0.17], C.line, [-0.75, 0, 0])
+          .tube([0.02, 0.13, 0.5], 6, C.rose, [-1.15, 0, 0], [0, 0, Math.PI / 2]),
+      );
+    });
+    // Tubes of paint in the window.
+    solid.box([1.66, 0.06, 0.5], C.wood, [-0.75, 0.62, D - 0.36]);
+    [C.rose, C.sun, C.leaf, C.blue].forEach((color, i) => {
+      const x = -1.35 + i * 0.4;
+      solid.box([0.24, 0.42, 0.14], C.white, [x, 0.92, D - 0.36]);
+      solid.box([0.25, 0.18, 0.15], color, [x, 0.9, D - 0.36]);
+      solid.tube([0.06, 0.06, 0.1], 6, color, [x, 1.17, D - 0.36]);
+    });
+  });
+
+/** Gifts: the shop is a box with a lid, a ribbon and a bow. */
+const giftShop = () =>
+  make((solid, glow) => {
+    room(solid, C.pink, C.white);
+    lightWall(glow);
+    flatWalls(solid, C.pink);
+    openings(solid, C.white, C.sun);
+    awning(solid, C.sky, C.white);
+    signBoard(solid);
+
+    solid.box([4.7, 0.62, 3.4], C.rose, [0, 3.06, -0.05]);
+    // The ribbon: up the walls and over the lid.
+    solid.box([0.5, 0.66, 3.48], C.sun, [0, 3.07, -0.05]);
+    solid.box([4.78, 0.66, 0.5], C.sun, [0, 3.07, -0.75]);
+    solid.box([4.12, 2.75, 0.44], C.sun, [0, 1.4, -0.95]);
+    solid.box([0.44, 2.75, 0.06], C.sun, [0, 1.4, -D - 0.02]);
+
+    const loop: [number, number][] = [
+      [0, -0.12],
+      [0.75, -0.62],
+      [1.4, -0.42],
+      [1.55, 0.2],
+      [1.15, 0.62],
+      [0.5, 0.42],
+      [0, 0.12],
+    ];
+    const inner: [number, number][] = [
+      [0.5, -0.1],
+      [0.85, -0.3],
+      [1.18, -0.2],
+      [1.22, 0.12],
+      [1.02, 0.32],
+      [0.65, 0.18],
+    ];
+    solid.group([0, 3.95, -0.75], [0, 0, 0], (m) => {
+      for (const s of [-1, 1] as const) {
+        const side = (points: [number, number][]) =>
+          points.map(([x, y]): [number, number] => [s * x, y]);
+        m.group([0, 0, 0], [0, -s * 0.25, s * 0.18], (g) =>
+          wall(g, side(loop), C.sun, -0.3, [side(inner)], 0.6),
+        );
+        m.box(
+          [0.42, 0.08, 1.5],
+          C.sun,
+          [s * 0.62, -0.42, 0.85],
+          [0.12, s * 0.5, 0],
+        );
+      }
+      m.box([0.5, 0.52, 0.72], C.butter, [0, 0, 0]);
+      m.box([0.4, 0.4, 0.4], C.sun, [0, -0.38, 0]);
+    });
+    // Dots of paper on the lid.
+    for (const [x, z] of [[-1.7, 1], [-0.95, 0.2], [1.75, 0.35], [1.05, 1.15]]) {
+      solid.tube([0.17, 0.17, 0.05], 7, C.white, [x, 3.39, z]);
+    }
+    // Small gifts in the window and at the door.
+    const gift = (at: Vec3, size: number, color: string, ribbon: string) =>
+      solid.group(at, [0, 0.3, 0], (m) =>
+        m
+          .box([size, size * 0.8, size], color, [0, size * 0.4, 0])
+          .box([size * 0.18, size * 0.83, size * 1.03], ribbon, [0, size * 0.415, 0])
+          .box([size * 1.03, size * 0.83, size * 0.18], ribbon, [0, size * 0.415, 0])
+          .box([size * 0.4, size * 0.2, size * 0.2], ribbon, [0, size * 0.9, 0]),
+      );
+    solid.box([1.66, 0.06, 0.5], C.wood, [-0.75, 0.62, D - 0.36]);
+    gift([-1.25, 0.65, D - 0.36], 0.36, C.blue, C.sun);
+    gift([-0.7, 0.65, D - 0.36], 0.44, C.leaf, C.white);
+    gift([-0.2, 0.65, D - 0.36], 0.3, C.rose, C.white);
+    gift([-1.2, 0, 2.05], 0.7, C.blueLight, C.white);
+    gift([-0.5, 0, 2.15], 0.45, C.sun, C.rose);
+  });
+
 /** Any other category: one sheet in its color, folded over the walls. */
 const plainShop = (color: string) =>
   make((solid, glow) => {
@@ -385,9 +542,7 @@ const generalStore = () =>
   make((solid, glow) => {
     room(solid, C.butter, C.rose);
     lightWall(glow);
-    const front: [number, number][] = [...doorway, [W, 2.75], [-W, 2.75]];
-    wall(solid, front, C.butter, D - 0.14, [shopWindow]);
-    wall(solid, [[-W, 0], [W, 0], [W, 2.75], [-W, 2.75]], C.butter, -D);
+    flatWalls(solid, C.butter);
     openings(solid, C.rose, C.blueLight);
     signBoard(solid);
     const strips = 10;
@@ -425,6 +580,8 @@ const FACADES = {
   "so-tay": once(notebookShop),
   "but-viet": once(penShop),
   "dung-cu-hoc-tap": once(toolShop),
+  "hoa-cu": once(artShop),
+  "qua-tang": once(giftShop),
   general: once(generalStore),
 };
 const plain = new Map<string, FacadeModel>();

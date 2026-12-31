@@ -44,6 +44,8 @@ const FACADES: Facade[] = [
   "so-tay",
   "but-viet",
   "dung-cu-hoc-tap",
+  "hoa-cu",
+  "qua-tang",
   "plain",
   "general",
 ];
