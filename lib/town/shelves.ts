@@ -36,8 +36,9 @@ export type Room = {
 
 export type Shelf = { center: Vec2; rotationY: number };
 
-const WEST = Math.PI / 2;
-const EAST = -Math.PI / 2;
+/** Against the west wall, so it faces east. */
+export const WEST = Math.PI / 2;
+export const EAST = -Math.PI / 2;
 
 /** The six shelves of a room, in the order that they fill. */
 export const SHELVES: Shelf[] = [
@@ -59,8 +60,13 @@ export const rectAt = (center: Vec2, width: number, depth: number): Rect => ({
   maxZ: center.z + depth / 2,
 });
 
-/** A place that is `along` to the right and `out` in front of a shelf. */
-function fromShelf({ center, rotationY }: Shelf, along: number, out: number) {
+/** A place in front of something that faces rotationY: `along` is to its right. */
+export function inFrontOf(
+  center: Vec2,
+  rotationY: number,
+  along: number,
+  out: number,
+): Vec2 {
   const sin = Math.sin(rotationY);
   const cos = Math.cos(rotationY);
   return {
@@ -69,26 +75,48 @@ function fromShelf({ center, rotationY }: Shelf, along: number, out: number) {
   };
 }
 
-function slotAt(product: ProductCard, index: number): Slot {
-  const shelf = SHELVES[Math.floor(index / (2 * PER_LEVEL))];
-  const place = index % (2 * PER_LEVEL);
+export const SHELF_PLACES = 2 * PER_LEVEL;
+
+/** One of the places of a shelf: first the lower level, then the upper one. */
+export function placeOn(
+  { center, rotationY }: Shelf,
+  place: number,
+): Omit<Slot, "product"> {
   const high = place >= PER_LEVEL;
   // The upper level is half a step to the side: no two products have the same
   // place to stand, so the nearest one is always clear.
   const along = (high ? -1.4 : -1.8) + (place % PER_LEVEL) * GAP;
-  const { x, z } = fromShelf(shelf, along, 0);
+  const { x, z } = inFrontOf(center, rotationY, along, 0);
   return {
-    product,
     position: [x, high ? SHELF.high : SHELF.low, z],
-    rotationY: shelf.rotationY,
-    stand: fromShelf(shelf, along, SHELF.depth / 2 + STAND),
+    rotationY,
+    stand: inFrontOf(center, rotationY, along, SHELF.depth / 2 + STAND),
   };
 }
 
-const shelfBox = ({ center, rotationY }: Shelf) =>
-  rotationY === 0
-    ? rectAt(center, SHELF.width, SHELF.depth)
-    : rectAt(center, SHELF.depth, SHELF.width);
+const slotAt = (product: ProductCard, index: number): Slot => ({
+  product,
+  ...placeOn(
+    SHELVES[Math.floor(index / SHELF_PLACES)],
+    index % SHELF_PLACES,
+  ),
+});
+
+/** The ground under a thing that is turned by a multiple of 90 degrees. */
+export function turnedRect(
+  center: Vec2,
+  rotationY: number,
+  width: number,
+  depth: number,
+): Rect {
+  const sideways = Math.abs(Math.sin(rotationY)) > 0.5;
+  return sideways
+    ? rectAt(center, depth, width)
+    : rectAt(center, width, depth);
+}
+
+export const shelfBox = ({ center, rotationY }: Shelf) =>
+  turnedRect(center, rotationY, SHELF.width, SHELF.depth);
 
 /** Puts the products on the shelves, in their order. */
 export function layoutRooms(products: ProductCard[]): Room[] {
