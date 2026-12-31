@@ -13,6 +13,23 @@ export const DESK_TOP = 0.78;
 export const BOARDS = [1.62, 0.96, 0.3];
 export const BOOKS_ON_BOARD = 8;
 
+/** Bought things are smaller here than the models in the shop. */
+export const SHELF_SCALE = 0.66;
+export const DESK_SCALE = 0.5;
+
+export const shelfPlace = (i: number): Vec3 => [
+  BOOKSHELF.x - 1.23 + (i % BOOKS_ON_BOARD) * 0.352,
+  BOARDS[Math.floor(i / BOOKS_ON_BOARD)],
+  BOOKSHELF.z + 0.08,
+];
+
+/** Three in a row, between the lamp and the cup. */
+export const deskPlace = (i: number): Vec3 => [
+  DESK.x - 0.4 + (i % 3) * 0.42,
+  DESK_TOP,
+  DESK.z - 0.14 + Math.floor(i / 3) * 0.32,
+];
+
 function furniture(m: PaperModel) {
   const { x, z } = DESK;
   m.box([2, 0.08, 0.86], C.plank, [x, DESK_TOP - 0.04, z]);

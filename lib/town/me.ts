@@ -1,5 +1,6 @@
 import type { Look } from "./character";
 import type { Layout } from "./home";
+import type { ProductLook } from "./product-look";
 import type { Reward } from "./rewards";
 
 /** What a room shows of an order: never the price, the date or the order. */
@@ -7,8 +8,8 @@ export type BoughtThing = {
   productId: number;
   title: string;
   image: string | null;
-  /** A cover stands on the shelf, another thing on the desk. */
-  kind: "book" | "notebook" | "thing";
+  /** Its model, in the color that was bought. */
+  look: ProductLook;
 };
 
 export type Share = {

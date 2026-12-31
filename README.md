@@ -75,7 +75,7 @@ Code: [server/catalog/search.ts](server/catalog/search.ts), [app/api/tim-kiem/ro
 
 ### 6. Phố 3D không làm chậm shop
 
-Phần 3D (three.js) chỉ tải khi khách mở `/town`. Mọi mẫu 3D dựng bằng code, nên không có file mẫu phải tải. Luật chơi là hàm thuần trong `lib/town/`, tách khỏi phần vẽ. Phố tự xếp tiệm và kệ từ danh mục và sản phẩm. Build thất bại nếu phần 3D quá 350 KB hoặc lọt vào trang chủ.
+Phần 3D (three.js) chỉ tải khi khách mở `/town`. Mọi mẫu 3D dựng bằng code, nên không có file mẫu phải tải. Luật chơi là hàm thuần trong `lib/town/`, tách khỏi phần vẽ. Phố tự xếp tiệm và kệ từ danh mục và sản phẩm, và tự chọn mẫu 3D theo tên món. Build thất bại nếu phần 3D quá 350 KB hoặc lọt vào trang chủ.
 
 Code: [lib/town](lib/town), [components/town](components/town), [scripts/check-town-size.mjs](scripts/check-town-size.mjs).
 

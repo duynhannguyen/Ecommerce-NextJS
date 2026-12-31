@@ -382,7 +382,7 @@ test("ẩn một món đã mua", async () => {
     productId,
     title: `Món ${productId}`,
     image: null,
-    kind: "book" as const,
+    look: { kind: "book" as const, motif: null, colors: ["#000000"] },
   }));
   useMe.setState({ me: account({ bought }) });
   server.hideBought.mockImplementation(says(account({ bought })));
@@ -446,9 +446,7 @@ test("nút tự biến mất thì focus ở lại gần đó", async () => {
   const buyButton = button("Đổi 5 hạc lấy Xương rồng");
   buyButton.focus();
   await press(buyButton);
-  await vi.waitFor(() =>
-    expect(document.activeElement!.tagName).toBe("LI"),
-  );
+  await vi.waitFor(() => expect(document.activeElement!.tagName).toBe("LI"));
   expect(document.activeElement!.textContent).toContain("Xương rồng");
 });
 

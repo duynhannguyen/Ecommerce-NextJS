@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { BoxGeometry, MeshBasicMaterial, MeshLambertMaterial } from "three";
+import { BoxGeometry, MeshBasicMaterial } from "three";
 import { TOWN_COLORS } from "@/lib/town/colors";
 import { decoration } from "@/lib/town/decorations";
 import {
@@ -15,53 +15,49 @@ import type { Vec2 } from "@/lib/town/shelves";
 import type { ShownThing, ShownThings } from "@/lib/town/show";
 import { DECORATION_MODELS, WALL_PAPER } from "../models/decorations";
 import {
-  BOARDS,
-  BOOKS_ON_BOARD,
-  DESK_TOP,
+  DESK_SCALE,
+  deskPlace,
   homeFloor,
   homeWalls,
+  SHELF_SCALE,
+  shelfPlace,
 } from "../models/home";
 import { PAPER_MATERIAL } from "../models/paper-model";
+import { productModel } from "../models/products";
+import Cover from "./cover";
 import Ground from "./ground";
-import Picture, { type Body } from "./picture";
 import { isClick } from "./product-shelf";
 
 const BOX = new BoxGeometry(1, 1, 1);
-const PAPER = new MeshLambertMaterial({ color: TOWN_COLORS.paper });
 const CHOSEN = new MeshBasicMaterial({ color: TOWN_COLORS.sun });
 /** The middle of a picture on the wall. */
 const PICTURE_Y = 2.15;
 
-const BODY: Record<ShownThing["kind"], Body> = {
-  book: { width: 0.33, height: 0.5, depth: 0.08, cover: true },
-  notebook: { width: 0.34, height: 0.45, depth: 0.05, cover: true },
-  thing: { width: 0.27, height: 0.27, depth: 0.03, cover: false },
-};
-
 function Bought({
   thing,
   at,
+  scale,
 }: {
   thing: ShownThing;
   at: [number, number, number];
+  scale: number;
 }) {
-  const body = BODY[thing.kind];
   return (
-    // It leans back a little, so that the camera sees the front.
-    <group position={at} rotation-x={-0.12}>
+    <group position={at} scale={scale}>
       <mesh
-        geometry={BOX}
-        material={PAPER}
-        position={[0, body.height / 2, 0]}
-        scale={[body.width, body.height, body.depth]}
+        geometry={productModel(thing.look)}
+        material={PAPER_MATERIAL}
+        castShadow
+        receiveShadow
         raycast={() => null}
       />
-      <Picture
-        url={thing.image ?? undefined}
-        title={thing.title}
-        paper={TOWN_COLORS.butter}
-        body={body}
-      />
+      {thing.look.kind === "book" && (
+        <Cover
+          url={thing.image ?? undefined}
+          title={thing.title}
+          paper={TOWN_COLORS.butter}
+        />
+      )}
     </group>
   );
 }
@@ -103,26 +99,10 @@ export default function HomeRoom({
       <Ground geometry={homeFloor()} goTo={editing ? editing.onFloor : goTo} />
       <mesh geometry={walls} material={PAPER_MATERIAL} receiveShadow />
       {shown.books.map((thing, i) => (
-        <Bought
-          key={i}
-          thing={thing}
-          at={[
-            BOOKSHELF.x - 1.23 + (i % BOOKS_ON_BOARD) * 0.352,
-            BOARDS[Math.floor(i / BOOKS_ON_BOARD)],
-            BOOKSHELF.z + 0.08,
-          ]}
-        />
+        <Bought key={i} thing={thing} at={shelfPlace(i)} scale={SHELF_SCALE} />
       ))}
       {shown.things.map((thing, i) => (
-        <Bought
-          key={i}
-          thing={thing}
-          at={[
-            DESK.x - 0.5 + (i % 3) * 0.42,
-            DESK_TOP,
-            DESK.z - 0.14 + Math.floor(i / 3) * 0.32,
-          ]}
-        />
+        <Bought key={i} thing={thing} at={deskPlace(i)} scale={DESK_SCALE} />
       ))}
       {layout.floor.map((thing) => {
         const { at, size } = floorPlace(thing);

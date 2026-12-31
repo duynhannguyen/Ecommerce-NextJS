@@ -107,8 +107,8 @@ Cảnh 3D đẹp chỉ giữ khách trong lần đầu. Vì vậy thiết kế d
 
 ### 3.4 Mua hàng
 
-- Mỗi sản phẩm đang bán có một chỗ trên kệ, mặt ảnh quay ra ngoài. Chỗ được xếp tự động từ danh sách sản phẩm.
-- Danh mục `sach` và `so-tay`: sản phẩm là một khối hộp dán ảnh. Các danh mục khác: ảnh sản phẩm trên một thẻ giấy có chân đứng.
+- Mỗi sản phẩm đang bán có một chỗ trên kệ, mặt trước quay ra ngoài. Chỗ được xếp tự động từ danh sách sản phẩm.
+- Mỗi sản phẩm là một mẫu 3D bằng giấy, không dán ảnh chụp (đổi ngày 2027-01-01 theo yêu cầu của chủ shop). Mẫu chọn theo tên sản phẩm, rồi theo nhãn, và lấy màu của các phân loại. Riêng sách có bìa thật ở mặt trước. Món không rõ loại là một hộp quà.
 - Tới gần thì sản phẩm nhô lên và hiện tên, giá. Tương tác thì mở một bảng HTML có ảnh, tên, giá, phân loại, tình trạng hàng, nút "Thêm vào giỏ" và link "Xem chi tiết".
 - Hết hàng thì sản phẩm vẫn trên kệ, có nhãn "Hết hàng", và không thêm vào giỏ được.
 - Giỏ hàng là giỏ hiện có (`useCartStore`). Giỏ trên tay nhân vật đầy dần theo số món.
@@ -159,7 +159,7 @@ Cảnh 3D đẹp chỉ giữ khách trong lần đầu. Vì vậy thiết kế d
 
 - Phần 3D chỉ tải ở `/town` và `/rooms/*`, bằng import động, không chạy ở server.
 - `/town` là trang tĩnh làm mới sau 60 giây, đọc sản phẩm qua `pageDb` với `listProducts` và `listCategories`. Phải thêm file này vào danh sách trong `tests/db-cache.test.ts`. Sửa sản phẩm thì `revalidate` như trang chủ. Tồn kho mới nhất lấy qua `/api/stock` như trang sản phẩm.
-- Ảnh trên kệ tải qua `/_next/image` ở cỡ 256 px. Cùng địa chỉ web nên WebGL đọc được, và file nhỏ. Chỉ tải ảnh của tiệm đang vào.
+- Ảnh bìa sách tải qua `/_next/image` ở cỡ 256 px. Cùng địa chỉ web nên WebGL đọc được, và file nhỏ. Chỉ tải ảnh của tiệm đang vào.
 - Chữ, nút, bảng sản phẩm và hộp thoại là HTML thường phía trên khung 3D, dùng lại `components/ui`.
 - Bảng màu 3D lấy từ các màu trong `globals.css`. Giao diện sáng là ban ngày, giao diện tối là ban đêm có đèn.
 - Phần luật chơi (chọn chỗ hạc, nhiệm vụ, giá đồ, xếp kệ, đặt đồ, va chạm) là hàm thuần trong `lib/town/`, tách khỏi phần vẽ, để test được bằng Vitest.
@@ -213,7 +213,7 @@ Danh sách đồ trang trí, giá hạc và bộ sưu tập nằm trong code, v�
 ### 4.6 Khi có lỗi và khả năng tiếp cận
 
 - Máy không có WebGL, hoặc mất WebGL giữa chừng: hiện lời báo và link tới shop thường. Giỏ hàng vẫn còn.
-- Một ảnh không tải được: hiện màu danh mục và tên sản phẩm.
+- Một ảnh bìa không tải được: hiện màu danh mục và tên sách.
 - Nhặt hạc khi mất mạng: báo chưa lưu được và cho thử lại, không báo thành công giả.
 - Trong phố luôn có nút "Xem dạng danh sách" tới trang danh mục tương ứng.
 - Mọi bảng và nút dùng được bằng bàn phím và trình đọc màn hình. Không ai cần dùng 3D để mua hàng.

@@ -1,4 +1,16 @@
+import { Box3, Vector3 } from "three";
 import { expect, test } from "vitest";
+import {
+  BOARDS,
+  BOOKS_ON_BOARD,
+  DESK_SCALE,
+  DESK_TOP,
+  deskPlace,
+  homeFloor,
+  SHELF_SCALE,
+  shelfPlace,
+} from "@/components/town/models/home";
+import { productModel } from "@/components/town/models/products";
 import {
   COLLECTIONS,
   DECORATIONS,
@@ -6,8 +18,10 @@ import {
   inCollection,
 } from "@/lib/town/decorations";
 import {
+  BOOKSHELF,
   CELLS,
   cleanLayout,
+  DESK,
   EMPTY_LAYOUT,
   firstPlace,
   floorPlace,
@@ -24,6 +38,8 @@ import {
 } from "@/lib/town/home";
 import { REACH } from "@/lib/town/interactions";
 import { RADIUS } from "@/lib/town/movement";
+import { isCover, PRODUCT_KINDS, type Motif } from "@/lib/town/product-look";
+import { DESK_PLACES, SHELF_PLACES } from "@/lib/town/show";
 import { inside } from "./helpers/town";
 
 const ALL = DECORATIONS.map(({ id }) => id);
@@ -198,4 +214,90 @@ test("chủ phòng có bàn và kệ để dùng, khách chỉ có cửa ra", ()
   expect(homeSpots(false).map((s) => s.interaction.kind)).toEqual([
     "leave-home",
   ]);
+});
+
+/** The box of each model of these kinds, at its scale in the room. */
+const boxesOf = (cover: boolean, scale: number) =>
+  PRODUCT_KINDS.filter((kind) => isCover(kind) === cover).flatMap((kind) =>
+    ([null, "cat", "bear", "capybara", "panda"] as (Motif | null)[]).map(
+      (motif) => {
+        const geometry = productModel({ kind, motif, colors: ["#000000"] });
+        geometry.computeBoundingBox();
+        const { min, max } = geometry.boundingBox!;
+        const box = new Box3(
+          min.clone().multiplyScalar(scale),
+          max.clone().multiplyScalar(scale),
+        );
+        return { name: `${kind} ${motif}`, box };
+      },
+    ),
+  );
+const moved = (box: Box3, at: [number, number, number]) =>
+  box.clone().translate(new Vector3(...at));
+
+test("sách và sổ trên kệ không chạm nhau, không chạm ván và thành kệ", () => {
+  const all = boxesOf(true, SHELF_SCALE);
+  const union = all.reduce((sum, { box }) => sum.union(box), new Box3());
+  const step = shelfPlace(1)[0] - shelfPlace(0)[0];
+  // Any two of them can be neighbors.
+  expect(union.max.x - union.min.x).toBeLessThan(step);
+  // The free height under a board, and the board itself.
+  expect(union.max.y).toBeLessThan(BOARDS[0] - BOARDS[1] - 0.06);
+  expect(union.min.y).toBeGreaterThan(-0.01);
+  for (let i = 0; i < SHELF_PLACES; i++) {
+    const place = moved(union, shelfPlace(i));
+    expect(shelfPlace(i)[1]).toBe(BOARDS[Math.floor(i / BOOKS_ON_BOARD)]);
+    expect(place.min.x).toBeGreaterThan(BOOKSHELF.x - 1.435);
+    expect(place.max.x).toBeLessThan(BOOKSHELF.x + 1.435);
+    // Before the back of the shelf, and not out of its front.
+    expect(place.min.z).toBeGreaterThan(BOOKSHELF.z - 0.215);
+    expect(place.max.z).toBeLessThan(BOOKSHELF.z + 0.25);
+  }
+});
+
+/** A box around each triangle of the lamp and the cup. */
+function onDesk() {
+  const { position } = homeFloor().attributes;
+  const found: Box3[] = [];
+  for (let i = 0; i < position.count; i += 3) {
+    const box = new Box3().setFromPoints(
+      [0, 1, 2].map((n) => new Vector3().fromBufferAttribute(position, i + n)),
+    );
+    const { x, z } = box.getCenter(new Vector3());
+    if (
+      box.max.y > DESK_TOP + 0.001 &&
+      Math.abs(x - DESK.x) <= 1 &&
+      Math.abs(z - DESK.z) <= 0.43
+    ) {
+      found.push(box);
+    }
+  }
+  return found;
+}
+
+test("đồ trên bàn không ra ngoài mặt bàn, không đè nhau, đèn và cốc bút", () => {
+  const clutter = onDesk();
+  expect(clutter.length).toBeGreaterThan(0);
+  const all = boxesOf(false, DESK_SCALE);
+  const union = all.reduce((sum, { box }) => sum.union(box), new Box3());
+  expect(union.max.x - union.min.x).toBeLessThan(
+    deskPlace(1)[0] - deskPlace(0)[0],
+  );
+  expect(union.max.z - union.min.z).toBeLessThan(
+    deskPlace(3)[2] - deskPlace(0)[2],
+  );
+  for (let i = 0; i < DESK_PLACES; i++) {
+    for (const { name, box } of all) {
+      const place = moved(box, deskPlace(i));
+      const at = `${name} ở chỗ ${i}`;
+      expect(place.min.x, at).toBeGreaterThan(DESK.x - 1);
+      expect(place.max.x, at).toBeLessThan(DESK.x + 1);
+      expect(place.min.z, at).toBeGreaterThan(DESK.z - 0.43);
+      expect(place.max.z, at).toBeLessThan(DESK.z + 0.43);
+      expect(
+        clutter.some((other) => other.intersectsBox(place)),
+        at,
+      ).toBe(false);
+    }
+  }
 });

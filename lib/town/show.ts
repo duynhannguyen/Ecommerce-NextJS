@@ -1,4 +1,5 @@
 import type { BoughtThing } from "./me";
+import { isCover } from "./product-look";
 
 /** A thing as others see it: no id and nothing else of the order. */
 export type ShownThing = Omit<BoughtThing, "productId">;
@@ -14,9 +15,13 @@ export function shownThings(
 ): ShownThings {
   const shown = bought
     .filter(({ productId }) => !hidden.includes(productId))
-    .map(({ title, image, kind }): ShownThing => ({ title, image, kind }));
+    .map(({ title, image, look }): ShownThing => ({ title, image, look }));
   return {
-    books: shown.filter(({ kind }) => kind !== "thing").slice(0, SHELF_PLACES),
-    things: shown.filter(({ kind }) => kind === "thing").slice(0, DESK_PLACES),
+    books: shown
+      .filter(({ look }) => isCover(look.kind))
+      .slice(0, SHELF_PLACES),
+    things: shown
+      .filter(({ look }) => !isCover(look.kind))
+      .slice(0, DESK_PLACES),
   };
 }

@@ -22,6 +22,13 @@ export const TOWN_COLORS = {
   plank: "#e8bd89",
   catFur: "#8f9bbf",
   bearFur: "#b07d52",
+  capybaraFur: "#b98a5e",
+  capybaraNose: "#8a6240",
+  metal: "#c9d1e0",
+  /** Dark plastic. */
+  case: "#2c3553",
+  /** A little light for black paper. */
+  haze: "#56608a",
   /** A lit window. */
   glow: "#ffe2a0",
 } as const;

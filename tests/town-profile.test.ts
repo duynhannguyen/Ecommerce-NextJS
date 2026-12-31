@@ -21,6 +21,7 @@ import {
   townProfiles,
   users,
   variantsImages,
+  variantsTags,
 } from "@/server/schema";
 import * as town from "@/server/town/profile";
 import { listProducts } from "@/server/catalog/queries";
@@ -295,21 +296,47 @@ describe("hàng đã mua", () => {
         productId: 11,
         title: "Món 11",
         image: "https://utfs.io/f/11.jpg",
-        kind: "thing",
+        look: { kind: "ballpoint", motif: null, colors: ["#000000"] },
       },
       {
         productId: 1,
         title: "Món 1",
         image: "https://utfs.io/f/1.jpg",
-        kind: "book",
+        look: { kind: "book", motif: null, colors: ["#000000"] },
       },
       {
         productId: 2,
         title: "Tên lúc mua",
         image: "https://utfs.io/f/2.jpg",
-        kind: "book",
+        look: { kind: "book", motif: null, colors: ["#000000"] },
       },
     ]);
+  });
+
+  test("màu là của loại đã mua, không phải của loại khác cùng món", async () => {
+    await enter();
+    await t.db.insert(productVariants).values({
+      id: 101,
+      productId: 1,
+      productType: "B",
+      color: "#ff0000",
+    });
+    await order("u1", "paid", [1], 1);
+    const newer = await order("u1", "paid", [1], 5);
+    await t.db
+      .update(orderProduct)
+      .set({ productVariantId: 101 })
+      .where(eq(orderProduct.orderId, newer));
+    expect((await me()).bought.map(({ look }) => look.colors)).toEqual([
+      ["#ff0000"],
+    ]);
+  });
+
+  test("nhãn giúp nhận ra món có tên không rõ", async () => {
+    await enter();
+    await t.db.insert(variantsTags).values({ tag: "Kéo", variantId: 12 });
+    await order("u1", "paid", [12], 1);
+    expect((await me()).bought[0].look.kind).toBe("scissors");
   });
 
   test("đơn bị hủy thì món biến mất khỏi phòng", async () => {

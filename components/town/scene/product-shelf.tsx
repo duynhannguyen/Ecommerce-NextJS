@@ -1,41 +1,21 @@
 import type { ThreeEvent } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
-import {
-  BoxGeometry,
-  Color,
-  Euler,
-  InstancedMesh,
-  Matrix4,
-  MeshLambertMaterial,
-  Quaternion,
-  Vector3,
-} from "three";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { BoxGeometry, InstancedMesh, Object3D } from "three";
 import { pictureOf } from "@/lib/picture-of";
-import { pictureShape } from "@/lib/tile-color";
 import { CATEGORY_PAPER, TOWN_COLORS } from "@/lib/town/colors";
+import { lookOf } from "@/lib/town/product-look";
 import type { Slot } from "@/lib/town/shelves";
 import { isSoldOut, type LiveStock } from "@/lib/town/stock";
 import type { ProductCard } from "@/server/catalog/types";
+import { PAPER_MATERIAL } from "../models/paper-model";
+import { OUT, pullOut, shelfModel, turnOnShelf } from "../models/shelf";
 import { signTexture } from "../models/sign";
-import Picture, { PLANE, type Body } from "./picture";
+import Cover, { PLANE } from "./cover";
 
-const BOX = new BoxGeometry(1, 1, 1);
-const PAPER = new MeshLambertMaterial();
-/** The nearest product comes out of the shelf. */
-const OUT = 0.15;
+/** Takes the clicks of one place: a pen alone is hard to hit. */
+const HIT = new BoxGeometry(0.74, 0.86, 0.46).translate(0, 0.43, 0);
 /** A click, not the end of a drag that turned the view. */
 export const isClick = (event: ThreeEvent<MouseEvent>) => event.delta <= 6;
-
-/** A book, a notebook, or a paper card with the picture on it. */
-function bodyOf(product: ProductCard): Body {
-  const shape = pictureShape(product.category?.slug);
-  if (shape.fit === "contain") {
-    return { width: 0.66, height: 0.66, depth: 0.05, cover: false };
-  }
-  return shape.ratio === "2/3"
-    ? { width: 0.48, height: 0.72, depth: 0.13, cover: true }
-    : { width: 0.55, height: 0.73, depth: 0.08, cover: true };
-}
 
 const paperOf = (product: ProductCard) =>
   CATEGORY_PAPER[product.category?.color ?? "butter"];
@@ -49,7 +29,7 @@ const soldOut = () =>
     4,
   ));
 
-/** The products on their places. The boxes are one draw call. */
+/** The products on their places. The models are one draw call. */
 export default function ProductShelf({
   slots,
   live,
@@ -62,59 +42,80 @@ export default function ProductShelf({
   near: string | null;
   onPick(slot: Slot): void;
 }) {
-  const boxes = useRef<InstancedMesh>(null);
-  const bodies = useMemo(() => slots.map((s) => bodyOf(s.product)), [slots]);
+  const hits = useRef<InstancedMesh>(null);
+  const model = useMemo(() => shelfModel(slots), [slots]);
+  useEffect(() => () => model.geometry.dispose(), [model]);
+  const books = useMemo(
+    () => slots.filter((s) => lookOf(s.product).kind === "book"),
+    [slots],
+  );
 
   useLayoutEffect(() => {
-    const mesh = boxes.current;
+    pullOut(
+      model,
+      slots.findIndex((s) => s.product.slug === near),
+    );
+  }, [model, slots, near]);
+
+  useLayoutEffect(() => {
+    const mesh = hits.current;
     if (!mesh) return;
-    const matrix = new Matrix4();
-    slots.forEach(({ product, position, rotationY }, index) => {
-      const { width, height, depth } = bodies[index];
-      const out = product.slug === near ? OUT : 0;
-      matrix.compose(
-        new Vector3(
-          position[0] + Math.sin(rotationY) * out,
-          position[1] + height / 2,
-          position[2] + Math.cos(rotationY) * out,
-        ),
-        new Quaternion().setFromEuler(new Euler(0, rotationY, 0)),
-        new Vector3(width, height, depth),
-      );
-      mesh.setMatrixAt(index, matrix);
-      const color = bodies[index].cover ? paperOf(product) : TOWN_COLORS.white;
-      mesh.setColorAt(index, new Color(color));
+    const place = new Object3D();
+    slots.forEach(({ position, rotationY }, index) => {
+      place.position.set(...position);
+      place.rotation.y = rotationY;
+      place.updateMatrix();
+      mesh.setMatrixAt(index, place.matrix);
     });
     mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
-  }, [slots, bodies, near]);
+  }, [slots]);
 
   if (slots.length === 0) return null;
   return (
     <>
+      <mesh
+        geometry={model.geometry}
+        material={PAPER_MATERIAL}
+        castShadow
+        receiveShadow
+        raycast={() => null}
+      />
       <instancedMesh
         key={slots.length}
-        ref={boxes}
-        args={[BOX, PAPER, slots.length]}
-        castShadow
+        ref={hits}
+        args={[HIT, undefined, slots.length]}
+        visible={false}
         onClick={(event) => {
           if (!isClick(event) || event.instanceId === undefined) return;
           event.stopPropagation();
           onPick(slots[event.instanceId]);
         }}
       />
-      {slots.map(({ product, position, rotationY }, index) => (
-        <group key={product.id} position={position} rotation-y={rotationY}>
-          <group position-z={product.slug === near ? OUT : 0}>
-            <Picture
+      {books.map(({ product, position: [x, y, z], rotationY }) => {
+        const out = product.slug === near ? OUT : 0;
+        return (
+          <group
+            key={product.id}
+            position={[
+              x + Math.sin(rotationY) * out,
+              y,
+              z + Math.cos(rotationY) * out,
+            ]}
+            rotation-y={turnOnShelf(rotationY, "book")}
+          >
+            <Cover
               url={pictureOf(product)}
               title={product.title}
               paper={paperOf(product)}
-              body={bodies[index]}
             />
           </group>
-          {isSoldOut(product, live) && (
+        );
+      })}
+      {slots
+        .filter(({ product }) => isSoldOut(product, live))
+        .map(({ product, position, rotationY }) => (
+          <group key={product.id} position={position} rotation-y={rotationY}>
             <mesh
               geometry={PLANE}
               position={[0, 0.1, 0.27]}
@@ -123,9 +124,8 @@ export default function ProductShelf({
             >
               <meshBasicMaterial map={soldOut()} toneMapped={false} />
             </mesh>
-          )}
-        </group>
-      ))}
+          </group>
+        ))}
     </>
   );
 }

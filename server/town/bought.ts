@@ -1,16 +1,10 @@
 import "server-only";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { BoughtThing } from "@/lib/town/me";
-import { pictureShape } from "@/lib/tile-color";
+import { lookOf } from "@/lib/town/product-look";
 import type { Db } from "../db-types";
 import { lineQuery, PAID_VALUES, toOrderLine } from "../orders/list";
 import { orders } from "../schema";
-
-const kindOf = (category: string | undefined): BoughtThing["kind"] => {
-  const shape = pictureShape(category);
-  if (shape.fit === "contain") return "thing";
-  return shape.ratio === "2/3" ? "book" : "notebook";
-};
 
 /** The products of the paid orders, the newest first, each one once. */
 export async function listBought(
@@ -26,6 +20,16 @@ export async function listBought(
         columns: { ...lineQuery.columns, productId: true },
         with: {
           ...lineQuery.with,
+          productVariants: {
+            columns: {
+              ...lineQuery.with.productVariants.columns,
+              color: true,
+            },
+            with: {
+              ...lineQuery.with.productVariants.with,
+              variantsTags: { columns: { tag: true } },
+            },
+          },
           product: {
             columns: { title: true },
             with: { category: { columns: { slug: true } } },
@@ -43,7 +47,12 @@ export async function listBought(
         productId: row.productId,
         title,
         image,
-        kind: kindOf(row.product.category?.slug),
+        look: lookOf({
+          title,
+          category: row.product.category,
+          tags: row.productVariants.variantsTags.map(({ tag }) => tag),
+          variants: [row.productVariants],
+        }),
       });
     }
   }

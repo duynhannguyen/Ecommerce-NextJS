@@ -30,6 +30,11 @@ export class PaperModel {
   private colors: number[] = [];
   private matrix = new Matrix4();
 
+  /** The number of vertices so far. */
+  get count() {
+    return this.positions.length / 3;
+  }
+
   /** Everything that `draw` adds is moved and turned together. */
   group(at: Vec3, turn: Vec3, draw: (model: this) => void, scale = 1): this {
     const outer = this.matrix;
