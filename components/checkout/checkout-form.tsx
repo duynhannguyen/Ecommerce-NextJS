@@ -17,6 +17,7 @@ import { formatPrice } from "@/lib/format-price";
 import { GENERIC_ERROR } from "@/lib/generic-error";
 import getStripe from "@/lib/get-stripe";
 import { rememberOrder, takeOrder } from "@/lib/paid-order";
+import type { RewardCode } from "@/lib/town/rewards";
 import { isFreeQuote, MIN_ORDER, type Quote } from "@/lib/pricing/quote";
 import { useCartQuote } from "@/lib/use-cart-quote";
 import { placeOrder } from "@/server/actions/place-order";
@@ -233,7 +234,14 @@ function PaymentForm({
   );
 }
 
-export default function CheckoutForm() {
+const NO_CODES: RewardCode[] = [];
+
+export default function CheckoutForm({
+  codes = NO_CODES,
+}: {
+  /** What this customer earned in the 3D town. */
+  codes?: RewardCode[];
+}) {
   const hydrated = useHydrated();
   const empty = useCartStore((state) => state.lines.length === 0);
   const [coupon, setCoupon] = useState("");
@@ -288,6 +296,7 @@ export default function CheckoutForm() {
           failed={failed}
           retry={retry}
           coupon={coupon}
+          codes={codes}
           onCoupon={setCoupon}
         />
       </fieldset>

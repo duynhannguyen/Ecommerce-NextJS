@@ -26,6 +26,7 @@ import Intro from "./ui/intro";
 import Joystick from "./ui/joystick";
 import ProductPanel from "./ui/product-panel";
 import QuestPanel from "./ui/quest-panel";
+import RewardPanel from "./ui/reward-panel";
 import SearchPanel from "./ui/search-panel";
 import SharePanel from "./ui/share-panel";
 import SignInPanel from "./ui/sign-in";
@@ -219,6 +220,7 @@ export default function TownGame({
       {panel?.kind === "decorations" && <DecorationShop />}
       {panel?.kind === "bought" && <BoughtPanel />}
       {panel?.kind === "share" && <SharePanel />}
+      {panel?.kind === "rewards" && <RewardPanel />}
       {panel?.kind === "search" && <SearchPanel shops={shops} />}
       {panel?.kind === "character" && (
         <TownDialog

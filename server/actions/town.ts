@@ -4,9 +4,11 @@ import { userAction } from "../safe-action";
 import { answer } from "../town/answer";
 import { townDeps } from "../town/deps";
 import * as town from "../town/profile";
+import { claimReward as claim } from "../town/rewards";
 import { setShare } from "../town/share";
 import {
   BuyDecorationSchema,
+  ClaimRewardSchema,
   CollectCraneSchema,
   FinishQuestSchema,
   SaveLookSchema,
@@ -51,7 +53,14 @@ const shareRoom = userAction
     answer(userId, () => setShare(townDeps.db, userId, parsedInput)),
   );
 
+const claimReward = userAction
+  .schema(ClaimRewardSchema)
+  .action(({ parsedInput: { milestone }, ctx: { userId } }) =>
+    answer(userId, () => claim(townDeps, userId, milestone)),
+  );
+
 export { buyDecoration };
+export { claimReward };
 export { collectCrane };
 export { finishQuest };
 export { saveLook };

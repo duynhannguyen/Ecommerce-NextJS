@@ -10,9 +10,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import RewardSettings from "@/components/town/reward-settings";
 import { townStats } from "@/lib/town/visit";
 import { db } from "@/server";
 import { requireAdmin } from "@/server/require-admin";
+import { readRewardReport } from "@/server/town/rewards";
 import { listVisits } from "@/server/town/visits";
 
 export const metadata: Metadata = { title: "Phố 3D" };
@@ -32,7 +34,11 @@ export default async function TownPage() {
   await requireAdmin();
   const now = new Date();
   const since = new Date(now.getTime() - DAYS * 24 * 60 * 60_000);
-  const { days, returnRate } = townStats(await listVisits(db, since), now);
+  const [visits, rewards] = await Promise.all([
+    listVisits(db, since),
+    readRewardReport(db, now),
+  ]);
+  const { days, returnRate } = townStats(visits, now);
 
   return (
     <div className="space-y-4">
@@ -84,6 +90,7 @@ export default async function TownPage() {
           </Table>
         </>
       )}
+      <RewardSettings rewards={rewards} />
     </div>
   );
 }

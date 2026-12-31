@@ -1,5 +1,6 @@
 import type { Look } from "./character";
 import type { Layout } from "./home";
+import type { Reward } from "./rewards";
 
 /** What a room shows of an order: never the price, the date or the order. */
 export type BoughtThing = {
@@ -30,5 +31,6 @@ export type TownMe = {
   layout: Layout;
   look: Look | null;
   bought: BoughtThing[];
+  rewards: Reward[];
   share: Share;
 };

@@ -1,8 +1,10 @@
 "use client";
 
-import { Library, Palette, Share2, Store } from "lucide-react";
+import { Gift, Library, Palette, Share2, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useMe } from "../me";
 import type { Panel } from "../store";
+import { cn } from "@/lib/utils";
 import { openMine } from "../use-act";
 
 const ACTIONS: {
@@ -18,11 +20,31 @@ const ACTIONS: {
 
 /** What the owner does in the study room. */
 export default function HomeBar() {
+  const rewards = useMe((state) => state.me?.rewards.length ?? 0);
+  const ready = useMe((state) =>
+    state.me?.rewards.some((reward) => reward.state === "ready"),
+  );
   return (
     <ul
       aria-label="Góc học tập"
       className="flex flex-wrap justify-center gap-2"
     >
+      {rewards > 0 && (
+        <li>
+          <Button
+            type="button"
+            variant={ready ? "sun" : "outline"}
+            className={cn(
+              "pointer-events-auto h-11 gap-2 rounded-full px-4 shadow-sm",
+              !ready && "bg-card/95 text-card-foreground",
+            )}
+            onClick={() => openMine({ kind: "rewards" })}
+          >
+            <Gift aria-hidden="true" size={18} />
+            {ready ? "Bạn có quà!" : "Quà tặng"}
+          </Button>
+        </li>
+      )}
       {ACTIONS.map(({ text, icon: Icon, panel }) => (
         <li key={text}>
           <Button

@@ -17,6 +17,7 @@ import {
   townProfiles,
 } from "../schema";
 import { listBought } from "./bought";
+import { listRewards } from "./rewards";
 
 export type TownDeps = { db: Db; tx: RunTx; now: () => Date };
 /** A message that the visitor can read, or nothing when it worked. */
@@ -182,7 +183,7 @@ export async function readTown(
   userId: string,
 ): Promise<TownMe | null> {
   const day = vnDay(now());
-  const [profiles, cranes, quests, owned, bought] = await Promise.all([
+  const [profiles, cranes, quests, owned, bought, rewards] = await Promise.all([
     db.select().from(townProfiles).where(eq(townProfiles.userId, userId)),
     db
       .select({ spot: craneClaims.spot })
@@ -194,6 +195,7 @@ export async function readTown(
       .where(and(eq(questClaims.userId, userId), eq(questClaims.day, day))),
     listOwned(db, userId),
     listBought(db, userId),
+    listRewards(db, userId, now()),
   ]);
   const profile = profiles[0];
   if (!profile) return null;
@@ -206,6 +208,7 @@ export async function readTown(
     layout: cleanLayout(profile.layout, owned),
     look: profile.look === null ? null : parseLook(profile.look),
     bought,
+    rewards,
     share: {
       code: profile.shareCode,
       showName: profile.showName,

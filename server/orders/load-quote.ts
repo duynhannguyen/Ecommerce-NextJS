@@ -1,5 +1,15 @@
 import "server-only";
-import { and, asc, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import {
   computeQuote,
   isFreeQuote,
@@ -100,10 +110,14 @@ async function loadVariants(
   }));
 }
 
-/** The coupon if it can be used now, otherwise null. */
+/**
+ * The coupon if this customer can use it now, otherwise null. The code of
+ * another customer is the same as no code: the message must not tell more.
+ */
 async function loadCoupon(
   db: Db,
   code: string,
+  userId: string | null | undefined,
   hold: OwnHold,
   now: Date
 ): Promise<QuoteCoupon | null> {
@@ -111,7 +125,15 @@ async function loadCoupon(
   const matches = await db
     .select()
     .from(discountCode)
-    .where(sql`lower(trim(${discountCode.code})) = lower(${wanted})`)
+    .where(
+      and(
+        sql`lower(trim(${discountCode.code})) = lower(${wanted})`,
+        or(
+          isNull(discountCode.ownerId),
+          userId ? eq(discountCode.ownerId, userId) : undefined
+        )
+      )
+    )
     .orderBy(asc(discountCode.createdAt), asc(discountCode.id));
   // Stored codes can differ only in case, so an exact match wins.
   const found =
@@ -136,6 +158,7 @@ async function loadCoupon(
     amount: found.discountAmount,
     allProducts: found.allProducts,
     productIds: products.map((p) => p.productId),
+    minOrder: found.minOrder,
   };
 }
 
@@ -184,7 +207,7 @@ export async function loadQuote(
   const variants = await loadVariants(db, lines, hold);
   const wantsCoupon = Boolean(couponCode?.trim());
   const coupon = wantsCoupon
-    ? await loadCoupon(db, couponCode!, hold, now)
+    ? await loadCoupon(db, couponCode!, userId, hold, now)
     : null;
 
   const quote = computeQuote({

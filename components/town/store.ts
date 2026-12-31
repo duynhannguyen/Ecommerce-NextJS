@@ -24,6 +24,7 @@ export type Panel =
   | { kind: "decorations" }
   | { kind: "bought" }
   | { kind: "share" }
+  | { kind: "rewards" }
   | null;
 
 const LOOK_KEY = "town-character";

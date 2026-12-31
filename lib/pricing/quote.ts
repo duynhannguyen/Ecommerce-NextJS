@@ -1,3 +1,5 @@
+import { formatPrice } from "../format-price";
+
 export const MIN_ORDER = 15000;
 export const MAX_QUANTITY = 99;
 /** Stripe takes no larger VND amount. */
@@ -30,6 +32,8 @@ export type QuoteCoupon = {
   amount: number;
   allProducts: boolean;
   productIds: number[];
+  /** The subtotal must be at least this. */
+  minOrder?: number | null;
 };
 
 export type QuoteLineError =
@@ -153,11 +157,14 @@ export function computeQuote(input: {
   let discount = 0;
   if (input.coupon) {
     const { id, code, type, amount, allProducts, productIds } = input.coupon;
+    const minOrder = input.coupon.minOrder ?? 0;
     const applies = (line: QuoteLine) =>
       allProducts || productIds.includes(line.productId);
     // A line short of stock still matches the code. It only gets no discount.
     if (!lines.some((line) => line.error !== "NOT_FOUND" && applies(line))) {
       couponError = "Mã này không áp dụng cho món nào trong giỏ";
+    } else if (subtotal < minOrder) {
+      couponError = `Mã này dùng cho đơn từ ${formatPrice(minOrder)}`;
     } else {
       coupon = { id, code };
       for (const line of valid.filter(applies)) {

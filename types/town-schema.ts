@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { parseLook, lookText } from "@/lib/town/character";
 import { CRANE_SPOTS } from "@/lib/town/cranes";
+import { MILESTONES } from "@/lib/town/rewards";
 
 const day = z.string().regex(/^\d{4}-\d\d-\d\d$/, "Ngày chưa đúng.");
 const spot = z
@@ -31,6 +32,7 @@ export const EnterTownSchema = z.object({
 export const CollectCraneSchema = z.object({ day, spot });
 export const FinishQuestSchema = z.object({ day, slug });
 export const BuyDecorationSchema = z.object({ id: z.string().max(40) });
+export const ClaimRewardSchema = z.object({ milestone: z.enum(MILESTONES) });
 export const SaveLookSchema = z.object({ look });
 /** Only the size is checked here: cleanLayout drops what is wrong. */
 export const SaveRoomSchema = z.object({

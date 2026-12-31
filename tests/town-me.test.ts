@@ -22,6 +22,7 @@ import BoughtPanel from "@/components/town/ui/bought-panel";
 import Decorate from "@/components/town/ui/decorate";
 import DecorationShop from "@/components/town/ui/decoration-shop";
 import ProductPanel from "@/components/town/ui/product-panel";
+import RewardPanel from "@/components/town/ui/reward-panel";
 import SharePanel from "@/components/town/ui/share-panel";
 import { openMine } from "@/components/town/use-act";
 import { dailyCranes } from "@/lib/town/cranes";
@@ -37,6 +38,7 @@ const server = vi.hoisted(() => ({
   saveRoom: vi.fn(),
   saveLook: vi.fn(async () => ({})),
   shareRoom: vi.fn(),
+  claimReward: vi.fn(),
 }));
 vi.mock("@/server/actions/enter-town", () => server);
 vi.mock("@/server/actions/town", () => server);
@@ -61,6 +63,7 @@ const account = (extra: Partial<TownMe> = {}): TownMe => ({
   layout: EMPTY_LAYOUT,
   look: null,
   bought: [],
+  rewards: [],
   share: { code: null, showName: false, showBought: false },
   ...extra,
 });
@@ -358,4 +361,38 @@ test("chia sẻ: mặc định riêng tư và không hiện tên, hàng đã mua
   expect(link.value).toMatch(/\/rooms\/abcdefghijklmnop$/);
   await press(button("Tắt chia sẻ"));
   expect(server.shareRoom.mock.lastCall![0].on).toBe(false);
+});
+
+test("quà tặng: đủ điều kiện thì có nút nhận, nhận xong thấy mã và hạn dùng", async () => {
+  const offer = { amount: 10000, minOrder: 100000, days: 14 };
+  const collection = {
+    ...offer,
+    milestone: "collection" as const,
+    state: "open" as const,
+    code: null,
+  };
+  const trip = { ...offer, milestone: "first-trip" as const };
+  const ready = { ...trip, state: "ready" as const, code: null };
+  const code = {
+    code: "HAC-ABCDEFGH",
+    amount: 10000,
+    minOrder: 100000,
+    expiresAt: "2027-01-23T18:00:00.000Z",
+  };
+  useMe.setState({ me: account({ rewards: [ready, collection] }) });
+  server.claimReward.mockImplementation(
+    says(
+      account({
+        rewards: [{ ...trip, state: "got" as const, code }, collection],
+      }),
+    ),
+  );
+  await show(createElement(RewardPanel));
+  expect(document.body.textContent).toContain("Có đủ 7 món của cùng một bộ");
+  await press(button("Nhận mã"));
+  expect(server.claimReward).toHaveBeenCalledWith({ milestone: "first-trip" });
+  expect(document.body.textContent).toContain("HAC-ABCDEFGH");
+  // The day of Vietnam, not of the server.
+  expect(document.body.textContent).toContain("24/1/2027");
+  expect(button("Nhận mã")).toBeUndefined();
 });
