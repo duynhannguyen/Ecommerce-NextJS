@@ -1,0 +1,122 @@
+import type { ProductCard } from "@/server/catalog/types";
+import type { TownShop } from "./shops";
+
+/** A place on the ground. North is -z, as in three.js. */
+export type Vec2 = { x: number; z: number };
+export type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
+
+/** The most products in one room. A larger shop has more rooms. */
+export const ROOM_SIZE = 60;
+export const SHELF = { width: 4.4, depth: 0.5, low: 0.75, high: 1.75 };
+/** From the front of a shelf to the visitor. */
+const STAND = 0.9;
+const PER_LEVEL = 5;
+const GAP = 0.8;
+
+export type Slot = {
+  product: ProductCard;
+  /** The middle of the bottom edge of the product. */
+  position: [number, number, number];
+  /** 0 faces south (+z). */
+  rotationY: number;
+  /** Where the visitor stands to look at it. */
+  stand: Vec2;
+};
+
+export type Room = {
+  index: number;
+  slots: Slot[];
+  bounds: Rect;
+  boxes: Rect[];
+  keeper: Vec2;
+  /** The way out: to the street, or to the room before. */
+  exit: Vec2;
+  next: Vec2 | null;
+};
+
+export type Shelf = { center: Vec2; rotationY: number };
+
+const WEST = Math.PI / 2;
+const EAST = -Math.PI / 2;
+
+/** The six shelves of a room, in the order that they fill. */
+export const SHELVES: Shelf[] = [
+  { center: { x: -3, z: -5.6 }, rotationY: 0 },
+  { center: { x: 3, z: -5.6 }, rotationY: 0 },
+  { center: { x: -6.7, z: -2 }, rotationY: WEST },
+  { center: { x: 6.7, z: -2 }, rotationY: EAST },
+  { center: { x: -6.7, z: 2.8 }, rotationY: WEST },
+  { center: { x: 6.7, z: 2.8 }, rotationY: EAST },
+];
+
+export const ROOM_BOUNDS: Rect = { minX: -7, maxX: 7, minZ: -6, maxZ: 6 };
+const KEEPER: Vec2 = { x: 3, z: 3 };
+
+export const rectAt = (center: Vec2, width: number, depth: number): Rect => ({
+  minX: center.x - width / 2,
+  maxX: center.x + width / 2,
+  minZ: center.z - depth / 2,
+  maxZ: center.z + depth / 2,
+});
+
+/** A place that is `along` to the right and `out` in front of a shelf. */
+function fromShelf({ center, rotationY }: Shelf, along: number, out: number) {
+  const sin = Math.sin(rotationY);
+  const cos = Math.cos(rotationY);
+  return {
+    x: center.x + along * cos + out * sin,
+    z: center.z - along * sin + out * cos,
+  };
+}
+
+function slotAt(product: ProductCard, index: number): Slot {
+  const shelf = SHELVES[Math.floor(index / (2 * PER_LEVEL))];
+  const place = index % (2 * PER_LEVEL);
+  const high = place >= PER_LEVEL;
+  // The upper level is half a step to the side: no two products have the same
+  // place to stand, so the nearest one is always clear.
+  const along = (high ? -1.4 : -1.8) + (place % PER_LEVEL) * GAP;
+  const { x, z } = fromShelf(shelf, along, 0);
+  return {
+    product,
+    position: [x, high ? SHELF.high : SHELF.low, z],
+    rotationY: shelf.rotationY,
+    stand: fromShelf(shelf, along, SHELF.depth / 2 + STAND),
+  };
+}
+
+const shelfBox = ({ center, rotationY }: Shelf) =>
+  rotationY === 0
+    ? rectAt(center, SHELF.width, SHELF.depth)
+    : rectAt(center, SHELF.depth, SHELF.width);
+
+/** Puts the products on the shelves, in their order. */
+export function layoutRooms(products: ProductCard[]): Room[] {
+  const count = Math.ceil(products.length / ROOM_SIZE);
+  return Array.from({ length: count }, (_, index) => ({
+    index,
+    slots: products
+      .slice(index * ROOM_SIZE, (index + 1) * ROOM_SIZE)
+      .map(slotAt),
+    bounds: ROOM_BOUNDS,
+    boxes: [...SHELVES.map(shelfBox), rectAt(KEEPER, 1.6, 0.8)],
+    keeper: KEEPER,
+    exit: { x: 0, z: 5.6 },
+    next: index < count - 1 ? { x: 0, z: -5.6 } : null,
+  }));
+}
+
+export type ProductPlace = { shopKey: string; room: number; slot: Slot };
+
+export function findProduct(
+  shops: TownShop[],
+  slug: string,
+): ProductPlace | null {
+  for (const shop of shops) {
+    for (const room of layoutRooms(shop.products)) {
+      const slot = room.slots.find((s) => s.product.slug === slug);
+      if (slot) return { shopKey: shop.key, room: room.index, slot };
+    }
+  }
+  return null;
+}
