@@ -43,7 +43,7 @@ const cases: [Interaction, string][] = [
   [{ kind: "room", room: 1 }, "Sang phòng sau"],
   [{ kind: "counter" }, "Xem giỏ hàng"],
   [{ kind: "keeper" }, "Hỏi chủ tiệm"],
-  [{ kind: "house" }, "Nhà của bạn, sắp mở"],
+  [{ kind: "house" }, "Vào nhà của bạn"],
   [{ kind: "banner", href: "/", title: "Tựu trường" }, "Tựu trường"],
 ];
 test.each(cases)("lời nhắc của %o", (interaction, text) => {

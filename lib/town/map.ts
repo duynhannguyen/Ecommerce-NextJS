@@ -57,6 +57,14 @@ const newShelf = {
   ),
 };
 
+/** Someone who asks for help each day. The face looks to the way in. */
+const neighbour = {
+  center: { x: 3.4, z: 1.2 },
+  stand: { x: 2.3, z: 1.8 },
+  rotationY: Math.atan2(-1.1, 0.6),
+  box: rectAt({ x: 3.4, z: 1.2 }, 0.7, 0.7),
+};
+
 const mirrored = (x: number, z: number): Vec2[] => [
   { x: -x, z },
   { x, z },
@@ -79,6 +87,7 @@ export const TOWN = {
   counter,
   bannerBoard,
   newShelf,
+  neighbour,
   trees,
   lamps,
   benches,
@@ -89,6 +98,7 @@ export const TOWN = {
     counter.box,
     bannerBoard.box,
     newShelf.box,
+    neighbour.box,
     ...trees.map((at) => rectAt(at, 0.6, 0.6)),
     ...lamps.map((at) => rectAt(at, 0.35, 0.35)),
     ...benches.map((at) => rectAt(at, 0.7, 2)),

@@ -20,7 +20,13 @@ export type Interaction =
   | { kind: "banner"; href: string; title: string }
   | { kind: "counter" }
   | { kind: "keeper" }
-  | { kind: "house" };
+  | { kind: "house" }
+  /** One of the cranes of the day: a number in CRANE_SPOTS. */
+  | { kind: "crane"; spot: number }
+  | { kind: "neighbour" }
+  | { kind: "decorate" }
+  | { kind: "bought" }
+  | { kind: "leave-home" };
 
 export type Spot = { at: Vec2; interaction: Interaction };
 
@@ -62,7 +68,17 @@ export function prompt(interaction: Interaction): string {
     case "keeper":
       return "Hỏi chủ tiệm";
     case "house":
-      return "Nhà của bạn, sắp mở";
+      return "Vào nhà của bạn";
+    case "crane":
+      return "Nhặt hạc giấy";
+    case "neighbour":
+      return "Hỏi chuyện Thỏ Bông";
+    case "decorate":
+      return "Trang trí phòng";
+    case "bought":
+      return "Xem đồ bạn đã mua";
+    case "leave-home":
+      return "Ra phố";
   }
 }
 
@@ -85,6 +101,7 @@ export function streetSpots(
   }));
   spots.push(
     { at: TOWN.counter.stand, interaction: { kind: "counter" } },
+    { at: TOWN.neighbour.stand, interaction: { kind: "neighbour" } },
     { at: TOWN.house.door, interaction: { kind: "house" } },
   );
   if (banner) {

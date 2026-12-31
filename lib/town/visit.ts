@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { toVnInput } from "@/lib/vn-time";
+import { vnDay } from "./day";
 
 /** A tab that stays open for a day is not a visit of a day. */
 export const MAX_SECONDS = 4 * 60 * 60;
@@ -43,8 +43,6 @@ export type TownDay = {
   medianSeconds: number;
   added: number;
 };
-
-const vnDay = (date: Date) => toVnInput(date).slice(0, 10);
 
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
