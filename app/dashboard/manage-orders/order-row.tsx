@@ -28,9 +28,12 @@ const LABEL: Record<NextStatus, string> = {
 export default function OrderActions({
   orderId,
   status,
+  free,
 }: {
   orderId: number;
   status: OrderStatus;
+  /** Nothing was paid, so there is nothing to refund. */
+  free: boolean;
 }) {
   const [pending, setPending] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -74,8 +77,9 @@ export default function OrderActions({
             <DialogHeader>
               <DialogTitle>Hủy đơn #{orderId}?</DialogTitle>
               <DialogDescription>
-                Hàng được trả lại kho. Tiền không tự hoàn: bạn phải hoàn tiền
-                cho khách trên Stripe.
+                {free
+                  ? "Hàng được trả lại kho."
+                  : "Hàng được trả lại kho. Tiền không tự hoàn: bạn phải hoàn tiền cho khách trên Stripe."}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter className="gap-2">

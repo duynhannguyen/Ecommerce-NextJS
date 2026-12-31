@@ -3,6 +3,10 @@ export const MAX_QUANTITY = 99;
 /** Stripe takes no larger VND amount. */
 export const MAX_ORDER = 99_999_999;
 
+/** A code takes the whole price off: nothing to pay, so no Stripe. */
+export const isFreeQuote = (quote: { total: number; discount: number }) =>
+  quote.total === 0 && quote.discount > 0;
+
 export type CartLineInput = { variantId: number; quantity: number };
 
 export type QuoteVariant = {
@@ -173,7 +177,7 @@ export function computeQuote(input: {
   } else if (valid.length < lines.length) {
     blockReason =
       "Có món trong giỏ chưa mua được, bạn kiểm tra lại giỏ hàng nhé";
-  } else if (total < MIN_ORDER) {
+  } else if (total < MIN_ORDER && !isFreeQuote({ total, discount })) {
     blockReason = "Đơn tối thiểu là 15.000 ₫";
   } else if (total > MAX_ORDER) {
     blockReason =

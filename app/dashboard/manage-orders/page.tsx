@@ -161,7 +161,11 @@ function OrderCard({ order }: { order: OrderListItem }) {
             </span>
           )}
         </p>
-        <OrderActions orderId={order.id} status={order.status} />
+        <OrderActions
+          orderId={order.id}
+          status={order.status}
+          free={order.amount === 0}
+        />
       </footer>
     </article>
   );

@@ -131,7 +131,7 @@ test("giảm cố định mọi sản phẩm không làm tổng âm", () => {
   const quote = q([[but, 1]], code("Fixed", 20000));
   expect(quote.discount).toBe(8500);
   expect(quote.total).toBe(0);
-  expect(quote.canCheckout).toBe(false);
+  expect(quote.canCheckout).toBe(true);
 });
 
 test("giảm cố định cho sản phẩm chọn riêng trừ một lần mỗi dòng, không âm", () => {

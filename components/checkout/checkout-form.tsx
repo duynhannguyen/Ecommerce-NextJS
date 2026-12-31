@@ -17,7 +17,7 @@ import { formatPrice } from "@/lib/format-price";
 import { GENERIC_ERROR } from "@/lib/generic-error";
 import getStripe from "@/lib/get-stripe";
 import { rememberOrder, takeOrder } from "@/lib/paid-order";
-import { MIN_ORDER, type Quote } from "@/lib/pricing/quote";
+import { isFreeQuote, MIN_ORDER, type Quote } from "@/lib/pricing/quote";
 import { useCartQuote } from "@/lib/use-cart-quote";
 import { placeOrder } from "@/server/actions/place-order";
 import { formatAddress, PlaceOrderSchema } from "@/types/place-order-schema";
@@ -69,6 +69,7 @@ function PaymentForm({
   const setBusy = useCartStore((state) => state.setPaying);
   const [error, setError] = useState<Problem | null>(null);
   const ready = current && quote.canCheckout;
+  const free = isFreeQuote(quote);
 
   /** Returns what to show, or nothing when the page is left. */
   async function pay(): Promise<Problem | undefined> {
@@ -76,7 +77,8 @@ function PaymentForm({
     // As they are now: the order is for the quote on screen.
     const { lines, clear } = useCartStore.getState();
     // A wallet sheet must not show the amount of an earlier try.
-    elements.update({ amount: quote.total });
+    // Stripe takes no amount of 0.
+    if (quote.total > 0) elements.update({ amount: quote.total });
     // No await before this: it checks the fields and can open a wallet sheet.
     const { error: fieldError } = await elements.submit();
     if (fieldError) {
@@ -117,9 +119,13 @@ function PaymentForm({
     }
 
     const { orderId, clientSecret, amount } = data.success;
+    rememberOrder(orderId);
+    if (clientSecret === null) {
+      router.push(`/checkout/complete?order=${orderId}`);
+      return;
+    }
     // A waiting order keeps its price, which can differ from the quote.
     elements.update({ amount });
-    rememberOrder(orderId);
     return confirm(clientSecret);
   }
 
@@ -189,12 +195,14 @@ function PaymentForm({
           }}
         />
       </section>
-      <section aria-labelledby="payment-title" className="space-y-3">
-        <h2 id="payment-title" className="text-lg font-semibold">
-          Thanh toán
-        </h2>
-        <PaymentElement onLoadError={onLoadError} />
-      </section>
+      {!free && (
+        <section aria-labelledby="payment-title" className="space-y-3">
+          <h2 id="payment-title" className="text-lg font-semibold">
+            Thanh toán
+          </h2>
+          <PaymentElement onLoadError={onLoadError} />
+        </section>
+      )}
       <p role="alert" className="text-sm font-medium text-destructive">
         {error?.message}{" "}
         {error?.checkOrders && (
@@ -215,9 +223,11 @@ function PaymentForm({
       >
         {busy
           ? "Đang xử lý…"
-          : ready
-            ? `Thanh toán ${formatPrice(quote.total)}`
-            : "Thanh toán"}
+          : free
+            ? "Đặt hàng"
+            : ready
+              ? `Thanh toán ${formatPrice(quote.total)}`
+              : "Thanh toán"}
       </Button>
     </form>
   );
