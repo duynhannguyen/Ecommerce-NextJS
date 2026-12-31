@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -515,4 +516,63 @@ export const townVisits = pgTable(
   (table) => ({
     startedIdx: index("town_visit_started_idx").on(table.startedAt),
   })
+);
+
+/** A customer in the 3D town: their cranes and their study room. */
+export const townProfiles = pgTable(
+  "townProfile",
+  {
+    userId: text("userId")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    cranes: integer("cranes").notNull().default(0),
+    /** "fox:rose", as in lib/town/character.ts. */
+    look: text("look"),
+    /** A Layout of lib/town/home.ts. It is checked again at each read. */
+    layout: jsonb("layout"),
+    shareCode: text("shareCode").unique(),
+    showName: boolean("showName").notNull().default(false),
+    showBought: boolean("showBought").notNull().default(false),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => ({
+    cranesCheck: check("town_cranes_not_negative", sql`${table.cranes} >= 0`),
+  })
+);
+
+const townUser = () =>
+  text("userId")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" });
+
+/** A crane counts once: the key is the customer, the day and the place. */
+export const craneClaims = pgTable(
+  "craneClaim",
+  {
+    userId: townUser(),
+    /** "2027-01-02", in Vietnam time. */
+    day: text("day").notNull(),
+    spot: integer("spot").notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.userId, table.day, table.spot] }),
+  })
+);
+
+export const questClaims = pgTable(
+  "questClaim",
+  { userId: townUser(), day: text("day").notNull() },
+  (table) => ({ pk: primaryKey({ columns: [table.userId, table.day] }) })
+);
+
+export const decorationsOwned = pgTable(
+  "decorationOwned",
+  {
+    userId: townUser(),
+    /** An id of lib/town/decorations.ts. */
+    item: text("item").notNull(),
+  },
+  (table) => ({ pk: primaryKey({ columns: [table.userId, table.item] }) })
 );

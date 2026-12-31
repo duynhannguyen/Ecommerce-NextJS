@@ -148,6 +148,13 @@
       "when": 1798737182586,
       "tag": "0020_town_visit",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798742149620,
+      "tag": "0021_town_room",
+      "breakpoints": true
     }
   ]
 }
