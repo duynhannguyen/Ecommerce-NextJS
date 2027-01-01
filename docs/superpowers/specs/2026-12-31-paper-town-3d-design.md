@@ -172,7 +172,7 @@ Cảnh 3D đẹp chỉ giữ khách trong lần đầu. Vì vậy thiết kế d
 
 - Phần 3D chỉ tải ở `/town` và `/rooms/*`, bằng import động, không chạy ở server.
 - `/town` là trang tĩnh làm mới sau 60 giây, đọc sản phẩm qua `pageDb` với `listProducts` và `listCategories`. Phải thêm file này vào danh sách trong `tests/db-cache.test.ts`. Sửa sản phẩm thì `revalidate` như trang chủ. Tồn kho mới nhất lấy qua `/api/stock` như trang sản phẩm.
-- Ảnh bìa sách tải qua `/_next/image` ở cỡ 256 px. Cùng địa chỉ web nên WebGL đọc được, và file nhỏ. Chỉ tải ảnh của tiệm đang vào.
+- Ảnh bìa sách tải qua `/_next/image` ở cỡ 256 px. Cùng địa chỉ web nên WebGL đọc được, và file nhỏ. Chỉ tải ảnh của tiệm đang vào. Riêng quảng trường tải sẵn ngay khi mở phố: ảnh trong bảng của 8 món mới (mỗi phân loại một ảnh), bìa nếu là sách, và ảnh món Thỏ Bông tìm.
 - Chữ, nút, bảng sản phẩm và hộp thoại là HTML thường phía trên khung 3D, dùng lại `components/ui`.
 - Bảng màu 3D lấy từ các màu trong `globals.css`. Giao diện sáng là ban ngày, giao diện tối là ban đêm có đèn.
 - Phần luật chơi (chọn chỗ hạc, nhiệm vụ, giá đồ, xếp kệ, đặt đồ, va chạm) là hàm thuần trong `lib/town/`, tách khỏi phần vẽ, để test được bằng Vitest.

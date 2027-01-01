@@ -15,6 +15,7 @@ import { VIEW } from "./scene/view";
 import World from "./scene/world";
 import { stopEdit } from "./edit";
 import { checkDay, enter, hasHome, useMe } from "./me";
+import { holdPictures, questPicture } from "./pictures";
 import { useTown } from "./store";
 import type { TownData } from "./town-loader";
 import BoughtPanel from "./ui/bought-panel";
@@ -78,6 +79,8 @@ export default function TownGame({
   const act = useAct(shops);
   const quest = useQuest(shops);
   useVisit();
+  const wantedItem = (!quest.done && quest.item) || undefined;
+  useEffect(() => holdPictures(questPicture(wantedItem)), [wantedItem]);
 
   useEffect(() => {
     rememberTown();

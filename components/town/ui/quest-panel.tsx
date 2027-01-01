@@ -6,6 +6,7 @@ import { pictureOf } from "@/lib/picture-of";
 import { QUEST_CRANES } from "@/lib/town/cranes";
 import { shopText } from "@/lib/town/interactions";
 import { acceptQuest } from "../me";
+import { QUEST_PICTURE } from "../pictures";
 import { useTown } from "../store";
 import type { Quest } from "../use-quest";
 import TownDialog from "./town-dialog";
@@ -47,8 +48,7 @@ export default function QuestPanel({ quest }: { quest: Quest }) {
           <Image
             src={picture}
             alt=""
-            width={84}
-            height={112}
+            {...QUEST_PICTURE}
             className="h-28 w-[84px] shrink-0 rounded-cover bg-white object-contain"
           />
         )}

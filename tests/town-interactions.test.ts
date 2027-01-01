@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { pictureUrl } from "@/components/town/scene/use-picture";
+import { pictureUrl } from "@/components/town/pictures";
 import { formatPrice } from "@/lib/format-price";
 import {
   nearest,

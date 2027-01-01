@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { BannerView } from "@/lib/banner";
 import type { TownShop } from "@/lib/town/shops";
 import type { ProductCard } from "@/server/catalog/types";
+import { holdPictures, shelfPictures } from "./pictures";
 
 export type TownData = {
   shops: TownShop[];
@@ -77,6 +78,10 @@ export default function TownLoader(data: TownData) {
   const [state, setState] = useState<"page" | "game" | "failed">("page");
   useEffect(() => setState(hasWebGL() ? "game" : "failed"), []);
   const fail = () => setState("failed");
+  // The square is the first place. Its pictures come while the town opens.
+  useEffect(() => {
+    if (state === "game") return holdPictures(shelfPictures(data.newest));
+  }, [state, data.newest]);
 
   if (state === "game") {
     return (

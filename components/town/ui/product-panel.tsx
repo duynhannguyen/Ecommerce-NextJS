@@ -12,6 +12,7 @@ import type { ProductCard } from "@/server/catalog/types";
 import { QUEST_CRANES } from "@/lib/town/cranes";
 import { Button } from "@/components/ui/button";
 import { foundIt, useMe } from "../me";
+import { PRODUCT_PICTURE } from "../pictures";
 import { useTown } from "../store";
 import TownDialog from "./town-dialog";
 
@@ -63,8 +64,7 @@ export default function ProductPanel({
           <Image
             src={picture}
             alt={`${title}, ${selected.label}`}
-            width={112}
-            height={140}
+            {...PRODUCT_PICTURE}
             className="h-[140px] w-28 shrink-0 rounded-cover bg-white object-contain"
           />
         )}

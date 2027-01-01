@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { SRGBColorSpace, TextureLoader, type Texture } from "three";
-
-/** Small, and from our own address, so that WebGL may read it. */
-export const pictureUrl = (url: string) =>
-  `/_next/image?url=${encodeURIComponent(url)}&w=256&q=75`;
+import { pictureUrl } from "../pictures";
 
 type Picture = { texture: Texture | null; failed: boolean };
 const LOADING: Picture = { texture: null, failed: false };
