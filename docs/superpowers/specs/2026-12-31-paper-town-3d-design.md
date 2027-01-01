@@ -223,6 +223,7 @@ Danh sách đồ trang trí, giá hạc và bộ sưu tập nằm trong code, v�
 - Vật lặp lại (cây, bút chì, đá lát) dùng instancing.
 - Trên GPU yếu (đo với Intel UHD), cái tốn là tô màu từng điểm ảnh, không phải số tam giác. Vì vậy bóng đổ dùng bản đồ 2048 px và chỉ lọc kỹ ở mép bóng, và nền, đồi, trời vẽ sau cùng. Đã thử cắt cảnh thành ô để bỏ phần ngoài khung hình: không nhanh hơn.
 - Bóng đổ vẽ một lần cho cả phố hoặc cả phòng, và chỉ vẽ lại khi có vật đổ bóng thay đổi. Vật luôn di chuyển (nhân vật, hạc) không đổ bóng thật mà có vệt bóng mềm dưới chân. Nếu cho chúng `castShadow`, bóng lại phải vẽ ở mỗi khung hình.
+- Mỗi loại tiệm có sơ đồ riêng trong `lib/town/rooms.ts` và mẫu riêng trong `components/town/models/rooms/`. Chỗ kệ chưa có hàng thì bày đồ trang trí. Phần này tải sau khi phố đã hiện (tối đa 40 KB), mỗi phòng dưới 70.000 tam giác.
 - Máy yếu thì tự tắt bóng đổ và giảm độ nét. Tab bị ẩn thì dừng vẽ.
 
 ### 4.6 Khi có lỗi và khả năng tiếp cận

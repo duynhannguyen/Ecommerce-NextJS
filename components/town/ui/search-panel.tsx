@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import SearchBox from "@/components/catalog/search-box";
-import { findProduct } from "@/lib/town/shelves";
+import { findProduct } from "@/lib/town/rooms";
 import type { TownShop } from "@/lib/town/shops";
 import { useTown } from "../store";
 import TownDialog from "./town-dialog";

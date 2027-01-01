@@ -1,7 +1,7 @@
 import { stockView } from "@/lib/stock";
 import type { ProductCard } from "@/server/catalog/types";
 import { productInteraction, type Spot } from "./interactions";
-import type { Room } from "./shelves";
+import { keeperPlace, type Room } from "./rooms";
 
 /** The stock of variants, by id. An id that is not there is not known. */
 export type LiveStock = Record<string, number | null>;
@@ -28,11 +28,7 @@ export function roomSpots(room: Room, live: LiveStock): Spot[] {
     interaction: productInteraction(product, isSoldOut(product, live)),
   }));
   spots.push(
-    // In front of the keeper, on the side of the room.
-    {
-      at: { x: room.keeper.x, z: room.keeper.z - 1 },
-      interaction: { kind: "keeper" },
-    },
+    { at: keeperPlace(room.counter).stand, interaction: { kind: "keeper" } },
     { at: room.exit, interaction: { kind: "exit", room: room.index } },
   );
   if (room.next) {

@@ -3,7 +3,7 @@ import { TOWN_COLORS as C } from "@/lib/town/colors";
 import { BOOKSHELF, CELLS, CHAIR, DESK } from "@/lib/town/home";
 import { once, PaperModel, type Vec3 } from "./paper-model";
 import { pencil } from "./parts";
-import { panels, planks } from "./places";
+import { panels, planks } from "./rooms/kit";
 
 const HALF = CELLS / 2;
 const HIGH = 3.3;

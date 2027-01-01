@@ -8,9 +8,10 @@ import {
   worldDirection,
   type World,
 } from "@/lib/town/movement";
-import { layoutRooms, type Rect, type Vec2 } from "@/lib/town/shelves";
+import { layoutRooms } from "@/lib/town/rooms";
+import type { Rect } from "@/lib/town/shelves";
 import { PLOT_COUNT } from "@/lib/town/shops";
-import { inside, many } from "./helpers/town";
+import { inside, many, unreachable } from "./helpers/town";
 
 const rect = (minX: number, maxX: number, minZ: number, maxZ: number): Rect => ({
   minX,
@@ -83,28 +84,6 @@ test("đi tới theo hướng camera", () => {
   expect(right.x).toBeCloseTo(0);
   expect(right.z).toBeCloseTo(-1);
 });
-
-const CELL = 0.25;
-
-/** The targets that no walk from `from` reaches. */
-function unreachable(place: World, from: Vec2, targets: Vec2[]) {
-  const key = ({ x, z }: Vec2) =>
-    `${Math.round(x / CELL)},${Math.round(z / CELL)}`;
-  const seen = new Map([[key(from), from]]);
-  const queue = [from];
-  for (let at = queue.shift(); at; at = queue.shift()) {
-    for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const next = move(at, { x: x * CELL, z: z * CELL }, place);
-      if (seen.has(key(next))) continue;
-      seen.set(key(next), next);
-      queue.push(next);
-    }
-  }
-  const reached = Array.from(seen.values());
-  return targets.filter(
-    (t) => !reached.some((r) => Math.hypot(r.x - t.x, r.z - t.z) <= 0.3),
-  );
-}
 
 test("từ chỗ bắt đầu đi bộ tới được mọi cửa, quầy, bảng và kệ của phố", () => {
   expect(TOWN.plots).toHaveLength(PLOT_COUNT);

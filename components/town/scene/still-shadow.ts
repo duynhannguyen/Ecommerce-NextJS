@@ -1,6 +1,6 @@
 import { Matrix4, Vector3, type Mesh, type Object3D } from "three";
 import { TOWN } from "@/lib/town/map";
-import { ROOM_BOUNDS } from "@/lib/town/shelves";
+import { ROOM_BOUNDS } from "@/lib/town/rooms";
 import { SUN } from "./sky";
 
 /** What stands there reaches this much over the edge, and this high. */

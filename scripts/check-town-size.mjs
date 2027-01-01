@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const MAX_KB = 350;
+/** The inside of all shops. It loads after the street. */
+const MAX_ROOMS_KB = 40;
 const read = (file) => readFileSync(join(".next", file));
 const manifest = (name) => JSON.parse(read(name));
 
@@ -38,9 +40,12 @@ const heavy = [
   ),
 );
 
+const rooms = sizeOf("./shop-room", "/town/page");
+
 console.log(`Town size: ${kb.toFixed(0)} KB gzip (limit ${MAX_KB}).`);
+console.log(`Shop rooms: ${rooms.toFixed(0)} KB gzip (limit ${MAX_ROOMS_KB}).`);
 if (heavy.length > 0) {
   console.error(`three.js is in the first load of: ${heavy.join(", ")}`);
   process.exit(1);
 }
-if (kb > MAX_KB) process.exit(1);
+if (kb > MAX_KB || rooms > MAX_ROOMS_KB) process.exit(1);

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { findProduct, layoutRooms } from "@/lib/town/shelves";
+import { findProduct, layoutRooms } from "@/lib/town/rooms";
 import { assignShops, GENERAL_KEY } from "@/lib/town/shops";
 import { cat, inside, many, product } from "./helpers/town";
 

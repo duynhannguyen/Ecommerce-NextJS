@@ -1,16 +1,18 @@
 import { useEffect, useMemo } from "react";
 import { CATEGORY_PAPER, TOWN_COLORS } from "@/lib/town/colors";
 import type { Interaction } from "@/lib/town/interactions";
-import type { Room, Vec2 } from "@/lib/town/shelves";
+import { keeperPlace, type Counter, type Room } from "@/lib/town/rooms";
+import type { Vec2 } from "@/lib/town/shelves";
 import type { TownShop } from "@/lib/town/shops";
 import { isSoldOut, type LiveStock } from "@/lib/town/stock";
 import { productInteraction } from "@/lib/town/interactions";
-import { roomModel } from "../models/places";
+import { PAPER_MATERIAL } from "../models/paper-model";
+import { roomModel } from "../models/rooms";
 import { signTexture } from "../models/sign";
 import { useTown } from "../store";
 import Ground from "./ground";
 import Person from "./person";
-import ProductShelf from "./product-shelf";
+import ProductShelf, { isClick } from "./product-shelf";
 import { STEADY } from "./steady";
 
 function Sign({ text, y, z }: { text: string; y: number; z: number }) {
@@ -32,13 +34,19 @@ function Sign({ text, y, z }: { text: string; y: number; z: number }) {
   );
 }
 
-function Keeper({ at, onPick }: { at: Vec2; onPick(): void }) {
+function Keeper({
+  counter,
+  onPick,
+}: {
+  counter: Counter;
+  onPick(): void;
+}) {
   // Never the same animal as the visitor.
   const bear = useTown((state) => state.look.character !== "bear");
   return (
     <Person
-      at={{ x: at.x, z: at.z + 0.75 }}
-      rotationY={Math.PI}
+      at={keeperPlace(counter).at}
+      rotationY={counter.rotationY}
       look={{ character: bear ? "bear" : "cat", outfit: "rose" }}
       onPick={onPick}
     />
@@ -62,20 +70,28 @@ export default function ShopRoom({
     () => roomModel(room, CATEGORY_PAPER[shop.color]),
     [room, shop.color],
   );
-  useEffect(() => () => model.dispose(), [model]);
-  const { keeper } = room;
   return (
     <>
-      <Ground geometry={model} goTo={goTo} />
+      <Ground geometry={model.shell} goTo={goTo} />
+      <mesh
+        geometry={model.things}
+        material={PAPER_MATERIAL}
+        castShadow
+        receiveShadow
+        // A click on a shelf or a rug walks there.
+        onClick={(event) => {
+          if (!isClick(event)) return;
+          event.stopPropagation();
+          goTo({ x: event.point.x, z: event.point.z });
+        }}
+      />
       <Sign text={shop.name} y={3} z={-5.93} />
       {shop.products.length === 0 && (
         <Sign text="Sắp có hàng" y={1.35} z={-5.2} />
       )}
       <Keeper
-        at={keeper}
-        onPick={() =>
-          goTo({ x: keeper.x, z: keeper.z - 1 }, { kind: "keeper" })
-        }
+        counter={room.counter}
+        onPick={() => goTo(keeperPlace(room.counter).stand, { kind: "keeper" })}
       />
       <ProductShelf
         slots={room.slots}

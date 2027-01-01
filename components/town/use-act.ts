@@ -5,14 +5,11 @@ import { useCartStore } from "@/lib/client-store";
 import { HOME } from "@/lib/town/home";
 import type { Interaction } from "@/lib/town/interactions";
 import { TOWN } from "@/lib/town/map";
-import type { Vec2 } from "@/lib/town/shelves";
+import { AT_BACK, AT_FRONT } from "@/lib/town/rooms";
 import type { TownShop } from "@/lib/town/shops";
 import { enter, pick, useMe } from "./me";
 import { useTown, type Panel } from "./store";
 
-/** Inside a door, out of reach of it: a second press must not go back. */
-export const AT_FRONT: Vec2 = { x: 0, z: 3.9 };
-const AT_BACK: Vec2 = { x: 0, z: -3.9 };
 const NORTH = Math.PI;
 const SOUTH = 0;
 

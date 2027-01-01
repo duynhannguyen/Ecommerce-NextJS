@@ -12,7 +12,8 @@ import { buildHouse } from "@/components/town/models/facades";
 import { scenery } from "@/components/town/models/places";
 import { shadowWatch, sunView } from "@/components/town/scene/still-shadow";
 import { TOWN } from "@/lib/town/map";
-import { SHELVES, type Rect } from "@/lib/town/shelves";
+import { ROOM_PLANS } from "@/lib/town/rooms";
+import { shelfBox, type Rect } from "@/lib/town/shelves";
 
 /** A scene with one box that throws a shadow. */
 function makeScene() {
@@ -110,13 +111,10 @@ test("một bản đồ bóng phủ cả phố: cây, đèn, hàng rào và nhà
 
 test("trong phòng, bản đồ bóng phủ mọi kệ và nét hơn ngoài phố", () => {
   const view = sunView("room");
-  SHELVES.forEach(({ center: { x, z } }) =>
-    expect(
-      covers(
-        view,
-        corners({ minX: x - 1, maxX: x + 1, minZ: z - 1, maxZ: z + 1 }, 2.5),
-      ),
-    ).toBe(true),
+  Object.values(ROOM_PLANS).forEach(({ shelves }) =>
+    shelves.forEach((shelf) =>
+      expect(covers(view, corners(shelfBox(shelf), 2.75))).toBe(true),
+    ),
   );
   const wide = ({ camera }: typeof view) => camera.right - camera.left;
   expect(wide(view)).toBeLessThan(wide(sunView("street")) / 2);

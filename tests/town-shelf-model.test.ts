@@ -7,7 +7,8 @@ import {
   shelfModel,
   turnOnShelf,
 } from "@/components/town/models/shelf";
-import { layoutRooms, SHELVES, WEST } from "@/lib/town/shelves";
+import { layoutRooms } from "@/lib/town/rooms";
+import { EAST, WEST } from "@/lib/town/shelves";
 import { many, product } from "./helpers/town";
 
 const TITLES = [
@@ -62,7 +63,7 @@ test("đỉnh của mỗi món nằm quanh chỗ của món đó", () => {
 });
 
 test("chỉ món gần nhất nhô ra, rồi trở về đúng chỗ cũ", () => {
-  const { slots } = layoutRooms(many(30))[0];
+  const { slots } = layoutRooms(many(30), "sach")[0];
   const west = slots.findIndex((slot) => slot.rotationY === WEST);
   const model = shelfModel(slots);
   const home = positions(model);
@@ -105,7 +106,7 @@ test("một phòng đầy 60 món dưới 110.000 tam giác", () => {
 });
 
 test("bìa sách trên mọi kệ đều quay về phía người xem", () => {
-  for (const { rotationY } of SHELVES) {
+  for (const rotationY of [0, EAST, WEST]) {
     const turn = turnOnShelf(rotationY, "book") + BOOK_TURN[1];
     expect(Math.cos(turn), `${rotationY}`).toBeGreaterThan(0.3);
   }

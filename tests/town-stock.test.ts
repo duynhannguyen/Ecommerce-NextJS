@@ -4,7 +4,7 @@ import { act } from "react-dom/test-utils";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vitest";
 import { useRoomStock } from "@/components/town/use-room-stock";
-import { layoutRooms } from "@/lib/town/shelves";
+import { layoutRooms } from "@/lib/town/rooms";
 import { isSoldOut, roomSpots, stockBatches } from "@/lib/town/stock";
 import { many, product } from "./helpers/town";
 

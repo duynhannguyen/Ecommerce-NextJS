@@ -89,6 +89,7 @@ export function shadeMesh(
   { cell = 0.14, reach = 1.1, dark = 0.34, ground = true, by }: Shade,
 ) {
   const { positions, normals, colors } = mesh;
+  if (positions.length === 0) return;
   const low = [Infinity, Infinity, Infinity];
   const high = [-Infinity, -Infinity, -Infinity];
   positions.forEach((value, i) => {

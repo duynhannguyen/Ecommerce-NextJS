@@ -1,5 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, type MutableRefObject } from "react";
+import { toast } from "sonner";
 import {
   nearest,
   streetSpots,
@@ -8,24 +9,27 @@ import {
 import { dailyCranes } from "@/lib/town/cranes";
 import { EMPTY_LAYOUT, HOME, homeBoxes, homeSpots } from "@/lib/town/home";
 import { TOWN } from "@/lib/town/map";
-import { layoutRooms, type Vec2 } from "@/lib/town/shelves";
+import { layoutRooms } from "@/lib/town/rooms";
+import type { Vec2 } from "@/lib/town/shelves";
 import { shownThings } from "@/lib/town/show";
 import { roomSpots } from "@/lib/town/stock";
 import type { TownData } from "../town-loader";
 import { choose, dropAt, useEdit } from "../edit";
 import { dayOf, spotsOf, useMe } from "../me";
 import { useTown } from "../store";
+import { useLate } from "../use-late";
 import { useRoomStock } from "../use-room-stock";
 import FollowCamera from "./follow-camera";
 import HomeRoom from "./home-room";
 import Lights from "./lights";
 import Player from "./player";
-import ShopRoom from "./shop-room";
 import Sky from "./sky";
 import Street from "./street";
 import type { Controls } from "./use-controls";
 
 const NOTHING: never[] = [];
+/** The rooms are large, and the visitor starts on the street. */
+const loadShopRoom = () => import("./shop-room").then((m) => m.default);
 
 /** The scene that the visitor is in, and what is in reach there. */
 export default function World({
@@ -60,7 +64,7 @@ export default function World({
   const room = useMemo(
     () =>
       shop && scene.kind === "shop"
-        ? layoutRooms(shop.products)[scene.room]
+        ? layoutRooms(shop.products, shop.facade)[scene.room]
         : undefined,
     [shop, scene],
   );
@@ -69,6 +73,10 @@ export default function World({
     [room],
   );
   const live = useRoomStock(products);
+  const ShopRoom = useLate(loadShopRoom, !!room, () => {
+    toast("Chưa tải được tiệm. Bạn kiểm tra mạng rồi vào lại nhé.");
+    act({ kind: "exit", room: 0 });
+  });
   const banner = banners[0] ?? null;
   const home = scene.kind === "home";
   const day = useMe(dayOf);
@@ -131,14 +139,16 @@ export default function World({
           goTo={goTo}
         />
       ) : shop && room ? (
-        <ShopRoom
-          key={sceneKey}
-          shop={shop}
-          room={room}
-          live={live}
-          near={near}
-          goTo={goTo}
-        />
+        ShopRoom && (
+          <ShopRoom
+            key={sceneKey}
+            shop={shop}
+            room={room}
+            live={live}
+            near={near}
+            goTo={goTo}
+          />
+        )
       ) : (
         <Street
           shops={shops}

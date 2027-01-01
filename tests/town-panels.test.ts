@@ -12,7 +12,7 @@ import SearchPanel from "@/components/town/ui/search-panel";
 import { useAct } from "@/components/town/use-act";
 import { useCartStore } from "@/lib/client-store";
 import { TOWN } from "@/lib/town/map";
-import { findProduct } from "@/lib/town/shelves";
+import { findProduct } from "@/lib/town/rooms";
 import { assignShops } from "@/lib/town/shops";
 import { cat, many, product } from "./helpers/town";
 
