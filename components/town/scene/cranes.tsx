@@ -9,6 +9,7 @@ import { PROPS } from "../models/props";
 import { calm } from "./calm";
 import { GLOW } from "./building";
 import { isClick } from "./product-shelf";
+import SoftShade from "./soft-shade";
 
 /** The cranes of the day that are still there. They float over the grass. */
 export default function Cranes({
@@ -30,26 +31,30 @@ export default function Cranes({
     });
   });
   return (
-    <group ref={group}>
-      {spots.map((spot) => {
-        const { x, z } = CRANE_SPOTS[spot];
-        return (
-          <mesh
-            key={spot}
-            geometry={PROPS.crane()}
-            // They shine at night: white paper in the dark is hard to see.
-            material={night ? GLOW : PAPER_MATERIAL}
-            position={[x, 0.75, z]}
-            scale={0.7}
-            castShadow
-            onClick={(event) => {
-              if (!isClick(event)) return;
-              event.stopPropagation();
-              goTo({ x, z }, { kind: "crane", spot });
-            }}
-          />
-        );
-      })}
-    </group>
+    <>
+      <group ref={group}>
+        {spots.map((spot) => {
+          const { x, z } = CRANE_SPOTS[spot];
+          return (
+            <mesh
+              key={spot}
+              geometry={PROPS.crane()}
+              // They shine at night: white paper in the dark is hard to see.
+              material={night ? GLOW : PAPER_MATERIAL}
+              position={[x, 0.75, z]}
+              scale={0.7}
+              onClick={(event) => {
+                if (!isClick(event)) return;
+                event.stopPropagation();
+                goTo({ x, z }, { kind: "crane", spot });
+              }}
+            />
+          );
+        })}
+      </group>
+      {spots.map((spot) => (
+        <SoftShade key={spot} {...CRANE_SPOTS[spot]} size={0.45} />
+      ))}
+    </>
   );
 }

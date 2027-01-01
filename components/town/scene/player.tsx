@@ -15,6 +15,7 @@ import { cartCount, useCartStore } from "@/lib/client-store";
 import { buildBasket, buildCharacter } from "../models/characters";
 import { PAPER_MATERIAL } from "../models/paper-model";
 import { useTown } from "../store";
+import SoftShade from "./soft-shade";
 import type { Controls } from "./use-controls";
 
 /** A frame after a long pause counts as this many seconds at most. */
@@ -111,13 +112,13 @@ export default function Player({
 
   return (
     <group ref={root}>
+      <SoftShade size={0.72} />
       <group ref={body}>
-        <mesh geometry={model.body} material={PAPER_MATERIAL} castShadow />
+        <mesh geometry={model.body} material={PAPER_MATERIAL} />
         <mesh
           geometry={buildBasket(level)}
           material={PAPER_MATERIAL}
           position={[-0.43, 0.34, 0.2]}
-          castShadow
         />
       </group>
       {[-1, 1].map((side, i) => (
@@ -129,7 +130,6 @@ export default function Player({
           geometry={model.leg}
           material={PAPER_MATERIAL}
           position={[side * model.hip.x, model.hip.y, 0]}
-          castShadow
         />
       ))}
     </group>
