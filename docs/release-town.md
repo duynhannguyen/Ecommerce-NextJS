@@ -46,6 +46,8 @@ Tắt một mốc chỉ dừng phát mã mới. Mã khách đã nhận vẫn dù
 
 ## Thông tin cho người làm tiếp
 
+- Mẫu mới dựng bằng `PaperModel`. Gọi `.shade()` một lần ở cuối để có bóng ở góc. Mẫu ghép từ mẫu đã có bóng thì đưa vào bằng `by`, nếu không chỗ đó bị tối hai lần.
+- Đừng đặt cây giữa camera và cửa tiệm. Có test cho việc này.
 - Ngày của hạc và nhiệm vụ tính theo giờ Việt Nam. Danh sách chỗ giấu hạc ở `lib/town/cranes.ts`: chỉ thêm vào cuối, vì lượt nhặt lưu số thứ tự của chỗ.
 - Mẫu 3D của sản phẩm chọn theo tên: bảng chữ ở `lib/town/product-look.ts`, mẫu ở `components/town/models/products.ts`. Tên không có chữ nào trong bảng thì xem nhãn của phân loại, ví dụ nhãn "compa". Vẫn không rõ thì món là một hộp quà.
 - Đồ trang trí ở `lib/town/decorations.ts`, mẫu 3D ở `components/town/models/decorations.ts`. Đừng đổi `id`: database lưu theo `id`.

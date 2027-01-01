@@ -21,6 +21,7 @@ import HomeRoom from "./home-room";
 import Lights from "./lights";
 import Player from "./player";
 import ShopRoom from "./shop-room";
+import Sky from "./sky";
 import Street from "./street";
 import type { Controls } from "./use-controls";
 
@@ -120,6 +121,7 @@ export default function World({
         shadows={shadows}
         position={position}
       />
+      {!inside && <Sky night={night} />}
       {home ? (
         <HomeRoom
           layout={layout}
@@ -164,8 +166,8 @@ export default function World({
         sceneKey={sceneKey}
         posing={posing}
         overview={draft && covered}
-        distance={inside ? 8 : 11}
-        height={inside ? 6 : 6.6}
+        distance={inside ? 8 : 9.6}
+        height={inside ? 5.4 : 4.5}
       />
     </>
   );

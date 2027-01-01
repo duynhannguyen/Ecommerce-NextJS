@@ -3,10 +3,10 @@ import { TOWN_COLORS as C } from "@/lib/town/colors";
 import { BOOKSHELF, CELLS, CHAIR, DESK } from "@/lib/town/home";
 import { once, PaperModel, type Vec3 } from "./paper-model";
 import { pencil } from "./parts";
+import { panels, planks } from "./places";
 
 const HALF = CELLS / 2;
 const HIGH = 3.3;
-const FLAT: Vec3 = [-Math.PI / 2, 0, 0];
 
 /** The top of the desk, and of each board of the bookshelf. */
 export const DESK_TOP = 0.78;
@@ -85,20 +85,13 @@ function furniture(m: PaperModel) {
 /** The floor and the furniture that every room has. */
 export const homeFloor = once((): BufferGeometry => {
   const m = new PaperModel();
-  for (let i = 0; i < 8; i++) {
-    m.box([CELLS, 0.1, 0.97], i % 2 ? C.wood : C.plank, [
-      0,
-      -0.05,
-      -HALF + 0.5 + i,
-    ]);
-  }
-  m.box([CELLS + 0.4, 0.4, CELLS + 0.4], C.page, [0, -0.31, 0]);
-  m.box([CELLS + 0.6, 0.14, CELLS + 0.6], C.ink, [0, -0.58, 0]);
-  m.group([0, 0.012, HALF - 0.45], FLAT, (g) =>
-    g.shape(new PlaneGeometry(1.5, 0.7), C.blue),
-  );
+  planks(m, CELLS, CELLS, 14);
+  m.box([CELLS + 0.3, 0.3, CELLS + 0.3], C.trunk, [0, -0.26, 0]);
+  m.box([CELLS + 0.6, 0.24, CELLS + 0.6], C.stoneDark, [0, -0.52, 0]);
+  m.box([1.5, 0.02, 0.7], C.tile, [0, 0.01, HALF - 0.45]);
+  m.box([1.34, 0.024, 0.54], C.blueLight, [0, 0.012, HALF - 0.45]);
   furniture(m);
-  return m.build();
+  return m.shade({ cell: 0.1, reach: 0.8, split: 0.9, dark: 0.45 }).build();
 });
 
 /** Walls that only show their front, so that the camera looks through them. */
@@ -109,11 +102,9 @@ export function homeWalls(paper: string): BufferGeometry {
       g.group([0, HIGH / 2, 0], [0, 0, 0], (s) =>
         s.shape(new PlaneGeometry(CELLS, HIGH), paper),
       );
-      g.group([0, 0.12, 0.01], [0, 0, 0], (s) =>
-        s.shape(new PlaneGeometry(CELLS, 0.24), C.white),
-      );
-      g.group([0, HIGH - 0.1, 0.01], [0, 0, 0], (s) =>
-        s.shape(new PlaneGeometry(CELLS, 0.2), C.wood),
+      panels(g, CELLS, 0.9);
+      g.group([0, HIGH - 0.1, 0.02], [0, 0, 0], (s) =>
+        s.shape(new PlaneGeometry(CELLS, 0.2), C.trunk),
       );
     });
   wall([0, 0, -HALF], 0);
@@ -122,9 +113,9 @@ export function homeWalls(paper: string): BufferGeometry {
   // The round window of an attic, over the bookshelf.
   const round = (radius: number, color: string, z: number) =>
     m.group([BOOKSHELF.x, 2.78, -HALF + z], [0, 0, Math.PI / 8], (g) =>
-      g.shape(new CircleGeometry(radius, 8), color),
+      g.shape(new CircleGeometry(radius, 32), color),
     );
-  round(0.42, C.white, 0.02);
-  round(0.33, C.sky, 0.03);
-  return m.build();
+  round(0.42, C.trunk, 0.03);
+  round(0.33, C.glass, 0.04);
+  return m.shade({ cell: 0.14, reach: 0.9, split: 0.6, dark: 0.5 }).build();
 }

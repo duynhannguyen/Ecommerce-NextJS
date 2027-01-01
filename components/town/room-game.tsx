@@ -18,6 +18,7 @@ import Player from "./scene/player";
 import Quality from "./scene/quality";
 import { useControls } from "./scene/use-controls";
 import { useDragTurn } from "./scene/use-drag-turn";
+import { VIEW } from "./scene/view";
 import { useTown } from "./store";
 import { TOWN_VIEW_ID } from "./ui/focus-town";
 import Joystick from "./ui/joystick";
@@ -59,10 +60,8 @@ export default function RoomGame({
         {...drag}
       >
         <Canvas
-          flat
-          shadows="soft"
+          {...VIEW}
           dpr={slow ? 1 : [1, 1.5]}
-          camera={{ fov: 40, near: 0.5, far: 90 }}
           onCreated={({ gl: { domElement } }) =>
             domElement.addEventListener("webglcontextlost", () => {
               if (domElement.isConnected) onLost();

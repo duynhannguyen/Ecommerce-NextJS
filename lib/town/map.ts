@@ -30,7 +30,8 @@ const plot = (x: number, z: number, rotationY: number): Plot => {
   };
 };
 
-const ROWS = [-6, 3, 12, -15];
+/** The rows of plots, the ones near the square first. */
+export const ROWS = [-6, 3, 12, -15];
 /** West and east of the street, the rows near the square first. */
 const plots = ROWS.flatMap((z) => [plot(-11, z, WEST), plot(11, z, EAST)]);
 const house = plot(0, -16, 0);
@@ -69,10 +70,11 @@ const mirrored = (x: number, z: number): Vec2[] => [
   { x: -x, z },
   { x, z },
 ];
+// None is between the camera and a visitor at a door.
 const trees = [
-  ...mirrored(7, -10.5),
+  ...mirrored(4.9, -9.3),
   ...mirrored(14.5, -10.5),
-  ...mirrored(7.5, 7.5),
+  ...mirrored(4.5, 6.2),
   ...mirrored(15, 7.5),
   ...mirrored(5, 14.5),
 ];

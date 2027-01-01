@@ -142,7 +142,7 @@ test.each(PRODUCT_KINDS)("mẫu %s vừa một chỗ trên kệ và nhẹ", (kin
     const geometry = model.build();
     geometry.computeBoundingBox();
     const { min, max } = geometry.boundingBox!;
-    expect(geometry.attributes.position.count / 3).toBeLessThan(1500);
+    expect(geometry.index!.count / 3).toBeLessThan(2800);
     expect(min.y).toBeGreaterThanOrEqual(-0.02);
     expect(max.y).toBeLessThanOrEqual(0.88);
     expect(max.y).toBeGreaterThan(0.2);

@@ -11,6 +11,7 @@ import type { Vec2 } from "@/lib/town/shelves";
 import Quality from "./scene/quality";
 import { useControls } from "./scene/use-controls";
 import { useDragTurn } from "./scene/use-drag-turn";
+import { VIEW } from "./scene/view";
 import World from "./scene/world";
 import { stopEdit } from "./edit";
 import { checkDay, enter, hasHome, useMe } from "./me";
@@ -152,11 +153,8 @@ export default function TownGame({
         {...drag}
       >
         <Canvas
-          // The paper keeps its own colors, as in the mockup.
-          flat
-          shadows="soft"
+          {...VIEW}
           dpr={slow ? 1 : [1, finest]}
-          camera={{ fov: 40, near: 0.5, far: 90 }}
           onCreated={({ gl, scene, camera }) => {
             const { domElement } = gl;
             domElement.addEventListener("webglcontextlost", () => {

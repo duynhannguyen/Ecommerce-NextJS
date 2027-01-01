@@ -10,11 +10,17 @@ import type { LiveStock } from "@/lib/town/stock";
 import type { ProductCard } from "@/server/catalog/types";
 import { buildFacade, buildHouse } from "../models/facades";
 import { PAPER_MATERIAL } from "../models/paper-model";
-import { emptyPlots, ground, lampGlow, scenery } from "../models/places";
+import {
+  emptyPlots,
+  ground,
+  scenery,
+  streetLights,
+} from "../models/places";
 import { signTexture } from "../models/sign";
 import Building, { GLOW } from "./building";
 import Cranes from "./cranes";
 import Ground from "./ground";
+import Halos from "./halos";
 import Person from "./person";
 import ProductShelf, { isClick } from "./product-shelf";
 import { usePicture } from "./use-picture";
@@ -104,11 +110,20 @@ export default function Street({
   position: MutableRefObject<Vec2>;
   goTo: GoTo;
 }) {
-  const still = useMemo(
-    () => scenery(emptyPlots(shops.map(({ plot }) => plot))),
-    [shops],
+  const { floor, still, lights } = useMemo(() => {
+    const empty = emptyPlots(shops.map(({ plot }) => plot));
+    return {
+      floor: ground(empty),
+      still: scenery(empty),
+      lights: streetLights(empty),
+    };
+  }, [shops]);
+  useEffect(
+    () => () => {
+      [floor, still, lights.geometry].forEach((made) => made.dispose());
+    },
+    [floor, still, lights],
   );
-  useEffect(() => () => still.dispose(), [still]);
   const slots = useMemo(
     () =>
       newest
@@ -122,14 +137,18 @@ export default function Street({
 
   return (
     <>
-      <Ground geometry={ground()} goTo={goTo} />
+      <Ground geometry={floor} goTo={goTo} />
       <mesh
         geometry={still}
         material={PAPER_MATERIAL}
         castShadow
         receiveShadow
       />
-      <mesh geometry={lampGlow()} material={night ? GLOW : PAPER_MATERIAL} />
+      <mesh
+        geometry={lights.geometry}
+        material={night ? GLOW : PAPER_MATERIAL}
+      />
+      {night && <Halos at={lights.at} />}
       {shops.map((shop) => {
         const plot = TOWN.plots[shop.plot];
         return (

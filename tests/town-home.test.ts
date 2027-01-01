@@ -257,11 +257,13 @@ test("sách và sổ trên kệ không chạm nhau, không chạm ván và thàn
 
 /** A box around each triangle of the lamp and the cup. */
 function onDesk() {
-  const { position } = homeFloor().attributes;
+  const floor = homeFloor();
+  const { position } = floor.attributes;
+  const index = floor.index!;
   const found: Box3[] = [];
-  for (let i = 0; i < position.count; i += 3) {
+  for (let i = 0; i < index.count; i += 3) {
     const box = new Box3().setFromPoints(
-      [0, 1, 2].map((n) => new Vector3().fromBufferAttribute(position, i + n)),
+      [0, 1, 2].map((n) => new Vector3().fromBufferAttribute(position, index.getX(i + n))),
     );
     const { x, z } = box.getCenter(new Vector3());
     if (

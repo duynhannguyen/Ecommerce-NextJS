@@ -6,7 +6,7 @@ import { calm } from "./calm";
 import type { Controls } from "./use-controls";
 
 const TURN_SPEED = 1.8;
-const LOOK_AT_HEIGHT = 1;
+const LOOK_AT_HEIGHT = 1.35;
 /** How large the study room is on the screen, and its half depth. */
 const ROOM_WIDE = 8.6;
 const ROOM_HIGH = 8.4;

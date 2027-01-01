@@ -5,11 +5,13 @@ import { TOWN_COLORS as C } from "@/lib/town/colors";
 import { once, PaperModel, type Vec3 } from "./paper-model";
 
 const FLAT: Vec3 = [-Math.PI / 2, 0, 0];
-const thing = (draw: (m: PaperModel) => void) =>
+const thing = (draw: (m: PaperModel) => void, ground = true) =>
   once(() => {
     const m = new PaperModel();
     draw(m);
-    return m.build();
+    return m
+      .shade({ cell: 0.06, reach: 0.5, dark: 0.45, split: 0.5, ground })
+      .build();
   });
 
 /** A round sheet of paper. `y` keeps two sheets apart, or they flicker. */
@@ -18,15 +20,16 @@ const disc = (
   radius: number,
   color: string,
   [x, y, z]: Vec3,
-  sides = 10,
+  sides = 40,
 ) =>
   m.group([x, y, z], FLAT, (g) =>
     g.shape(new CircleGeometry(radius, sides), color),
   );
 
 const pot = (m: PaperModel, color: string) => {
-  m.tube([0.24, 0.17, 0.3], 7, color, [0, 0.15, 0]);
-  m.tube([0.27, 0.27, 0.07], 7, C.paper, [0, 0.31, 0]);
+  m.tube([0.24, 0.17, 0.3], 20, color, [0, 0.15, 0]);
+  m.tube([0.27, 0.26, 0.08], 20, color, [0, 0.31, 0]);
+  m.tube([0.22, 0.22, 0.02], 20, C.soil, [0, 0.35, 0]);
 };
 
 /** A frame with paper in it. It hangs with its back at z = 0. */
@@ -48,7 +51,7 @@ const star = (m: PaperModel, at: Vec3, size: number, color: string) => {
   for (let i = 0; i < 10; i++) m.triangles([at, point(i), point(i + 1)], color);
 };
 
-/** Three leaves of a kind around a stem. */
+/** Leaves of a kind around a stem: how long, how wide, how far up. */
 const leaves = (
   m: PaperModel,
   count: number,
@@ -56,72 +59,105 @@ const leaves = (
   [long, wide, lift]: Vec3,
   color: string,
 ) => {
+  const rise = -Math.atan2(lift, long);
   for (let i = 0; i < count; i++) {
     m.group([0, y, 0], [0, (i / count) * Math.PI * 2 + y * 3, 0], (g) =>
-      g.triangles(
-        [
-          [0, 0, 0],
-          [wide, lift * 0.7, long * 0.5],
-          [0, lift, long],
-          [0, 0, 0],
-          [0, lift, long],
-          [-wide, lift * 0.7, long * 0.5],
-        ],
-        color,
+      g.group([0, 0, 0], [rise, 0, 0], (leaf) =>
+        leaf
+          .ball([wide, 0.022, long * 0.46], color, [0, 0, long * 0.54])
+          .limb([0, 0.012, 0], [0, 0.026, long * 0.8], C.treeDeep, 0.009),
       ),
     );
   }
 };
 
+/** Asleep, rolled up like a bun. */
 const catBody = (m: PaperModel) => {
-  // Asleep, rolled up like a bun.
-  m.tube([0.24, 0.36, 0.26], 8, C.orange, [0, 0.13, 0]);
-  m.tube([0.1, 0.24, 0.07], 8, C.orange, [0, 0.29, 0]);
-  m.group([0.24, 0.16, 0.2], [0, 0.6, 0], (head) => {
-    head.tube([0.13, 0.17, 0.22], 6, C.orange, [0, 0.06, 0]);
+  const under = C.orange;
+  m.ball([0.36, 0.2, 0.31], under, [0, 0.19, -0.02]);
+  for (const x of [-0.14, 0, 0.14]) {
+    m.ball([0.035, 0.05, 0.2], C.clay, [x, 0.35 - Math.abs(x) * 0.22, -0.06]);
+  }
+  m.ball([0.1, 0.07, 0.1], C.white, [0.02, 0.07, 0.25]);
+  // The tail comes around to the front.
+  m.limb([-0.3, 0.1, 0.02], [-0.2, 0.08, 0.25], under, 0.065);
+  m.limb([-0.2, 0.08, 0.25], [0, 0.07, 0.31], under, 0.065, 0.055);
+  m.ball([0.062, 0.058, 0.062], C.white, [0.01, 0.07, 0.315]);
+  m.group([0.22, 0.2, 0.17], [0, 0.35, 0], (head) => {
+    head.ball([0.175, 0.15, 0.155], under, [0, 0, 0]);
+    head.ball([0.075, 0.05, 0.05], C.white, [0, -0.05, 0.125]);
     for (const s of [-1, 1]) {
-      head.cone([0.06, 0.12], 4, C.orange, [s * 0.09, 0.21, 0]);
-      head.box([0.07, 0.015, 0.02], C.ink, [s * 0.06, 0.07, 0.15]);
+      head.cone([0.06, 0.13], 12, under, [s * 0.1, 0.145, 0], [0, 0, -s * 0.3]);
+      head.ball(
+        [0.026, 0.035, 0.014],
+        C.pink,
+        [s * 0.103, 0.14, 0.042],
+        [-0.3, 0, -s * 0.3],
+      );
+      head.limb(
+        [s * 0.04, 0.012, 0.15],
+        [s * 0.095, 0.014, 0.132],
+        C.eye,
+        0.008,
+      );
     }
-    head.box([0.04, 0.03, 0.03], C.rose, [0, 0.03, 0.16]);
+    head.ball([0.02, 0.014, 0.014], C.red, [0, -0.02, 0.17]);
   });
-  m.box([0.36, 0.1, 0.1], C.paper, [-0.12, 0.06, 0.32], [0, 0.35, 0]);
 };
 
 export const DECORATION_MODELS: Record<string, () => BufferGeometry> = {
   cactus: thing((m) => {
-    pot(m, C.rose);
-    m.tube([0.13, 0.15, 0.55], 6, C.leafDark, [0, 0.6, 0]);
-    m.box([0.24, 0.1, 0.1], C.leafDark, [0.18, 0.6, 0]);
-    m.tube([0.06, 0.06, 0.22], 5, C.leafDark, [0.28, 0.7, 0]);
-    m.box([0.2, 0.09, 0.09], C.leafDark, [-0.17, 0.5, 0]);
-    m.tube([0.05, 0.05, 0.2], 5, C.leafDark, [-0.25, 0.59, 0]);
-    star(m, [0, 0.93, 0.08], 0.12, C.pink);
+    pot(m, C.clay);
+    const arm = (s: number, y: number, high: number) => {
+      m.limb([s * 0.08, y, 0], [s * 0.24, y, 0], C.leafDark, 0.055);
+      m.limb([s * 0.24, y, 0], [s * 0.24, y + high, 0], C.leafDark, 0.06);
+    };
+    m.limb([0, 0.36, 0], [0, 0.83, 0], C.leafDark, 0.15, 0.13);
+    arm(1, 0.6, 0.17);
+    arm(-1, 0.52, 0.14);
+    for (let i = 0; i < 18; i++) {
+      const turn = i * 2.4;
+      m.ball([0.012, 0.012, 0.012], C.white, [
+        Math.cos(turn) * 0.143,
+        0.42 + (i / 18) * 0.42,
+        Math.sin(turn) * 0.143,
+      ]);
+    }
+    for (let i = 0; i < 5; i++) {
+      const turn = (i / 5) * Math.PI * 2;
+      m.ball([0.05, 0.03, 0.05], C.pink, [
+        Math.cos(turn) * 0.055,
+        0.965,
+        Math.sin(turn) * 0.055,
+      ]);
+    }
+    m.ball([0.035, 0.035, 0.035], C.sun, [0, 0.985, 0]);
   }),
   sunflower: thing((m) => {
-    pot(m, C.blue);
-    m.tube([0.03, 0.04, 0.8], 5, C.leafDark, [0, 0.72, 0]);
+    pot(m, C.tile);
+    m.limb([0, 0.34, 0], [0, 1.1, 0], C.leafDark, 0.032);
     leaves(m, 3, 0.55, [0.34, 0.1, 0.1], C.leaf);
     m.group([0, 1.15, 0.05], [-0.2, 0, 0], (g) => {
-      star(g, [0, 0, 0.02], 0.34, C.sun);
-      g.group([0, 0, 0], [0, 0, 0.31], (h) =>
-        star(h, [0, 0, 0], 0.34, C.orange),
-      );
-      g.tube(
-        [0.14, 0.14, 0.06],
-        8,
-        C.bearFur,
-        [0, 0, 0.03],
-        [Math.PI / 2, 0, 0],
-      );
+      for (let i = 0; i < 24; i++) {
+        const turn = (i / 24) * Math.PI * 2;
+        const back = i % 2;
+        g.ball(
+          [0.045, 0.115, 0.016],
+          back ? C.orange : C.sun,
+          [Math.sin(turn) * 0.215, Math.cos(turn) * 0.215, back ? 0 : 0.02],
+          [0, 0, -turn],
+        );
+      }
+      g.ball([0.15, 0.15, 0.06], C.trunk, [0, 0, 0.03]);
+      g.ball([0.1, 0.1, 0.05], C.bearFur, [0, 0, 0.05]);
     });
   }),
   "big-plant": thing((m) => {
     pot(m, C.sun);
-    m.tube([0.04, 0.06, 0.9], 5, C.wood, [0, 0.75, 0]);
-    leaves(m, 5, 0.7, [0.44, 0.15, 0.16], C.leafDark);
-    leaves(m, 5, 0.98, [0.46, 0.15, 0.28], C.leaf);
-    leaves(m, 4, 1.18, [0.34, 0.13, 0.42], C.mint);
+    m.limb([0, 0.34, 0], [0, 1.18, 0], C.trunk, 0.05, 0.035);
+    leaves(m, 5, 0.7, [0.44, 0.13, 0.16], C.treeDeep);
+    leaves(m, 5, 0.98, [0.45, 0.13, 0.28], C.tree);
+    leaves(m, 4, 1.18, [0.34, 0.11, 0.42], C.treeLight);
   }),
   swing: thing((m) => {
     for (const s of [-1, 1]) {
@@ -143,38 +179,50 @@ export const DECORATION_MODELS: Record<string, () => BufferGeometry> = {
   }),
   "fish-bowl": thing((m) => {
     m.box([0.62, 0.42, 0.5], C.wood, [0, 0.21, 0]);
-    m.box([0.68, 0.05, 0.56], C.butter, [0, 0.44, 0]);
-    m.tube([0.26, 0.18, 0.12], 8, C.sky, [0, 0.53, 0]);
-    m.tube([0.2, 0.26, 0.18], 8, C.sky, [0, 0.68, 0]);
+    m.box([0.5, 0.28, 0.04], C.plank, [0, 0.21, 0.24]);
+    m.ball([0.03, 0.03, 0.03], C.trunk, [0.16, 0.22, 0.275]);
+    m.box([0.68, 0.05, 0.56], C.trunk, [0, 0.44, 0]);
+    // The glass: a round bowl that is open at the top.
+    m.spin(
+      [
+        [0.17, 0.86, 0.3, 1],
+        [0.19, 0.85, 1, 0.4],
+        [0.18, 0.82, 1, 0.3],
+        [0.25, 0.74, 1, 0.5],
+        [0.275, 0.66, 1, 0],
+        [0.24, 0.55, 1, -0.6],
+        [0.15, 0.475, 0.4, -1],
+        [0, 0.47, 0, -1],
+      ],
+      C.glass,
+      [0, 0, 0],
+    );
+    m.tube([0.165, 0.165, 0.012], 20, C.sky, [0, 0.85, 0]);
+    m.ball(
+      [0.05, 0.09, 0.02],
+      C.glassLight,
+      [-0.13, 0.72, 0.225],
+      [0, -0.5, 0.3],
+    );
+    m.limb([0.14, 0.52, 0.2], [0.12, 0.68, 0.23], C.leaf, 0.014);
     // The fish jumps out of the bowl.
-    m.group([0, 0.93, 0], [0, 0, 0.4], (g) => {
-      g.triangles(
-        [
-          [-0.14, 0, 0],
-          [0, 0.08, 0],
-          [0.13, 0, 0],
-          [-0.14, 0, 0],
-          [0, -0.08, 0],
-          [0.13, 0, 0],
-        ],
-        C.orange,
-      );
-      g.triangles(
-        [
-          [-0.12, 0, 0],
-          [-0.25, 0.09, 0],
-          [-0.25, -0.09, 0],
-        ],
-        C.sun,
-      );
+    m.group([0, 1, 0], [0, 0, 0.5], (g) => {
+      g.ball([0.12, 0.075, 0.055], C.orange, [0, 0, 0]);
+      g.ball([0.07, 0.05, 0.018], C.sun, [-0.15, 0.03, 0], [0, 0, -0.6]);
+      g.ball([0.07, 0.05, 0.018], C.sun, [-0.15, -0.03, 0], [0, 0, 0.6]);
+      g.ball([0.05, 0.035, 0.012], C.sun, [0, 0.075, 0]);
+      for (const s of [-1, 1]) {
+        g.ball([0.02, 0.02, 0.012], C.white, [0.065, 0.02, s * 0.045]);
+        g.ball([0.011, 0.011, 0.008], C.eye, [0.07, 0.02, s * 0.055]);
+      }
     });
   }),
   "cat-cushion": thing((m) => {
-    m.tube([0.42, 0.46, 0.16], 10, C.rose, [0, 0.08, 0]);
-    disc(m, 0.33, C.pink, [0, 0.165, 0]);
-    disc(m, 0.1, C.rose, [0, 0.17, 0.05]);
-    for (const x of [-0.13, 0, 0.13]) {
-      disc(m, 0.05, C.rose, [x, 0.17, x === 0 ? -0.14 : -0.09], 7);
+    m.ball([0.46, 0.1, 0.46], C.rose, [0, 0.1, 0]);
+    m.ball([0.36, 0.06, 0.36], C.pink, [0, 0.15, 0]);
+    m.ball([0.12, 0.02, 0.1], C.rose, [0, 0.205, 0.06]);
+    for (const x of [-0.14, 0, 0.14]) {
+      m.ball([0.05, 0.02, 0.055], C.rose, [x, 0.2, x === 0 ? -0.13 : -0.07]);
     }
   }),
   "cat-tree": thing((m) => {
@@ -190,49 +238,82 @@ export const DECORATION_MODELS: Record<string, () => BufferGeometry> = {
   }),
   "sleepy-cat": thing(catBody),
   owl: thing((m) => {
-    m.tube([0.05, 0.07, 0.5], 5, C.wood, [0, 0.25, 0]);
-    m.box([0.56, 0.06, 0.08], C.wood, [0, 0.5, 0]);
-    m.tube([0.2, 0.25, 0.42], 7, C.blueLight, [0, 0.76, 0]);
-    m.triangles(
-      [
-        [-0.16, 0.86, 0.22],
-        [0.16, 0.86, 0.22],
-        [0, 0.58, 0.26],
-      ],
-      C.paper,
-    );
-    for (const s of [-1, 1]) {
-      m.tube(
-        [0.09, 0.09, 0.03],
-        8,
-        C.white,
-        [s * 0.1, 0.92, 0.2],
-        [Math.PI / 2, 0, 0],
-      );
-      m.box([0.05, 0.05, 0.03], C.ink, [s * 0.09, 0.92, 0.23]);
-      m.cone([0.07, 0.16], 4, C.blue, [s * 0.14, 1.04, 0]);
-      m.triangles(
-        [
-          [s * 0.2, 0.92, 0.05],
-          [s * 0.36, 0.6, -0.04],
-          [s * 0.2, 0.58, -0.1],
-        ],
-        C.blue,
-      );
+    m.tube([0.2, 0.24, 0.06], 20, C.timber, [0, 0.03, 0]);
+    m.limb([0, 0.05, 0], [0, 0.48, 0], C.trunk, 0.045);
+    m.limb([-0.26, 0.5, 0], [0.26, 0.5, 0], C.trunk, 0.045);
+    m.ball([0.24, 0.27, 0.21], C.blueLight, [0, 0.79, 0]);
+    m.ball([0.17, 0.18, 0.1], C.plaster, [0, 0.72, 0.13]);
+    for (let i = 0; i < 6; i++) {
+      m.ball([0.025, 0.014, 0.01], C.blueLight, [
+        -0.07 + (i % 3) * 0.07,
+        0.73 - Math.floor(i / 3) * 0.06,
+        0.228 - Math.abs((i % 3) - 1) * 0.02,
+      ]);
     }
-    m.cone([0.04, 0.1], 4, C.sun, [0, 0.85, 0.24], [Math.PI, 0, 0]);
+    for (const s of [-1, 1]) {
+      m.ball(
+        [0.095, 0.095, 0.04],
+        C.white,
+        [s * 0.09, 0.9, 0.175],
+        [0, s * 0.3, 0],
+      );
+      m.ball([0.045, 0.05, 0.025], C.eye, [s * 0.085, 0.9, 0.212]);
+      m.ball([0.015, 0.015, 0.01], C.white, [s * 0.085 + 0.014, 0.92, 0.235]);
+      m.cone(
+        [0.06, 0.15],
+        12,
+        C.blueLight,
+        [s * 0.15, 1.05, 0],
+        [0, 0, -s * 0.35],
+      );
+      m.ball(
+        [0.06, 0.18, 0.12],
+        C.tile,
+        [s * 0.235, 0.75, -0.01],
+        [0, 0, s * 0.2],
+      );
+      m.ball([0.045, 0.025, 0.05], C.orange, [s * 0.08, 0.545, 0.08]);
+    }
+    m.cone(
+      [0.035, 0.08],
+      10,
+      C.orange,
+      [0, 0.85, 0.225],
+      [Math.PI - 0.5, 0, 0],
+    );
   }),
   globe: thing((m) => {
-    m.tube([0.2, 0.27, 0.1], 8, C.wood, [0, 0.05, 0]);
-    m.tube([0.04, 0.04, 0.3], 6, C.sun, [0, 0.24, 0]);
+    m.tube([0.2, 0.28, 0.08], 24, C.timber, [0, 0.04, 0]);
+    m.tube([0.05, 0.08, 0.26], 14, C.trunk, [0, 0.2, 0]);
     m.group([0, 0.72, 0], [0, 0, 0.35], (g) => {
-      g.tube([0.2, 0.34, 0.2], 9, C.blue, [0, 0.22, 0]);
-      g.tube([0.34, 0.34, 0.24], 9, C.blueLight, [0, 0, 0]);
-      g.tube([0.34, 0.2, 0.2], 9, C.blue, [0, -0.22, 0]);
-      g.box([0.26, 0.2, 0.05], C.leaf, [0.05, 0.06, 0.32]);
-      g.box([0.05, 0.22, 0.24], C.leaf, [0.32, -0.02, 0.02]);
-      g.box([0.24, 0.16, 0.05], C.leaf, [-0.1, -0.04, -0.32]);
-      g.box([0.04, 0.92, 0.04], C.sun, [0, 0, 0]);
+      g.ball([0.34, 0.34, 0.34], C.tile, [0, 0, 0]);
+      // Land: flat balls that come a little out of the sea.
+      const lands: [number, number, number][] = [
+        [0.3, 0.35, 0.19],
+        [0.75, -0.25, 0.15],
+        [1.7, 0.45, 0.22],
+        [2.3, 0, 0.14],
+        [3.3, -0.35, 0.18],
+        [4.2, 0.3, 0.2],
+        [5.2, -0.1, 0.17],
+        [5.5, 0.6, 0.12],
+      ];
+      for (const [turn, up, size] of lands) {
+        g.group([0, 0, 0], [0, turn, 0], (side) =>
+          side.group([0, 0, 0], [-up, 0, 0], (at) =>
+            at.ball([size, size * 0.72, 0.05], C.leaf, [0, 0, 0.3]),
+          ),
+        );
+      }
+      for (let i = 0; i < 12; i++) {
+        const point = (k: number): Vec3 => {
+          const turn = -Math.PI / 2 + (k / 12) * Math.PI;
+          return [Math.cos(turn) * 0.385, Math.sin(turn) * 0.385, 0];
+        };
+        g.limb(point(i), point(i + 1), C.sun, 0.02);
+      }
+      for (const s of [-1, 1])
+        g.ball([0.035, 0.05, 0.035], C.sun, [0, s * 0.37, 0]);
     });
   }),
   telescope: thing((m) => {
@@ -266,22 +347,22 @@ export const DECORATION_MODELS: Record<string, () => BufferGeometry> = {
     }
   }),
   "paw-rug": thing((m) => {
-    disc(m, 0.94, C.rose, [0, 0.015, 0], 12);
-    disc(m, 0.82, C.paper, [0, 0.022, 0], 12);
-    disc(m, 0.33, C.rose, [0, 0.03, 0.2], 9);
+    disc(m, 0.94, C.rose, [0, 0.015, 0]);
+    disc(m, 0.82, C.paper, [0, 0.022, 0]);
+    disc(m, 0.33, C.rose, [0, 0.03, 0.2]);
     for (const [x, z] of [
       [-0.42, -0.08],
       [-0.16, -0.36],
       [0.16, -0.36],
       [0.42, -0.08],
     ]) {
-      disc(m, 0.13, C.rose, [x, 0.03, z], 7);
+      disc(m, 0.13, C.rose, [x, 0.03, z]);
     }
   }),
   "moon-rug": thing((m) => {
-    disc(m, 0.95, C.ink, [0, 0.015, 0], 14);
-    disc(m, 0.62, C.sun, [-0.08, 0.022, 0.05], 12);
-    disc(m, 0.52, C.ink, [0.14, 0.03, -0.06], 12);
+    disc(m, 0.95, C.ink, [0, 0.015, 0]);
+    disc(m, 0.62, C.sun, [-0.08, 0.022, 0.05]);
+    disc(m, 0.52, C.ink, [0.14, 0.03, -0.06]);
     for (const [x, z] of [
       [0.3, 0.1],
       [0.55, -0.35],
@@ -306,25 +387,26 @@ export const DECORATION_MODELS: Record<string, () => BufferGeometry> = {
         );
       }
     }
-  }),
+  }, false),
   "cat-picture": thing((m) => {
     frame(m, C.pink, C.ink);
     m.group([0, -0.05, 0.08], [0, 0, 0], (g) => {
-      g.shape(new CircleGeometry(0.24, 9), C.catFur);
+      g.ball([0.25, 0.21, 0.03], C.catFur, [0, 0, 0]);
       for (const s of [-1, 1]) {
-        g.triangles(
-          [
-            [s * 0.06, 0.2, 0.004],
-            [s * 0.23, 0.08, 0.004],
-            [s * 0.2, 0.34, 0.004],
-          ],
+        g.cone(
+          [0.085, 0.19],
+          14,
           C.catFur,
+          [s * 0.15, 0.21, 0],
+          [0, 0, -s * 0.3],
         );
-        g.box([0.04, 0.06, 0.01], C.ink, [s * 0.09, 0.03, 0.01]);
+        g.ball([0.028, 0.038, 0.012], C.eye, [s * 0.09, 0.03, 0.026]);
+        g.ball([0.075, 0.055, 0.02], C.white, [s * 0.045, -0.075, 0.02]);
+        g.ball([0.04, 0.02, 0.01], C.blush, [s * 0.16, -0.035, 0.022]);
       }
-      g.box([0.05, 0.03, 0.01], C.rose, [0, -0.05, 0.01]);
+      g.ball([0.024, 0.016, 0.014], C.red, [0, -0.045, 0.036]);
     });
-  }),
+  }, false),
   "star-picture": thing((m) => {
     frame(m, C.ink, C.sun);
     const stars: [number, number][] = [
@@ -347,7 +429,7 @@ export const DECORATION_MODELS: Record<string, () => BufferGeometry> = {
         [0, 0, Math.atan2(next[1] - y, next[0] - x)],
       );
     });
-  }),
+  }, false),
   "star-lights": thing((m) => {
     for (let i = 0; i < 6; i++) {
       const x = -0.6 + i * 0.24;
@@ -363,7 +445,7 @@ export const DECORATION_MODELS: Record<string, () => BufferGeometry> = {
       }
       star(m, [x, y - 0.12, 0.08], 0.12, i % 2 ? C.sun : C.glow);
     }
-  }),
+  }, false),
 };
 
 /** The wall behind the furniture. A paper of the shop, or of a decoration. */

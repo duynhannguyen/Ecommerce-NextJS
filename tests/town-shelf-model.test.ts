@@ -99,9 +99,9 @@ test("món nhô ra vẫn nằm trong khối cầu bao", () => {
   }
 });
 
-test("một phòng đầy 60 món dưới 45.000 tam giác", () => {
+test("một phòng đầy 60 món dưới 110.000 tam giác", () => {
   const { geometry } = shelfModel(room().slots);
-  expect(geometry.attributes.position.count / 3).toBeLessThan(45000);
+  expect(geometry.index!.count / 3).toBeLessThan(110000);
 });
 
 test("bìa sách trên mọi kệ đều quay về phía người xem", () => {

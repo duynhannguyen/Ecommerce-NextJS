@@ -4,6 +4,7 @@ import { CylinderGeometry, ExtrudeGeometry, Shape, type BufferGeometry } from "t
 import { TOWN_COLORS as C } from "@/lib/town/colors";
 import type { Facade } from "@/lib/town/shops";
 import { once, PaperModel, type Vec3 } from "./paper-model";
+import { flowers, pot } from "./plants";
 import {
   awning,
   BOOKS,
@@ -13,10 +14,12 @@ import {
   gableSides,
   H,
   lightWall,
+  ridge,
   openings,
   pencil,
   room,
   shopWindow,
+  tiles,
   W,
   wall,
 } from "./parts";
@@ -32,12 +35,19 @@ export type FacadeModel = {
 
 const SIGN: [number, number] = [2.4, 0.47];
 const SIGN_AT: Vec3 = [0, 2.46, D + 0.11];
-const signBoard = (model: PaperModel) =>
-  model.box([2.5, 0.52, 0.1], C.ink, [0, 2.46, D + 0.05]);
+function signBoard(model: PaperModel, y = 2.46) {
+  model.box([2.66, 0.66, 0.08], C.timber, [0, y, D + 0.04]);
+  model.box([2.5, 0.52, 0.1], C.ink, [0, y, D + 0.05]);
+  // Two lamps that shine on the name.
+  for (const x of [-0.8, 0.8]) {
+    model.limb([x, y + 0.34, D + 0.04], [x, y + 0.46, D + 0.24], C.case, 0.02);
+    model.cone([0.1, 0.12], 10, C.case, [x, y + 0.42, D + 0.27], [-0.5, 0, 0]);
+  }
+}
 
-const octagon = (x: number, y: number, r: number): [number, number][] =>
-  Array.from({ length: 8 }, (_, i) => {
-    const angle = (i / 8) * Math.PI * 2 + Math.PI / 8;
+const circle = (x: number, y: number, r: number): [number, number][] =>
+  Array.from({ length: 28 }, (_, i) => {
+    const angle = (i / 28) * Math.PI * 2;
     return [x + Math.cos(angle) * r, y + Math.sin(angle) * r];
   });
 
@@ -46,7 +56,13 @@ function make(draw: Draw, signAt = SIGN_AT, signSize = SIGN): FacadeModel {
   const solid = new PaperModel();
   const glow = new PaperModel();
   draw(solid, glow);
-  return { solid: solid.build(), glow: glow.build(), signAt, signSize };
+  pot(solid, [1.92, 0, D + 0.36], 1.15, C.pink);
+  return {
+    solid: solid.shade({ cell: 0.12, reach: 1, split: 0.85 }).build(),
+    glow: glow.build(),
+    signAt,
+    signSize,
+  };
 }
 
 /** The front and the back wall under a roof with its ridge to the front. */
@@ -56,11 +72,11 @@ function gableWalls(solid: PaperModel, glow: PaperModel, top: number) {
     [0, top],
     [-W, H],
   ];
-  const attic = octagon(0, 3.22, 0.32);
-  wall(solid, [...doorway, ...roof], C.paper, D - 0.14, [shopWindow, attic]);
-  wall(solid, [[-W, 0], [W, 0], ...roof], C.paper, -D);
-  wall(glow, octagon(0, 3.22, 0.33), C.glow, D - 0.12, [], 0.02);
-  wall(solid, octagon(0, 3.22, 0.4), C.blue, D, [octagon(0, 3.22, 0.31)], 0.06);
+  const attic = circle(0, 3.22, 0.32);
+  wall(solid, [...doorway, ...roof], C.plaster, D - 0.14, [shopWindow, attic]);
+  wall(solid, [[-W, 0], [W, 0], ...roof], C.plaster, -D);
+  wall(glow, circle(0, 3.22, 0.33), C.glow, D - 0.12, [], 0.02);
+  wall(solid, circle(0, 3.22, 0.4), C.blue, D, [circle(0, 3.22, 0.31)], 0.06);
 }
 
 /** Books: the roof is an open book, face down, with a folded corner. */
@@ -73,7 +89,7 @@ const bookshop = () =>
     const pages = 1.84;
     const ear = 0.85;
 
-    room(solid, C.paper, C.blue);
+    room(solid, C.plaster, C.blue);
     lightWall(glow);
     gableWalls(solid, glow, top);
     openings(solid, C.blue, C.sun);
@@ -250,9 +266,9 @@ const notebookShop = () =>
 /** Pens: two pencils hold up a roof that is the cap of a pen. */
 const penShop = () =>
   make((solid, glow) => {
-    room(solid, C.paper, C.ink);
+    room(solid, C.plaster, C.ink);
     lightWall(glow);
-    flatWalls(solid, C.paper);
+    flatWalls(solid, C.plaster);
     openings(solid, C.ink, C.leaf);
     awning(solid, C.leaf, C.white);
     signBoard(solid);
@@ -262,19 +278,19 @@ const penShop = () =>
     // Half of a cap that lies on its side, with the round end to the west.
     const radius = 1.85;
     const cap = new CylinderGeometry(
-      radius, radius, 4.1, 12, 1, false, 0, Math.PI,
+      radius, radius, 4.1, 32, 1, false, 0, Math.PI,
     );
     cap.rotateZ(Math.PI / 2);
     solid.group([0.15, 2.7, 0], [0, 0, 0], (m) => {
       m.shape(cap, C.blue);
       m.box([4.1, 0.08, 2 * radius], C.ink, [0, 0, 0]);
       const rim = new CylinderGeometry(
-        radius + 0.12, radius + 0.12, 0.35, 12, 1, false, 0, Math.PI,
+        radius + 0.12, radius + 0.12, 0.35, 32, 1, false, 0, Math.PI,
       );
       rim.rotateZ(Math.PI / 2);
       m.group([1.95, 0, 0], [0, 0, 0], (g) => g.shape(rim, C.sun));
       const end = new CylinderGeometry(
-        radius * 0.62, radius, 0.6, 12, 1, false, 0, Math.PI,
+        radius * 0.62, radius, 0.6, 32, 1, false, 0, Math.PI,
       );
       end.rotateZ(Math.PI / 2);
       m.group([-2.35, 0, 0], [0, 0, 0], (g) => g.shape(end, C.blueLight));
@@ -304,9 +320,9 @@ const penShop = () =>
 /** Tools: rulers hold up a large set square. */
 const toolShop = () =>
   make((solid, glow) => {
-    room(solid, C.paper, C.leafDark);
+    room(solid, C.plaster, C.leafDark);
     lightWall(glow);
-    flatWalls(solid, C.paper);
+    flatWalls(solid, C.plaster);
     solid.box([4.4, 0.14, 3.5], C.sun, [0, 2.8, 0]);
     openings(solid, C.leafDark, C.rose);
     awning(solid, C.blueLight, C.white);
@@ -404,7 +420,7 @@ const artShop = () =>
       const reach = i === 14 ? 0.62 : i === 13 || i === 15 ? 0.88 : 1;
       return [Math.cos(a) * 2.5 * reach, Math.sin(a) * 1.85 * reach];
     });
-    const thumb = octagon(1.05, -0.72, 0.3);
+    const thumb = circle(1.05, -0.72, 0.3);
     solid.group([0, 3.95, 0.1], [-Math.PI / 2 + 0.5, 0, 0], (m) => {
       wall(m, outline, C.wood, 0, [thumb], 0.16);
       const spots: [number, number, number][] = [
@@ -520,21 +536,14 @@ const plainShop = (color: string) =>
     const angle = 0.6;
     const top = H + W * Math.tan(angle);
     const length = 2.55 / Math.cos(angle);
-    room(solid, C.paper, C.ink);
+    room(solid, C.plaster, C.ink);
     lightWall(glow);
     gableWalls(solid, glow, top);
     openings(solid, C.ink, color);
     awning(solid, color, C.white);
     signBoard(solid);
-    gableSides(solid, top, angle, (m, s) => {
-      m.box([length, 0.1, 3.7], color, [(s * length) / 2, 0.05, 0]);
-      // The fold: a second sheet, half as long.
-      m.box([length * 0.5, 0.06, 3.7], C.white, [
-        (s * length * 0.5) / 2,
-        0.13,
-        0,
-      ]);
-    });
+    gableSides(solid, top, angle, (m, s) => tiles(m, s, length, 3.7, color, C.stoneDark));
+    ridge(solid, top + 0.16, 3.7, color);
   });
 
 /** The general store: a market stall under striped cloth. */
@@ -629,27 +638,22 @@ export const buildHouse = once(() =>
         solid.box([0.05, 0.3, 0.05], C.white, [-0.9 + i * 0.225, 3.25, D + 0.5]);
       }
       solid.box([1.9, 0.05, 0.08], C.white, [0, 3.42, D + 0.5]);
-      for (let i = 0; i < 6; i++) {
-        solid.cone(
-          [0.13, 0.2],
-          5,
-          [C.sun, C.rose, C.leaf][i % 3],
-          [-0.75 + i * 0.3, 3.2, D + 0.36],
-        );
+      flowers(solid, [0, 3.2, D + 0.36], 1.7);
+      solid.box([1.3, 0.09, 0.74], C.tile, [0.97, 2.06, D + 0.35], [0.25, 0, 0]);
+      gableSides(solid, top, angle, (m, s) =>
+        tiles(m, s, length, 3.7, C.tile, C.tileDark),
+      );
+      ridge(solid, top + 0.16, 3.7, C.tileDark);
+      solid.box([0.5, 1.3, 0.5], C.clay, [1.2, 4.6, -0.6]);
+      for (const y of [4.3, 4.6, 4.9]) {
+        solid.box([0.53, 0.03, 0.53], C.stone, [1.2, y, -0.6]);
       }
-      solid.box([1.2, 0.08, 0.7], C.blue, [0.97, 2.02, D + 0.35], [0.25, 0, 0]);
-      gableSides(solid, top, angle, (m, s) => {
-        m.box([length, 0.14, 3.7], C.blueLight, [(s * length) / 2, 0.07, 0]);
-        for (let i = 1; i < 6; i++) {
-          m.box([0.07, 0.05, 3.74], C.white, [(s * length * i) / 6, 0.16, 0]);
-        }
-      });
-      solid.box([0.3, 0.16, 3.74], C.white, [0, top + 0.12, 0]);
-      solid.box([0.5, 1.3, 0.5], C.white, [1.2, 4.6, -0.6]);
-      solid.box([0.62, 0.12, 0.62], C.rose, [1.2, 5.3, -0.6]);
+      solid.box([0.66, 0.14, 0.66], C.stone, [1.2, 5.3, -0.6]);
       // The letter box.
       solid.box([0.08, 0.8, 0.08], C.wood, [-2.6, 0.4, 2]);
-      solid.box([0.34, 0.3, 0.5], C.rose, [-2.6, 0.92, 2]);
+      solid.box([0.34, 0.26, 0.5], C.red, [-2.6, 0.9, 2]);
+      solid.tube([0.17, 0.17, 0.5], 16, C.red, [-2.6, 1.03, 2], [Math.PI / 2, 0, 0]);
+      solid.box([0.2, 0.03, 0.02], C.white, [-2.6, 1, 2.26]);
     },
     [0, 2.5, D + 0.11],
     [2.4, 0.47],

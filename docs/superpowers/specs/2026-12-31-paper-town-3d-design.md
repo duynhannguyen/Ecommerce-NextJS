@@ -68,6 +68,19 @@ Cảnh 3D đẹp chỉ giữ khách trong lần đầu. Vì vậy thiết kế d
 
 **[Đề xuất]** Dựng bằng code. Mẫu tiệm Sách đã chứng minh cách này đủ đẹp với 2.744 tam giác.
 
+### Đồ họa (đổi ngày 2027-01-01)
+
+**[Bạn]** Phố ban đầu hơi thô. Bạn muốn đồ họa mềm và ấm như phần "virtual world" của một project khác của bạn.
+
+**[Đề xuất]** Vẫn dựng bằng code, không dùng file, hình hay code của project đó. Những gì đã đổi:
+
+- Mọi khối có cạnh bo, mọi thứ tròn thì tròn thật (`paper-model.ts`).
+- Góc, khe và chân tường tối dần. Máy tính một lần khi dựng mẫu và ghi vào màu của đỉnh, nên không tốn gì lúc đi dạo (`shade.ts`).
+- Có trời, mây, đồi cây và sương xa (`sky.tsx`, `land.ts`). Ban đêm có sao, đèn đường và đèn lồng giấy.
+- Đường lát đá, cỏ, hoa, cây tán tròn. Camera thấp hơn để thấy được trời.
+- Nhân vật có đầu tròn, áo len và khăn. Người đội nón lá.
+- Cả phố khoảng 240.000 tam giác. Máy chậm tự tắt bóng đổ và giảm độ nét.
+
 ## 3. Trải nghiệm
 
 ### 3.1 Bản đồ
