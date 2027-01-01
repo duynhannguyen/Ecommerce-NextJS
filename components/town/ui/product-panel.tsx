@@ -65,6 +65,8 @@ export default function ProductPanel({
             src={picture}
             alt={`${title}, ${selected.label}`}
             {...PRODUCT_PICTURE}
+            // The visitor asked for this one: before all other pictures.
+            priority
             className="h-[140px] w-28 shrink-0 rounded-cover bg-white object-contain"
           />
         )}
