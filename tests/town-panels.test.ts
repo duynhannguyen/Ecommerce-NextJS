@@ -136,7 +136,7 @@ test("Esc đóng bảng và focus về khung 3D", async () => {
   );
 });
 
-const search = async (text: string) => {
+const type = async (text: string) => {
   const input = document.querySelector<HTMLInputElement>('input[type="search"]')!;
   const setValue = Object.getOwnPropertyDescriptor(
     HTMLInputElement.prototype,
@@ -146,6 +146,10 @@ const search = async (text: string) => {
     setValue.call(input, text);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
+  return input;
+};
+const search = async (text: string) => {
+  const input = await type(text);
   await vi.waitFor(async () => {
     await act(async () => {});
     expect(document.querySelectorAll('[role="option"]').length).toBeGreaterThan(0);
@@ -200,6 +204,75 @@ test("Enter trong ô tìm của phố chọn kết quả đầu, không rời ph
   await submit(await search("món"));
   expect(onPick).toHaveBeenCalledWith("p1");
   expect(router.push).not.toHaveBeenCalled();
+});
+
+test("Enter trước khi có kết quả: chờ rồi chọn món đầu", async () => {
+  items = [found("p1"), found("p2")];
+  const onPick = vi.fn();
+  await show(createElement(SearchBox, { onPick }));
+  await submit(await type("món"));
+  expect(onPick).not.toHaveBeenCalled();
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(onPick).toHaveBeenCalledWith("p1");
+  });
+  expect(onPick).toHaveBeenCalledTimes(1);
+});
+
+test("Enter rồi gõ tiếp thì không tự chọn", async () => {
+  items = [found("p1")];
+  const onPick = vi.fn();
+  await show(createElement(SearchBox, { onPick }));
+  await submit(await type("món"));
+  await search("món khác");
+  expect(onPick).not.toHaveBeenCalled();
+});
+
+test("tìm lỗi thì Enter tìm lại", async () => {
+  const fail = vi.fn(async () => new Response(null, { status: 500 }));
+  const works = globalThis.fetch;
+  vi.stubGlobal("fetch", fail);
+  items = [found("p1")];
+  const onPick = vi.fn();
+  await show(createElement(SearchBox, { onPick }));
+  const input = await type("món");
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(document.body.textContent).toContain("Chưa tìm được");
+  });
+  vi.stubGlobal("fetch", works);
+  await submit(input);
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(onPick).toHaveBeenCalledWith("p1");
+  });
+  expect(fail).toHaveBeenCalledTimes(1);
+});
+
+test("Esc trong ô tìm: đóng gợi ý, rồi xóa chữ, rồi mới đóng bảng", async () => {
+  items = [found("p1")];
+  useTown.getState().open({ kind: "search" });
+  await show(createElement(SearchPanel, { shops: [] }));
+  const input = await search("món");
+  const escape = () =>
+    act(async () => {
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+  await escape();
+  expect(useTown.getState().panel).not.toBeNull();
+  expect(input.getAttribute("aria-expanded")).toBe("false");
+  expect(input.value).toBe("món");
+  await escape();
+  expect(useTown.getState().panel).not.toBeNull();
+  expect(input.value).toBe("");
+  await escape();
+  expect(useTown.getState().panel).toBeNull();
 });
 
 test("ô tìm trên header và bộ chọn phân loại vẫn chạy như cũ", async () => {

@@ -3,7 +3,7 @@
 import { Search } from "lucide-react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { formatPrice } from "@/lib/format-price";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,10 @@ export default function SearchBox({
   defaultValue?: string;
   /** Names the landmark of a page that has a second search box. */
   label?: string;
-  /** Takes the chosen product instead of a page. Enter takes the first one. */
+  /**
+   * Takes the chosen product instead of a page. Enter takes the first one, and
+   * waits for the answer if it is not here yet.
+   */
   onPick?(slug: string): void;
 }) {
   const router = useRouter();
@@ -36,8 +39,15 @@ export default function SearchBox({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [answer, setAnswer] = useState<Answer<Item> | null>(null);
+  /** Counts Enter while the box waits for the answer. 0: nobody waits. */
+  const [entered, setEntered] = useState(0);
+  const pickLatest = useRef(pick);
   const term = value.trim();
   const answered = answer?.term === term && answer.items !== null;
+
+  useEffect(() => {
+    pickLatest.current = pick;
+  });
 
   // A new page, or back and forward, start again with the query of the page.
   useEffect(() => {
@@ -63,12 +73,13 @@ export default function SearchBox({
       if (controller.signal.aborted) return;
       setAnswer({ term, items });
       setActive(-1);
-    }, DELAY_MS);
+      if (entered && items?.[0]) pickLatest.current(items[0].slug);
+    }, entered ? 0 : DELAY_MS);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [term, open, answered]);
+  }, [term, open, answered, entered]);
 
   const { items, fresh, status } = showSuggestions(open, term, answer);
   const expanded = items.length > 0;
@@ -78,6 +89,7 @@ export default function SearchBox({
   function close() {
     setOpen(false);
     setActive(-1);
+    setEntered(0);
   }
 
   function go(url: string) {
@@ -125,7 +137,12 @@ export default function SearchBox({
       onSubmit={(event) => {
         event.preventDefault();
         if (onPick) {
-          if (fresh && items[0]) pick(items[0].slug);
+          const first = answered && answer.items?.[0];
+          if (first) pick(first.slug);
+          else {
+            setOpen(true);
+            setEntered(entered + 1);
+          }
           return;
         }
         go(`/search?q=${encodeURIComponent(term)}`);
@@ -152,6 +169,7 @@ export default function SearchBox({
           const next = event.target.value;
           setValue(next);
           setOpen(true);
+          setEntered(0);
           if (next.trim() !== term) setActive(-1);
           // An empty box starts again, without the old list.
           if (!next.trim()) setAnswer(null);

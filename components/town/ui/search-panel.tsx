@@ -28,6 +28,13 @@ export default function SearchPanel({ shops }: { shops: TownShop[] }) {
       title="Bạn tìm món gì?"
       description="Chọn một món, tôi đưa bạn tới đúng kệ."
       onClose={() => open(null)}
+      // The box first closes its list, then removes the text.
+      onEscapeKeyDown={(event) => {
+        const { target } = event;
+        if (target instanceof HTMLInputElement && target.value) {
+          event.preventDefault();
+        }
+      }}
       // Room for the list under the box.
       className="min-h-[24rem] content-start"
     >

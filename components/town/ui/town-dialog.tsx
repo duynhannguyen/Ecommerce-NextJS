@@ -16,12 +16,15 @@ export default function TownDialog({
   title,
   description,
   onClose,
+  onEscapeKeyDown,
   className,
   children,
 }: {
   title: string;
   description: string;
   onClose(): void;
+  /** Runs before Escape closes the dialog. preventDefault keeps it open. */
+  onEscapeKeyDown?(event: KeyboardEvent): void;
   className?: string;
   children: ReactNode;
 }) {
@@ -32,6 +35,7 @@ export default function TownDialog({
           "max-h-[85dvh] max-w-md grid-cols-[minmax(0,1fr)] overflow-y-auto overscroll-contain max-sm:bottom-0 max-sm:top-auto max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-t-tile max-sm:px-4 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]",
           className,
         )}
+        onEscapeKeyDown={onEscapeKeyDown}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           focusTown();

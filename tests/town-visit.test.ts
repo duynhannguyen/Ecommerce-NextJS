@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createVisitClock, townStats, VisitSchema } from "@/lib/town/visit";
 import { townVisits } from "@/server/schema";
+import { REPORTS_A_MINUTE } from "@/server/town/visit-limit";
 import { listVisits, saveVisit } from "@/server/town/visits";
 import { createTestDb } from "./helpers/db";
 import { seedShop } from "./helpers/seed";
@@ -149,10 +150,14 @@ describe("database", () => {
     ]);
   });
 
-  const post = async (body: string) => {
+  const post = async (body: string, from = "1.1.1.1") => {
     const { POST } = await import("@/app/api/town/visit/route");
     return POST(
-      new Request("http://localhost/api/town/visit", { method: "POST", body }) as any,
+      new Request("http://localhost/api/town/visit", {
+        method: "POST",
+        body,
+        headers: { "x-forwarded-for": from },
+      }) as any,
     );
   };
   test("đường ghi lượt: đúng thì 204, sai thì 400", async () => {
@@ -162,6 +167,21 @@ describe("database", () => {
     expect(await rows()).toMatchObject([{ userId: "u1", seconds: 5, added: 1 }]);
     expect((await post("{")).status).toBe(400);
     expect((await post('{"id":"1"}')).status).toBe(400);
+  });
+
+  test("một địa chỉ gửi quá nhiều thì 429, nơi khác vẫn ghi được, phút sau lại được", async () => {
+    auth.mockResolvedValue(null);
+    vi.useFakeTimers({ now: later(7200), toFake: ["Date"] });
+    const body = JSON.stringify({ id: ID, seconds: 5, added: 1 });
+    for (let i = 0; i < REPORTS_A_MINUTE; i++) {
+      // Also the bad ones count.
+      expect((await post("{", "2.2.2.2")).status).toBe(400);
+    }
+    expect((await post(body, "2.2.2.2, 9.9.9.9")).status).toBe(429);
+    expect(await rows()).toEqual([]);
+    expect((await post(body, "3.3.3.3")).status).toBe(204);
+    vi.setSystemTime(later(7260));
+    expect((await post(body, "2.2.2.2")).status).toBe(204);
   });
 
   test("chỉ admin mở được trang quản lý; chưa có lượt thì trang nói rõ", async () => {
