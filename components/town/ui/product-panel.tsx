@@ -7,12 +7,11 @@ import BuyBox from "@/components/product/buy-box";
 import Price from "@/components/product/price";
 import VariantPicker from "@/components/product/variant-picker";
 import { pictureOf } from "@/lib/picture-of";
-import { stockView } from "@/lib/stock";
 import type { ProductCard } from "@/server/catalog/types";
 import { QUEST_CRANES } from "@/lib/town/cranes";
 import { Button } from "@/components/ui/button";
 import { foundIt, useMe } from "../me";
-import { PRODUCT_PICTURE } from "../pictures";
+import { firstVariant, PRODUCT_PICTURE } from "../pictures";
 import { useTown } from "../store";
 import TownDialog from "./town-dialog";
 
@@ -30,11 +29,7 @@ export default function ProductPanel({
   const open = useTown((state) => state.open);
   const busy = useMe((state) => state.busy);
   const { variants, title, price, slug } = product;
-  const [chosen, setChosen] = useState(
-    () =>
-      variants.find(({ stock }) => stockView(stock).level !== "out")?.id ??
-      variants[0].id,
-  );
+  const [chosen, setChosen] = useState(() => firstVariant(product).id);
   const selected = variants.find(({ id }) => id === chosen) ?? variants[0];
   const picture = selected.images[0]?.url ?? pictureOf(product);
 

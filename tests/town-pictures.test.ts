@@ -2,7 +2,7 @@
 import { createElement, type ReactElement } from "react";
 import { act } from "react-dom/test-utils";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import TownLoader from "@/components/town/town-loader";
 import ProductPanel from "@/components/town/ui/product-panel";
 import QuestPanel from "@/components/town/ui/quest-panel";
@@ -11,7 +11,11 @@ import {
   pictureUrl,
   questPicture,
 } from "@/components/town/pictures";
-import { product } from "./helpers/town";
+import { useTown } from "@/components/town/store";
+import { useNearPicture } from "@/components/town/use-near-picture";
+import type { Interaction } from "@/lib/town/interactions";
+import { assignShops } from "@/lib/town/shops";
+import { cat, product } from "./helpers/town";
 
 vi.mock("@/components/town/town-game", () => ({ default: () => null }));
 vi.mock("@/server/actions/enter-town", () => ({ enterTown: vi.fn() }));
@@ -117,4 +121,56 @@ test("hình món Thỏ Bông tìm cũng đúng hình mà bảng của Thỏ Bôn
   expect(sources()).toEqual([
     document.querySelector<HTMLImageElement>("img")!.srcset,
   ]);
+});
+
+describe("món ở gần", () => {
+  const shops = assignShops([cat("but-viet"), cat("sach")], [pen, book]);
+  const Near = () => {
+    useNearPicture(shops);
+    return null;
+  };
+  const standAt = (slug: string): Interaction => ({
+    kind: "product",
+    slug,
+    title: "",
+    price: 0,
+    soldOut: false,
+  });
+  const walk = (near: Interaction | null) =>
+    act(async () => useTown.getState().setNear(near));
+  beforeEach(() => useTown.setState({ near: null, panel: null }));
+
+  test("tới gần món nào thì tải đúng hình mà bảng của món đó sẽ hiện, với ưu tiên cao", async () => {
+    await show(createElement(Near));
+    expect(loaded).toEqual([]);
+    for (const item of [pen, book]) {
+      loaded = [];
+      await walk(standAt(item.slug));
+      const ready = sources();
+      expect(loaded.map((i) => i.getAttribute("fetchpriority"))).toEqual(["high"]);
+      await show(createElement(ProductPanel, { product: item }));
+      const picture = document.querySelector<HTMLImageElement>(
+        `img[alt^="${item.title}"]`,
+      );
+      expect(ready).toEqual([picture!.srcset]);
+      await show(createElement(Near));
+    }
+  });
+
+  test("quay lại món cũ không tải lại, và chỗ không có món thì không tải", async () => {
+    await show(createElement(Near));
+    await walk(standAt(pen.slug));
+    await walk({ kind: "keeper" });
+    await walk(null);
+    await walk(standAt("khong-co"));
+    await walk(standAt(pen.slug));
+    expect(loaded).toHaveLength(1);
+  });
+
+  test("rời phố thì thôi nghe", async () => {
+    await show(createElement(Near));
+    await show(createElement("div"));
+    await walk(standAt(pen.slug));
+    expect(loaded).toEqual([]);
+  });
 });
