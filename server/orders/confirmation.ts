@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { normalizeStatus, type OrderStatus } from "@/lib/order-status";
+import { parseId } from "@/lib/parse-id";
 import { orders } from "../schema";
 import type { OrderDeps } from "./deps";
 import { logFailure } from "./log-failure";
@@ -16,6 +17,25 @@ export type Confirmation =
   | { view: "unknown" };
 
 const PAID: OrderStatus[] = ["paid", "shipping", "completed"];
+
+/** For an order with nothing to pay. Only for the order's owner. */
+export async function getFreeConfirmation(
+  d: OrderDeps,
+  userId: string,
+  value: unknown
+): Promise<Confirmation> {
+  const orderId = typeof value === "string" ? parseId(value) : null;
+  if (!orderId) return { view: "unpaid" };
+  const [order] = await d.db
+    .select()
+    .from(orders)
+    .where(and(eq(orders.id, orderId), eq(orders.userId, userId)));
+  // An order with a price is confirmed by its PaymentIntent only.
+  if (order?.amount !== 0 || !PAID.includes(normalizeStatus(order.status))) {
+    return { view: "unpaid" };
+  }
+  return { view: "paid", orderId: order.id };
+}
 
 /** What to show after the return from Stripe. Only for the order's owner. */
 export async function getConfirmation(

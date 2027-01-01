@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Quote } from "@/lib/pricing/quote";
+import type { RewardCode } from "@/lib/town/rewards";
 import { formatPrice } from "@/lib/format-price";
 import { cn } from "@/lib/utils";
 import { CartLines, FixCartButton, QuoteFailed } from "../cart/cart-items";
@@ -17,6 +18,7 @@ type OrderSummaryProps = {
   failed: boolean;
   retry: () => void;
   coupon: string;
+  codes: RewardCode[];
   onCoupon: (code: string) => void;
 };
 
@@ -26,6 +28,7 @@ export default function OrderSummary({
   failed,
   retry,
   coupon,
+  codes,
   onCoupon,
 }: OrderSummaryProps) {
   const [draft, setDraft] = useState("");
@@ -98,6 +101,35 @@ export default function OrderSummary({
             )}
             {current && quote.coupon && <p>Đã áp dụng mã {quote.coupon.code}</p>}
           </div>
+          {codes.some(({ code }) => code !== coupon) && (
+            <ul aria-label="Mã của bạn" className="space-y-2">
+              {codes
+                .filter(({ code }) => code !== coupon)
+                .map(({ code, amount, minOrder }) => (
+                  <li
+                    key={code}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-tile bg-secondary px-3 py-2 text-sm"
+                  >
+                    <span className="min-w-0">
+                      Quà của bạn: giảm {formatPrice(amount)} cho đơn từ{" "}
+                      {formatPrice(minOrder)}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      aria-label={`Dùng mã ${code}`}
+                      onClick={() => {
+                        setDraft(code);
+                        onCoupon(code);
+                      }}
+                    >
+                      Dùng mã
+                    </Button>
+                  </li>
+                ))}
+            </ul>
+          )}
           {coupon && (
             <Button
               type="button"

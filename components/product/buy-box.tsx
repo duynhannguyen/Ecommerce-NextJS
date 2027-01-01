@@ -26,6 +26,8 @@ type BuyBoxProps = {
   /** The picture that flies into the cart. */
   picture?: RefObject<HTMLElement>;
   coupons: { code: string; label: string; expiresAt: string | null }[];
+  /** The second buy button of a phone. Not in a dialog, which has no scroll. */
+  sticky?: boolean;
 };
 
 export default function BuyBox({
@@ -36,6 +38,7 @@ export default function BuyBox({
   price,
   picture,
   coupons,
+  sticky = true,
 }: BuyBoxProps) {
   const add = useCartStore((state) => state.add);
   const inCart = useCartStore(
@@ -150,14 +153,16 @@ export default function BuyBox({
         {!soldOut && max === 0 && ` · Giỏ của bạn đã có ${inCart}`}
       </p>
       <Coupons coupons={coupons} />
-      <StickyBuyBar
-        target={button}
-        name={name}
-        price={price}
-        label={label}
-        disabled={blocked}
-        onAdd={addToCart}
-      />
+      {sticky && (
+        <StickyBuyBar
+          target={button}
+          name={name}
+          price={price}
+          label={label}
+          disabled={blocked}
+          onAdd={addToCart}
+        />
+      )}
     </div>
   );
 }

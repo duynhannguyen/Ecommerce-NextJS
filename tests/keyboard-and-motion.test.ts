@@ -23,7 +23,7 @@ describe("keyboard and reduced motion", () => {
     const moves = read("components/navigation/user-button.tsx").match(
       /\S*group-hover:\S*(translate|rotate|scale)\S*/g,
     )!;
-    expect(moves).toHaveLength(3);
+    expect(moves).toHaveLength(4);
     for (const name of moves) expect(name).toContain("motion-safe:");
   });
 

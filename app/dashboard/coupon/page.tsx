@@ -33,26 +33,30 @@ const getExpiredCode = () => {
       isActive: discountCode.isActive,
       allProducts: discountCode.allProducts,
       productTitle: sql<string>`string_agg(${Product.title}, ', ')`.as(
-        "productTitle"
+        "productTitle",
       ),
     })
     .from(discountCode)
     .leftJoin(
       discountCodeProduct,
-      eq(discountCodeProduct.discountCodeId, discountCode.id)
+      eq(discountCodeProduct.discountCodeId, discountCode.id),
     )
     .leftJoin(Product, eq(discountCodeProduct.productId, Product.id))
     .where(
-      or(
-        and(
-          lte(discountCode.expiresAt, new Date()),
-          isNotNull(discountCode.expiresAt)
+      and(
+        // The codes of the town are on its own page.
+        isNull(discountCode.ownerId),
+        or(
+          and(
+            lte(discountCode.expiresAt, new Date()),
+            isNotNull(discountCode.expiresAt),
+          ),
+          and(
+            isNotNull(discountCode.limit),
+            lte(discountCode.limit, discountCode.uses),
+          ),
         ),
-        and(
-          isNotNull(discountCode.limit),
-          lte(discountCode.limit, discountCode.uses)
-        )
-      )
+      ),
     )
     .groupBy(
       discountCode.code,
@@ -64,7 +68,7 @@ const getExpiredCode = () => {
       discountCode.uses,
       discountCode.isActive,
       discountCode.allProducts,
-      discountCode.id
+      discountCode.id,
     )
     .orderBy(desc(discountCode.expiresAt));
 };
@@ -83,27 +87,28 @@ const getUnExpiredCode = () => {
       isActive: discountCode.isActive,
       allProducts: discountCode.allProducts,
       productTitle: sql<string>`string_agg(${Product.title}, ', ')`.as(
-        "productTitle"
+        "productTitle",
       ),
     })
     .from(discountCode)
     .leftJoin(
       discountCodeProduct,
-      eq(discountCodeProduct.discountCodeId, discountCode.id)
+      eq(discountCodeProduct.discountCodeId, discountCode.id),
     )
     .leftJoin(Product, eq(discountCodeProduct.productId, Product.id))
 
     .where(
       and(
+        isNull(discountCode.ownerId),
         or(
           isNull(discountCode.expiresAt),
-          gte(discountCode.expiresAt, new Date())
+          gte(discountCode.expiresAt, new Date()),
         ),
         or(
           isNull(discountCode.limit),
-          gt(discountCode.limit, discountCode.uses)
-        )
-      )
+          gt(discountCode.limit, discountCode.uses),
+        ),
+      ),
     )
     .orderBy(desc(discountCode.expiresAt))
     .groupBy(
@@ -116,7 +121,7 @@ const getUnExpiredCode = () => {
       discountCode.uses,
       discountCode.isActive,
       discountCode.id,
-      discountCode.allProducts
+      discountCode.allProducts,
     );
 };
 export type CouponPageProps = {

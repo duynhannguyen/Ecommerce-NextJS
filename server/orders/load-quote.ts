@@ -1,7 +1,18 @@
 import "server-only";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import {
   computeQuote,
+  isFreeQuote,
   type CartLineInput,
   type Quote,
   type QuoteCoupon,
@@ -21,6 +32,7 @@ import {
 } from "../schema";
 
 const COUPON_NOT_USABLE = "Mã không dùng được hoặc đã hết hạn";
+const FREE_ORDER_USED = "Bạn đã dùng mã này cho một đơn 0 ₫ rồi.";
 
 /** What the customer's unpaid order already took out of stock and coupon uses. */
 type OwnHold = { stock: Map<number, number>; couponIds: Set<string> };
@@ -98,10 +110,14 @@ async function loadVariants(
   }));
 }
 
-/** The coupon if it can be used now, otherwise null. */
+/**
+ * The coupon if this customer can use it now, otherwise null. The code of
+ * another customer is the same as no code: the message must not tell more.
+ */
 async function loadCoupon(
   db: Db,
   code: string,
+  userId: string | null | undefined,
   hold: OwnHold,
   now: Date
 ): Promise<QuoteCoupon | null> {
@@ -109,7 +125,15 @@ async function loadCoupon(
   const matches = await db
     .select()
     .from(discountCode)
-    .where(sql`lower(trim(${discountCode.code})) = lower(${wanted})`)
+    .where(
+      and(
+        sql`lower(trim(${discountCode.code})) = lower(${wanted})`,
+        or(
+          isNull(discountCode.ownerId),
+          userId ? eq(discountCode.ownerId, userId) : undefined
+        )
+      )
+    )
     .orderBy(asc(discountCode.createdAt), asc(discountCode.id));
   // Stored codes can differ only in case, so an exact match wins.
   const found =
@@ -134,7 +158,35 @@ async function loadCoupon(
     amount: found.discountAmount,
     allProducts: found.allProducts,
     productIds: products.map((p) => p.productId),
+    minOrder: found.minOrder,
   };
+}
+
+/**
+ * One free order for each customer and code. Without this a code with no limit
+ * gives everything away, one cart after the other.
+ */
+export async function hadFreeOrder(
+  db: Db,
+  userId: string,
+  couponId: string,
+  exceptOrderId?: number
+): Promise<boolean> {
+  const found = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .innerJoin(discountCodeOrder, eq(discountCodeOrder.orderId, orders.id))
+    .where(
+      and(
+        eq(orders.userId, userId),
+        eq(orders.amount, 0),
+        notInArray(orders.status, ["cancelled", "expired"]),
+        eq(discountCodeOrder.discountCodeId, couponId),
+        exceptOrderId === undefined ? undefined : ne(orders.id, exceptOrderId)
+      )
+    )
+    .limit(1);
+  return found.length > 0;
 }
 
 /**
@@ -155,13 +207,23 @@ export async function loadQuote(
   const variants = await loadVariants(db, lines, hold);
   const wantsCoupon = Boolean(couponCode?.trim());
   const coupon = wantsCoupon
-    ? await loadCoupon(db, couponCode!, hold, now)
+    ? await loadCoupon(db, couponCode!, userId, hold, now)
     : null;
 
-  return computeQuote({
+  const quote = computeQuote({
     lines,
     variants,
     coupon,
     couponError: wantsCoupon && !coupon ? COUPON_NOT_USABLE : null,
   });
+  if (
+    userId &&
+    coupon &&
+    isFreeQuote(quote) &&
+    (await hadFreeOrder(db, userId, coupon.id))
+  ) {
+    const couponError = FREE_ORDER_USED;
+    return computeQuote({ lines, variants, coupon: null, couponError });
+  }
+  return quote;
 }

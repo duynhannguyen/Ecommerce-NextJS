@@ -55,6 +55,10 @@ const ALLOWED = new Set([
   // The class list of the "link" button.
   "text-primary underline-offset-4 hover:underline",
   "Xanh da trời",
+  // The study room of the town.
+  "Xong",
+  "Xoay",
+  "Trong kho",
   "Mã",
   // Values that code reads, not people.
   "OUT_OF_STOCK",

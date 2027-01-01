@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogOut, SettingsIcon, TruckIcon } from "lucide-react";
+import { LampDesk, LogOut, SettingsIcon, TruckIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 const UserButton = ({ user }: { user: Account }) => {
@@ -50,6 +50,17 @@ const UserButton = ({ user }: { user: Account }) => {
               className="mr-3 motion-safe:group-hover:translate-x-1 transition-all duration-300 "
             />{" "}
             Đơn của tôi
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => router.push("/town?to=home")}
+            className=" group min-h-11 py-2 font-medium cursor-pointer transition-all  ease-in-out "
+          >
+            {" "}
+            <LampDesk
+              size={15}
+              className="mr-3 motion-safe:group-hover:translate-x-1 transition-all duration-300 "
+            />{" "}
+            Góc học tập
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => router.push("/dashboard/settings")}

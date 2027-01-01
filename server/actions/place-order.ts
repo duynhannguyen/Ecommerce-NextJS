@@ -1,8 +1,10 @@
 "use server";
 
+import { waitUntil } from "@vercel/functions";
 import { PlaceOrderSchema } from "@/types/place-order-schema";
 import { revalidateStock } from "../catalog/revalidate";
 import { orderDeps } from "../orders/deps";
+import { sendFreeReceipt } from "../orders/free-receipt";
 import { placeOrder as holdOrder } from "../orders/place";
 import { userAction } from "../safe-action";
 
@@ -18,6 +20,10 @@ const placeOrder = userAction
     );
     if (result.ok) {
       const { orderId, clientSecret, amount } = result;
+      // The customer does not wait for the email.
+      if (amount === 0 && ctx.email) {
+        waitUntil(sendFreeReceipt(orderDeps.db, orderId, ctx.email));
+      }
       return { success: { orderId, clientSecret, amount } };
     }
     const { message, quote, paidOrderId, cartPaid } = result;

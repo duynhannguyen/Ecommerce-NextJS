@@ -49,8 +49,10 @@ export async function changeOrderStatus(
   return {
     ok: true,
     message:
-      to === "cancelled"
-        ? "Đã hủy đơn. Nhớ hoàn tiền trên Stripe."
-        : "Đã cập nhật trạng thái đơn.",
+      to !== "cancelled"
+        ? "Đã cập nhật trạng thái đơn."
+        : order.amount === 0
+          ? "Đã hủy đơn."
+          : "Đã hủy đơn. Nhớ hoàn tiền trên Stripe.",
   };
 }

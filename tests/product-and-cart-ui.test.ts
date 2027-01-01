@@ -149,7 +149,7 @@ test("điện thoại: không tải được giá thì phần tóm tắt tự m�
       loading: false,
       failed,
       retry: () => {},
-      coupon: "",
+      coupon: "", codes: [],
       onCoupon: () => {},
     });
   const toggle = () => host.querySelector("[aria-expanded]")!;

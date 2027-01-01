@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -12,10 +13,12 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
 import { BANNER_COLORS, BANNER_KINDS } from "../lib/banner";
 import { CATEGORY_COLORS } from "../lib/category-colors";
+import { MILESTONES } from "../lib/town/rewards";
 export const RoleEnum = pgEnum("roles", ["user", "admin"]);
 export const DiscountType = pgEnum("discountType", ["Percented", "Fixed"]);
 export const posts = pgTable("post", {
@@ -396,6 +399,13 @@ export const discountCode = pgTable("discountCode", {
   uses: integer("uses").default(0),
   isActive: boolean("isActive").default(true).notNull(),
   allProducts: boolean("allProducts").default(false).notNull(),
+  /**
+   * Only this customer can use the code. It goes with the customer: "set null"
+   * would give the code to everyone.
+   */
+  ownerId: text("ownerId").references(() => users.id, { onDelete: "cascade" }),
+  /** The price of the cart before the discount must be at least this. */
+  minOrder: integer("minOrder"),
 });
 
 export const discountCodeRlations = relations(discountCode, ({ many }) => ({
@@ -493,6 +503,130 @@ export const banner = pgTable(
     colorCheck: check(
       "banner_color_check",
       sql`${table.color} IN ('blue', 'ink', 'pink', 'mint', 'yellow')`
+    ),
+  })
+);
+
+/** One stay in the 3D town. No address and no browser name. */
+export const townVisits = pgTable(
+  "townVisit",
+  {
+    /** The browser makes it, new for each stay. */
+    id: uuid("id").primaryKey(),
+    userId: text("userId").references(() => users.id, { onDelete: "set null" }),
+    startedAt: timestamp("startedAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    seconds: integer("seconds").notNull().default(0),
+    /** Items that went into the cart. */
+    added: integer("added").notNull().default(0),
+  },
+  (table) => ({
+    startedIdx: index("town_visit_started_idx").on(table.startedAt),
+  })
+);
+
+/** A customer in the 3D town: their cranes and their study room. */
+export const townProfiles = pgTable(
+  "townProfile",
+  {
+    userId: text("userId")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    cranes: integer("cranes").notNull().default(0),
+    /** "fox:rose", as in lib/town/character.ts. */
+    look: text("look"),
+    /** A Layout of lib/town/home.ts. It is checked again at each read. */
+    layout: jsonb("layout"),
+    shareCode: text("shareCode").unique(),
+    showName: boolean("showName").notNull().default(false),
+    showBought: boolean("showBought").notNull().default(false),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => ({
+    cranesCheck: check("town_cranes_not_negative", sql`${table.cranes} >= 0`),
+  })
+);
+
+const townUser = () =>
+  text("userId")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" });
+
+/** A crane counts once: the key is the customer, the day and the place. */
+export const craneClaims = pgTable(
+  "craneClaim",
+  {
+    userId: townUser(),
+    /** "2027-01-02", in Vietnam time. */
+    day: text("day").notNull(),
+    spot: integer("spot").notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.userId, table.day, table.spot] }),
+  })
+);
+
+export const questClaims = pgTable(
+  "questClaim",
+  { userId: townUser(), day: text("day").notNull() },
+  (table) => ({ pk: primaryKey({ columns: [table.userId, table.day] }) })
+);
+
+export const decorationsOwned = pgTable(
+  "decorationOwned",
+  {
+    userId: townUser(),
+    /** An id of lib/town/decorations.ts. */
+    item: text("item").notNull(),
+  },
+  (table) => ({ pk: primaryKey({ columns: [table.userId, table.item] }) })
+);
+
+/** What a milestone in town gives. The migration makes a row for each one. */
+export const rewardSettings = pgTable(
+  "rewardSetting",
+  {
+    milestone: text("milestone", { enum: MILESTONES }).primaryKey(),
+    active: boolean("active").notNull().default(false),
+    /** In VND. */
+    amount: integer("amount").notNull(),
+    minOrder: integer("minOrder").notNull(),
+    /** How long a code lives. */
+    days: integer("days").notNull(),
+    /** The most codes in one month of Vietnam. */
+    monthlyLimit: integer("monthlyLimit").notNull(),
+  },
+  (table) => ({
+    // The shop still gets its smallest order after the discount.
+    valuesCheck: check(
+      "reward_values_check",
+      sql`${table.amount} > 0 AND ${table.minOrder} >= ${table.amount} + 15000 AND ${table.days} > 0 AND ${table.monthlyLimit} > 0`
+    ),
+  })
+);
+
+/** One code for each customer and milestone, for ever. */
+export const rewardClaims = pgTable(
+  "rewardClaim",
+  {
+    userId: townUser(),
+    milestone: text("milestone", { enum: MILESTONES }).notNull(),
+    /** Null: an admin deleted the code. The customer gets no second one. */
+    codeId: text("codeId").references(() => discountCode.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.userId, table.milestone] }),
+    monthIdx: index("reward_claim_month_idx").on(
+      table.milestone,
+      table.createdAt
     ),
   })
 );

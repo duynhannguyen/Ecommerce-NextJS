@@ -11,6 +11,7 @@ test("admin thấy menu theo đúng thứ tự", () => {
     "Banner",
     "Mã giảm giá",
     "Thống kê",
+    "Phố 3D",
     "Đơn của tôi",
     "Cài đặt",
   ]);

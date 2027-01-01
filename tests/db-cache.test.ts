@@ -66,5 +66,6 @@ test("chỉ trang có revalidate dùng pageDb", () => {
     "app/page.tsx",
     "app/product/[slug]/page.tsx",
     "app/sitemap.ts",
+    "app/town/page.tsx",
   ]);
 });

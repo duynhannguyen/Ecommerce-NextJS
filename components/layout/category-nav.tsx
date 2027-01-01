@@ -1,5 +1,6 @@
 "use client";
 
+import { Box } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -30,6 +31,16 @@ export default function CategoryNav({
             </Link>
           </li>
         ))}
+        <li className="shrink-0">
+          <Link
+            href="/town"
+            prefetch={false}
+            className="inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-sun px-4 text-sm font-semibold text-sun-foreground hover:bg-sun/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:h-9"
+          >
+            <Box aria-hidden="true" size={16} />
+            Dạo phố 3D
+          </Link>
+        </li>
       </ul>
     </nav>
   );

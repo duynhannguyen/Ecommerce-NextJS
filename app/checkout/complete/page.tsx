@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import BackToTown from "@/components/checkout/back-to-town";
 import ClearCart from "@/components/checkout/clear-cart";
 import OrderDone from "@/components/checkout/order-done";
 import { Button } from "@/components/ui/button";
 import { auth } from "@/server/auth";
-import { getConfirmation } from "@/server/orders/confirmation";
+import {
+  getConfirmation,
+  getFreeConfirmation,
+} from "@/server/orders/confirmation";
 import { orderDeps } from "@/server/orders/deps";
 
 export const dynamic = "force-dynamic";
@@ -15,20 +19,31 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-type Props = { searchParams: { payment_intent?: string | string[] } };
+type Props = {
+  searchParams: {
+    payment_intent?: string | string[];
+    /** An order with nothing to pay has no PaymentIntent. */
+    order?: string | string[];
+  };
+};
 
 export default async function Page({ searchParams }: Props) {
-  const intent = searchParams.payment_intent;
+  const { payment_intent: intent, order } = searchParams;
   const here =
     typeof intent === "string"
       ? `/checkout/complete?payment_intent=${encodeURIComponent(intent)}`
-      : "/checkout/complete";
+      : typeof order === "string"
+        ? `/checkout/complete?order=${encodeURIComponent(order)}`
+        : "/checkout/complete";
   const session = await auth();
   if (!session?.user?.id) {
     redirect(`/auth/login?callbackUrl=${encodeURIComponent(here)}`);
   }
 
-  const result = await getConfirmation(orderDeps, session.user.id, intent);
+  const result =
+    order === undefined
+      ? await getConfirmation(orderDeps, session.user.id, intent)
+      : await getFreeConfirmation(orderDeps, session.user.id, order);
   const view = {
     paid: {
       title: "Cảm ơn bạn đã mua hàng!",
@@ -78,6 +93,7 @@ export default async function Page({ searchParams }: Props) {
           <Link href={view.href}>{view.link}</Link>
         )}
       </Button>
+      <BackToTown />
       {result.view === "paid" && <ClearCart orderId={result.orderId} />}
     </div>
   );

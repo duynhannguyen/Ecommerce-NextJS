@@ -8,6 +8,7 @@ vi.mock("resend", () => ({
 }));
 
 import sendVerificationEmail, {
+  sendFreeOrderEmail,
   sendPasswordResetEmail,
   sendTwoFactorTokenEmail,
 } from "@/server/actions/email";
@@ -47,4 +48,16 @@ test.each(senders)("Resend lỗi khi gửi %s thì không ghi token ra log", asy
   expect(await sender("khach@b.vn", "secret-token")).toEqual({ ok: false });
   expect(log).toHaveBeenCalled();
   expect(JSON.stringify(log.mock.calls)).not.toContain("secret-token");
+});
+
+test("email đơn 0 ₫ có số đơn, các món và link; tên món không thành HTML", async () => {
+  send.mockResolvedValue({ data: { id: "1" }, error: null });
+  await sendFreeOrderEmail("khach@b.vn", 7, [
+    { title: "Bút <b>gel</b> & mực", variantName: "Xanh", quantity: 2 },
+  ]);
+  const { to, subject, html } = send.mock.calls[0][0];
+  expect(to).toBe("khach@b.vn");
+  expect(subject).toBe("Đã nhận đơn hàng #7 | Gấp Trang");
+  expect(html).toContain("Bút &lt;b&gt;gel&lt;/b&gt; &amp; mực (Xanh) × 2");
+  expect(html).toContain("https://gaptrang.vn/dashboard/orders");
 });

@@ -141,6 +141,27 @@
       "when": 1798037536362,
       "tag": "0019_banner",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798737182586,
+      "tag": "0020_town_visit",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798742149620,
+      "tag": "0021_town_room",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798743039092,
+      "tag": "0022_town_reward",
+      "breakpoints": true
     }
   ]
 }

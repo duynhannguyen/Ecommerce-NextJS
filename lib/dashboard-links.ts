@@ -20,6 +20,7 @@ const ADMIN_LINKS: DashboardLink[] = [
     also: ["/dashboard/coupon/create-coupon"],
   },
   { label: "Thống kê", path: "/dashboard/analytics" },
+  { label: "Phố 3D", path: "/dashboard/town" },
 ];
 
 const USER_LINKS: DashboardLink[] = [

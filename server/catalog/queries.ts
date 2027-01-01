@@ -1,5 +1,16 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, isNotNull, ne, or, SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  SQL,
+} from "drizzle-orm";
 import { applyFilter, uniqueTags } from "@/lib/catalog-params";
 import { formatDiscount } from "@/lib/format-discount-type";
 import { htmlToText } from "@/lib/plain-text";
@@ -137,14 +148,18 @@ async function couponsFor(db: Db, productId: number) {
     })
     .from(discountCode)
     .where(
-      or(
-        eq(discountCode.allProducts, true),
-        inArray(
-          discountCode.id,
-          db
-            .select({ id: discountCodeProduct.discountCodeId })
-            .from(discountCodeProduct)
-            .where(eq(discountCodeProduct.productId, productId)),
+      and(
+        // A code of one customer is not for this public page.
+        isNull(discountCode.ownerId),
+        or(
+          eq(discountCode.allProducts, true),
+          inArray(
+            discountCode.id,
+            db
+              .select({ id: discountCodeProduct.discountCodeId })
+              .from(discountCodeProduct)
+              .where(eq(discountCodeProduct.productId, productId)),
+          ),
         ),
       ),
     )
@@ -346,6 +361,7 @@ export async function listSitemapPages(
 
   return [
     { path: "/", updatedAt: newest(products) },
+    { path: "/town", updatedAt: newest(products) },
     ...categories.flatMap(({ slug }) => {
       const inside = products.filter((p) => p.category?.slug === slug);
       return inside.length

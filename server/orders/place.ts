@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { and, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { CartLineInput, Quote } from "@/lib/pricing/quote";
 import type { Db } from "../db-types";
 import {
@@ -11,7 +11,7 @@ import {
   productVariants,
 } from "../schema";
 import type { OrderDeps } from "./deps";
-import { loadQuote } from "./load-quote";
+import { hadFreeOrder, loadQuote } from "./load-quote";
 import { logFailure } from "./log-failure";
 import { releaseExpiredOrders, releaseOrder } from "./release";
 import { settlePayment } from "./settle";
@@ -21,7 +21,8 @@ export const HOLD_MINUTES = 30;
 export type Shipping = { name: string; phone: string; address: string };
 
 export type PlaceResult =
-  | { ok: true; orderId: number; clientSecret: string; amount: number }
+  /** A null clientSecret: there is nothing to pay. */
+  | { ok: true; orderId: number; clientSecret: string | null; amount: number }
   | {
       ok: false;
       message: string;
@@ -75,6 +76,13 @@ class HoldFailed extends Error {
   }
 }
 
+/** Thrown to roll back a second free order for the same cart. */
+class PaidTwice extends Error {
+  constructor(readonly orderId: number) {
+    super("This cart already has a paid order");
+  }
+}
+
 /** Equal for two requests that ask for the same order. */
 function fingerprintOf({ lines, couponCode, shipping }: PlaceInput): string {
   const quantities = new Map<number, number>();
@@ -97,7 +105,10 @@ function isSecondWaitingOrder(error: unknown): boolean {
   return code === "23505" && constraint === "orders_one_waiting";
 }
 
-/** Saves the new order and takes its stock and coupon use, all or nothing. */
+/**
+ * Saves the new order and takes its stock and coupon use, all or nothing. A
+ * free order is paid from the start, so nothing expires it.
+ */
 function createHeldOrder(
   d: OrderDeps,
   input: PlaceInput,
@@ -106,16 +117,17 @@ function createHeldOrder(
 ): Promise<{ id: number; expiresAt: Date; taken: number[] }> {
   const now = d.now();
   const expiresAt = new Date(now.getTime() + HOLD_MINUTES * 60_000);
+  const free = quote.total === 0;
   return d.tx(async (tx: Db) => {
     const [order] = await tx
       .insert(orders)
       .values({
         userId: input.userId,
-        status: "awaiting_payment",
+        status: free ? "paid" : "awaiting_payment",
         total: quote.total,
         amount: quote.total,
         discountAmount: quote.discount,
-        expiresAt,
+        expiresAt: free ? null : expiresAt,
         fingerprint,
         recipientName: input.shipping.name,
         phone: input.shipping.phone,
@@ -182,6 +194,18 @@ function createHeldOrder(
       await tx
         .insert(discountCodeOrder)
         .values({ orderId: order.id, discountCodeId: quote.coupon.id });
+    }
+
+    // No waiting order guards a free one against a second request. The stock
+    // and coupon updates above make that request wait until this one commits.
+    if (free) {
+      const db = { db: tx, now: () => now };
+      const other = await findJustPaid(db, input.userId, fingerprint, order.id);
+      if (other) throw new PaidTwice(other.id);
+      const { userId } = input;
+      if (await hadFreeOrder(tx, userId, quote.coupon!.id, order.id)) {
+        throw new HoldFailed("coupon");
+      }
     }
 
     return { id: order.id, expiresAt, taken: takenFrom };
@@ -356,14 +380,20 @@ function findWaitingOrder(d: OrderDeps, userId: string) {
  * The same order, paid a short while ago. The customer did not see that and
  * asks again, for example with a cart that was not cleared.
  */
-function findJustPaid(d: OrderDeps, userId: string, fingerprint: string) {
+function findJustPaid(
+  d: Pick<OrderDeps, "db" | "now">,
+  userId: string,
+  fingerprint: string,
+  exceptId?: number
+) {
   const since = new Date(d.now().getTime() - HOLD_MINUTES * 60_000);
   return d.db.query.orders.findFirst({
     where: and(
       eq(orders.userId, userId),
       eq(orders.fingerprint, fingerprint),
       inArray(orders.status, ["paid", "shipping"]),
-      gte(orders.updatedAt, since)
+      gte(orders.updatedAt, since),
+      exceptId === undefined ? undefined : ne(orders.id, exceptId)
     ),
   });
 }
@@ -421,6 +451,7 @@ async function attempt(
           : (fresh.couponError ?? "Mã không dùng được hoặc đã hết hạn");
       return failed(message, fresh);
     }
+    if (error instanceof PaidTwice) return alreadyPaid(error.orderId, true);
     // A second request of this customer created its order first.
     if (canRetry && isSecondWaitingOrder(error)) {
       return attempt(d, input, fingerprint, false, stockChanged);
@@ -429,6 +460,9 @@ async function attempt(
   }
 
   for (const productId of created.taken) stockChanged.add(productId);
+  if (quote.total === 0) {
+    return { ok: true, orderId: created.id, amount: 0, clientSecret: null };
+  }
   const order = { ...created, amount: quote.total };
   return startPayment(d, order, true, email, stockChanged);
 }

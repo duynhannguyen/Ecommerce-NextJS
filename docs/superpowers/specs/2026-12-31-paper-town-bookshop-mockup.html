@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu thử: tiệm Sách của Phố Gấp Trang</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&display=swap">
+<style>
+  #stage { position: relative; height: 520px; }
+  #stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  #stage canvas:active { cursor: grabbing; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; font-size: 14px; }
+  #bar button {
+    min-height: 40px; padding: 0 16px; border-radius: 999px; font: inherit; cursor: pointer;
+    color: var(--foreground, #17255a); background: transparent; border: 1px solid var(--border, #7a86ae);
+  }
+  #bar button:focus-visible { outline: 2px solid var(--ring, #2453e6); outline-offset: 2px; }
+  #info { color: var(--muted-foreground, #4b5a8c); }
+</style>
+</head>
+<body>
+<div id="stage" role="img" aria-label="Mô hình 3D tiệm Sách bằng giấy gấp, mái là cuốn sách mở úp xuống"></div>
+<div id="bar">
+  <button id="light" type="button">Xem ban đêm</button>
+  <button id="spin" type="button">Dừng xoay</button>
+  <span id="info">Kéo để xoay</span>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+// The colors come from app/globals.css.
+const C = {
+  paper: "#fff8e8", page: "#f3e7c8", line: "#d9c79c", blue: "#2453e6", blueLight: "#93adff",
+  ink: "#17255a", sun: "#ffd640", pink: "#ffc4d3", rose: "#f08aa5", mint: "#bdeed4",
+  leaf: "#6fc79b", leafDark: "#4fa97e", sky: "#c5e2ff", butter: "#ffe9a3", wood: "#e2b27a", white: "#ffffff",
+};
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const stage = document.getElementById("stage");
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.append(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+camera.position.set(10.2, 7.4, 16);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.45, 0);
+controls.enableZoom = false;
+controls.enablePan = false;
+controls.enableDamping = true;
+controls.minPolarAngle = 0.7;
+controls.maxPolarAngle = 1.5;
+controls.autoRotate = !calm;
+controls.autoRotateSpeed = 0.9;
+renderer.domElement.style.touchAction = "pan-y";
+
+const mats = new Map();
+const mat = (color, side = THREE.FrontSide) => {
+  const key = color + side;
+  if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ color, flatShading: true, side }));
+  return mats.get(key);
+};
+function add(parent, geometry, color, [x, y, z] = [0, 0, 0], side) {
+  const mesh = new THREE.Mesh(geometry, mat(color, side));
+  mesh.position.set(x, y, z);
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+const box = (parent, [w, h, d], color, at) => add(parent, new THREE.BoxGeometry(w, h, d), color, at);
+function group(parent, [x, y, z] = [0, 0, 0], [rx, ry, rz] = [0, 0, 0]) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.rotation.set(rx, ry, rz);
+  parent.add(g);
+  return g;
+}
+function triangles(parent, points, color) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(points.flat(), 3));
+  geometry.computeVertexNormals();
+  return add(parent, geometry, color, [0, 0, 0], THREE.DoubleSide);
+}
+/** A closed book that stands up: w is the spine, d is the depth. */
+function book(parent, [w, h, d], color, at, turn = [0, 0, 0]) {
+  const g = group(parent, at, turn);
+  box(g, [w * 0.7, h * 0.94, d * 0.96], C.page, [0, h / 2, 0.02 * d]);
+  for (const s of [-1, 1]) box(g, [w * 0.15, h, d], color, [s * w * 0.425, h / 2, 0]);
+  box(g, [w, h, d * 0.06], color, [0, h / 2, -d * 0.5]);
+  return g;
+}
+
+const town = group(scene);
+
+// ---------- The ground is a closed notebook ----------
+box(town, [8.4, 0.1, 7.4], C.ink, [0, -0.45, 0]);
+box(town, [8.1, 0.3, 7.1], C.page, [0, -0.25, 0]);
+for (const y of [-0.33, -0.25, -0.17]) box(town, [8.12, 0.015, 7.12], C.line, [0, y, 0]);
+box(town, [8.4, 0.1, 7.4], C.mint, [0, -0.05, 0]);
+[[0.95, 2.05, 0.1], [1.15, 2.65, -0.12], [0.9, 3.25, 0.08]].forEach(([x, z, r]) => {
+  const slab = box(town, [1.15, 0.05, 0.46], C.paper, [x, 0.02, z]);
+  slab.rotation.y = r;
+});
+
+// ---------- Walls ----------
+const W = 2, H = 2.4, D = 1.5, ANGLE = 0.66;
+const RISE = W * Math.tan(ANGLE), APEX = H + RISE;
+const shop = group(town, [0, 0, -0.4]);
+box(shop, [2 * W + 0.24, 0.16, 2 * D + 0.24], C.butter, [0, 0.08, 0]);
+
+function gable(front) {
+  const s = new THREE.Shape();
+  s.moveTo(-W, 0);
+  if (front) { s.lineTo(0.5, 0); s.lineTo(0.5, 1.75); s.lineTo(1.45, 1.75); s.lineTo(1.45, 0); }
+  s.lineTo(W, 0); s.lineTo(W, H); s.lineTo(0, APEX); s.lineTo(-W, H); s.lineTo(-W, 0);
+  if (front) {
+    const win = new THREE.Path();
+    win.moveTo(-1.6, 0.6); win.lineTo(-1.6, 1.7); win.lineTo(0.1, 1.7); win.lineTo(0.1, 0.6); win.lineTo(-1.6, 0.6);
+    const attic = new THREE.Path();
+    for (let i = 0; i <= 8; i++) {
+      const a = -(i / 8) * Math.PI * 2 + Math.PI / 8;
+      attic[i ? "lineTo" : "moveTo"](Math.cos(a) * 0.32, 3.22 + Math.sin(a) * 0.32);
+    }
+    s.holes.push(win, attic);
+  }
+  return new THREE.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: false });
+}
+add(shop, gable(true), C.paper, [0, 0, D - 0.14]);
+add(shop, gable(false), C.paper, [0, 0, -D]);
+for (const s of [-1, 1]) box(shop, [0.14, H, 2 * D], C.paper, [s * (W - 0.07), H / 2, 0]);
+for (const s of [-1, 1]) {
+  // Side window with a folded shutter.
+  box(shop, [0.06, 0.9, 0.9], C.sky, [s * (W + 0.02), 1.3, 0.1]);
+  box(shop, [0.09, 0.07, 1.06], C.blue, [s * (W + 0.03), 0.82, 0.1]);
+  box(shop, [0.09, 0.07, 1.06], C.blue, [s * (W + 0.03), 1.78, 0.1]);
+  box(shop, [0.09, 0.9, 0.06], C.blue, [s * (W + 0.03), 1.3, 0.1]);
+}
+
+// ---------- Inside: shelves that the window shows ----------
+const colors = [C.blue, C.sun, C.rose, C.leaf, C.blueLight, C.pink, C.ink, C.butter];
+box(shop, [3.7, 0.05, 2.7], C.wood, [0, 0.18, 0]);
+const inside = box(shop, [3.7, 2.2, 0.06], C.butter, [0, 1.3, -0.5]);
+for (const y of [0.75, 1.35]) {
+  box(shop, [3.5, 0.06, 0.36], C.wood, [0, y, -0.28]);
+  for (let i = 0; i < 17; i++) {
+    const h = 0.32 + ((i * 7) % 5) * 0.035;
+    box(shop, [0.13, h, 0.24], colors[(i * 3 + Math.round(y * 5)) % colors.length], [-1.6 + i * 0.2, y + 0.03 + h / 2, -0.26]);
+  }
+}
+box(shop, [1.66, 0.06, 0.5], C.wood, [-0.75, 0.62, D - 0.36]);
+book(shop, [0.12, 0.56, 0.4], C.rose, [-1.3, 0.65, D - 0.36], [0, Math.PI / 2, 0]);
+book(shop, [0.12, 0.66, 0.44], C.blue, [-0.75, 0.65, D - 0.38], [0, Math.PI / 2, 0]);
+book(shop, [0.12, 0.5, 0.38], C.leaf, [-0.22, 0.65, D - 0.36], [0, Math.PI / 2, 0]);
+
+// ---------- Window frame, door, attic window ----------
+const zf = D + 0.02;
+for (const y of [0.58, 1.72]) box(shop, [1.84, 0.09, 0.14], C.blue, [-0.75, y, zf]);
+for (const x of [-1.62, -0.75, 0.12]) box(shop, [x === -0.75 ? 0.05 : 0.09, 1.2, 0.12], C.blue, [x, 1.15, zf]);
+for (const x of [0.49, 1.46]) box(shop, [0.09, 1.8, 0.14], C.blue, [x, 0.9, zf]);
+const door = group(shop, [1.42, 0.05, D + 0.04], [0, 1.05, 0]);
+box(door, [0.86, 1.64, 0.07], C.sun, [-0.43, 0.86, 0]);
+box(door, [0.5, 0.62, 0.09], C.sky, [-0.43, 1.2, 0]);
+add(door, new THREE.IcosahedronGeometry(0.05, 0), C.ink, [-0.75, 0.75, 0.08]);
+box(shop, [0.95, 0.1, 0.4], C.butter, [0.97, 0.05, D + 0.28]);
+const ring = add(shop, new THREE.TorusGeometry(0.34, 0.05, 4, 8), C.blue, [0, 3.22, zf]);
+ring.rotation.z = Math.PI / 8;
+const atticGlass = add(shop, new THREE.CircleGeometry(0.33, 8), C.sky, [0, 3.22, D - 0.1]);
+atticGlass.rotation.z = Math.PI / 8;
+
+// ---------- Pleated paper awning ----------
+{
+  const N = 14, x0 = -1.8, dx = 3.6 / N;
+  const top = (i) => [x0 + i * dx, 2.12, D + 0.01];
+  const low = (i) => [x0 + i * dx, 1.78 + (i % 2 ? 0.07 : 0), D + 0.72];
+  for (let i = 0; i < N; i++) {
+    const color = i % 2 ? C.white : C.rose;
+    const mid = [x0 + (i + 0.5) * dx, 1.62, D + 0.73];
+    triangles(shop, [top(i), low(i), low(i + 1), top(i), low(i + 1), top(i + 1), low(i), mid, low(i + 1)], color);
+  }
+}
+
+// ---------- Sign ----------
+function signTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024; canvas.height = 200;
+  const g = canvas.getContext("2d");
+  g.fillStyle = C.ink; g.fillRect(0, 0, 1024, 200);
+  g.fillStyle = C.white; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = '700 138px "Baloo 2", sans-serif';
+  g.fillText("Tiệm Sách", 512, 112);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+box(shop, [2.5, 0.52, 0.1], C.ink, [0, 2.46, D + 0.05]);
+const signFace = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.47), new THREE.MeshBasicMaterial());
+signFace.position.set(0, 2.46, D + 0.106);
+shop.add(signFace);
+document.fonts.load('700 138px "Baloo 2"', "Tiệm Sách").catch(() => {}).then(() => {
+  signFace.material.map = signTexture();
+  signFace.material.needsUpdate = true;
+});
+
+// ---------- Roof: an open book, face down ----------
+const L = 2.5 / Math.cos(ANGLE), ZC = 1.95, ZP = 1.84, EAR = 0.85;
+for (const s of [-1, 1]) {
+  const side = group(shop, [0, APEX, 0], [0, 0, -s * ANGLE]);
+  box(side, [L - 0.08, 0.24, 2 * ZP], C.page, [(s * (L - 0.08)) / 2, 0.12, 0]);
+  for (const y of [0.05, 0.1, 0.15, 0.2]) box(side, [L - 0.06, 0.012, 2 * ZP + 0.02], C.line, [(s * (L - 0.06)) / 2, y, 0]);
+  const cover = new THREE.Shape();
+  cover.moveTo(0, -ZC); cover.lineTo(0, ZC);
+  if (s > 0) { cover.lineTo(L - EAR, ZC); cover.lineTo(L, ZC - EAR); } else cover.lineTo(L, ZC);
+  cover.lineTo(L, -ZC);
+  const geometry = new THREE.ExtrudeGeometry(cover, { depth: 0.09, bevelEnabled: false });
+  geometry.rotateX(Math.PI / 2);
+  if (s < 0) geometry.rotateY(Math.PI);
+  add(side, geometry, C.blue, [0, 0.33, 0], THREE.DoubleSide);
+  // The folded corner of the logo.
+  if (s > 0) {
+    const y = 0.34;
+    triangles(side, [[L - EAR, y, ZC], [L, y, ZC - EAR], [L - EAR + 0.06, y + 0.2, ZC - EAR + 0.06]], C.blueLight);
+  }
+  // Title label on the cover.
+  box(side, [0.95, 0.03, 1.5], C.butter, [s * 1.35, 0.34, -0.25]);
+  box(side, [0.1, 0.04, 1.0], C.ink, [s * 1.2, 0.35, -0.25]);
+  box(side, [0.07, 0.04, 0.6], C.ink, [s * 1.5, 0.35, -0.25]);
+}
+const spine = add(shop, new THREE.CylinderGeometry(0.31, 0.31, 2 * ZC, 8), C.blue, [0, APEX + 0.1, 0]);
+spine.rotation.x = Math.PI / 2;
+const fill = add(shop, new THREE.CylinderGeometry(0.22, 0.22, 2 * ZP + 0.24, 6), C.page, [0, APEX + 0.04, 0]);
+fill.rotation.x = Math.PI / 2;
+// Bookmark ribbon.
+triangles(shop, [
+  [-0.1, APEX, ZC + 0.04], [0.1, APEX, ZC + 0.04], [0.1, APEX - 0.44, ZC + 0.1],
+  [-0.1, APEX, ZC + 0.04], [0.1, APEX - 0.44, ZC + 0.1], [0, APEX - 0.34, ZC + 0.1],
+  [-0.1, APEX, ZC + 0.04], [0, APEX - 0.34, ZC + 0.1], [-0.1, APEX - 0.44, ZC + 0.1],
+], C.sun);
+
+// ---------- Chimney: a pile of books ----------
+const pile = group(shop, [-1.25, 3.15, -0.9]);
+box(pile, [0.62, 0.9, 0.5], C.paper, [0, 0, 0]);
+[[C.rose, 0.1], [C.sun, -0.2], [C.leaf, 0.28]].forEach(([color, turn], i) => {
+  const b = group(pile, [0, 0.45 + i * 0.2, 0], [0, turn, 0]);
+  box(b, [0.86, 0.04, 0.66], color, [0, 0.02, 0]);
+  box(b, [0.78, 0.12, 0.6], C.page, [0.02, 0.1, 0]);
+  box(b, [0.86, 0.04, 0.66], color, [0, 0.18, 0]);
+  box(b, [0.04, 0.2, 0.66], color, [-0.42, 0.1, 0]);
+});
+
+// ---------- Outside ----------
+function pencil([x, z], height, color) {
+  const g = group(town, [x, 0, z]);
+  add(g, new THREE.CylinderGeometry(0.11, 0.11, height, 6), color, [0, height / 2, 0]);
+  add(g, new THREE.CylinderGeometry(0.035, 0.11, 0.2, 6), C.wood, [0, height + 0.1, 0]);
+  add(g, new THREE.ConeGeometry(0.036, 0.08, 6), C.ink, [0, height + 0.24, 0]);
+}
+[[-3.7, 2.9], [-3.3, 3.05], [-2.9, 2.95], [-2.5, 3.1]].forEach((at, i) =>
+  pencil(at, [0.75, 0.95, 0.68, 0.86][i], [C.sun, C.blue, C.rose, C.leaf][i]));
+[[3.6, 2.9], [3.6, 2.45], [3.6, 2.0]].forEach((at, i) =>
+  pencil(at, [0.8, 0.66, 0.92][i], [C.rose, C.sun, C.blue][i]));
+
+function tree([x, z], scale, turn) {
+  const g = group(town, [x, 0, z], [0, turn, 0]);
+  g.scale.setScalar(scale);
+  add(g, new THREE.CylinderGeometry(0.1, 0.13, 0.5, 5), C.wood, [0, 0.25, 0]);
+  [[0.82, 0.95, 0.85, C.leafDark], [0.64, 0.85, 1.4, C.leaf], [0.44, 0.75, 1.92, C.mint]].forEach(([r, h, y, color], i) => {
+    add(g, new THREE.ConeGeometry(r, h, 6), color, [0, y, 0]).rotation.y = i * 0.5;
+  });
+}
+tree([-3.25, 0.6], 1.15, 0.2);
+tree([3.3, -1.6], 1.35, 0.7);
+tree([-3.3, -2.5], 0.9, 1.1);
+
+const crate = group(town, [-0.85, 0, 1.85], [0, 0.12, 0]);
+box(crate, [1.2, 0.36, 0.55], C.wood, [0, 0.2, 0]);
+for (let i = 0; i < 7; i++) {
+  book(crate, [0.12, 0.36 + (i % 3) * 0.05, 0.34], colors[(i * 3) % colors.length], [-0.45 + i * 0.15, 0.26, 0], [0, 0, i === 6 ? -0.2 : 0]);
+}
+const pot = group(town, [2.05, 0, 1.55]);
+add(pot, new THREE.CylinderGeometry(0.2, 0.14, 0.32, 6), C.rose, [0, 0.16, 0]);
+for (let i = 0; i < 5; i++) {
+  const a = (i / 5) * Math.PI * 2;
+  triangles(pot, [[0, 0.3, 0], [Math.cos(a) * 0.3, 0.72, Math.sin(a) * 0.3], [Math.cos(a + 0.7) * 0.16, 0.6, Math.sin(a + 0.7) * 0.16]], i % 2 ? C.leaf : C.leafDark);
+}
+
+// ---------- Paper crane ----------
+const crane = group(scene);
+const F = [0, 0, 0.35], B = [0, 0, -0.35], T = [0, 0.13, 0], U = [0, -0.14, 0], R = [0.09, 0, 0], Q = [-0.09, 0, 0];
+triangles(crane, [F, R, T, F, T, Q, F, U, R, F, Q, U, B, T, R, B, Q, T, B, R, U, B, U, Q], C.white);
+triangles(crane, [R, F, [0, 0.4, 0.66], Q, F, [0, 0.4, 0.66]], C.white);
+triangles(crane, [[0, 0.4, 0.66], [0, 0.31, 0.62], [0, 0.28, 0.86]], C.sun);
+triangles(crane, [R, B, [0, 0.42, -0.8], Q, B, [0, 0.42, -0.8]], C.paper);
+const wings = [-1, 1].map((s) => {
+  const wing = group(crane, [0, 0.06, 0]);
+  triangles(wing, [[0, 0, 0.24], [s * 0.45, 0.06, 0.02], [0, 0, -0.24]], C.white);
+  triangles(wing, [[0, 0, 0.24], [s * 0.95, 0.02, 0.08], [s * 0.45, 0.06, 0.02], [0, 0, -0.24], [s * 0.45, 0.06, 0.02], [s * 0.95, 0.02, 0.08]], C.sky);
+  return { wing, s };
+});
+
+// ---------- Light ----------
+const hemi = new THREE.HemisphereLight("#ffffff", "#cfe6d8", 1.9);
+const sun = new THREE.DirectionalLight("#fff3d6", 2.4);
+sun.position.set(5, 9, 7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.normalBias = 0.03;
+Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 26 });
+const lamp = new THREE.PointLight("#ffc56b", 6, 6, 1.6);
+lamp.position.set(-0.3, 1.9, 0.5);
+const porch = new THREE.PointLight("#ffc56b", 0, 6, 1.6);
+porch.position.set(0.2, 1.5, 2.2);
+scene.add(hemi, sun, lamp, porch);
+
+let night = false;
+const lightButton = document.getElementById("light");
+function setNight(value) {
+  night = value;
+  hemi.color.set(night ? "#7f95ff" : "#ffffff");
+  hemi.groundColor.set(night ? "#1b2550" : "#cfe6d8");
+  hemi.intensity = night ? 0.75 : 1.7;
+  sun.color.set(night ? "#a9b9ff" : "#fff3d6");
+  sun.intensity = night ? 0.7 : 2.1;
+  lamp.intensity = night ? 22 : 6;
+  porch.intensity = night ? 9 : 0;
+  atticGlass.material = night ? new THREE.MeshBasicMaterial({ color: "#ffd98a" }) : mat(C.sky);
+  lightButton.textContent = night ? "Xem ban ngày" : "Xem ban đêm";
+}
+setNight(false);
+lightButton.onclick = () => setNight(!night);
+const spinButton = document.getElementById("spin");
+const showSpin = () => (spinButton.textContent = controls.autoRotate ? "Dừng xoay" : "Tự xoay");
+spinButton.onclick = () => { controls.autoRotate = !controls.autoRotate; showSpin(); };
+showSpin();
+
+function resize() {
+  const { clientWidth: w, clientHeight: h } = stage;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  // A narrow screen needs a wider view to keep the whole model in the frame.
+  camera.fov = w / h < 1 ? 30 * Math.min(1.9, 1 / (w / h)) : 30;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+const clock = new THREE.Clock();
+let counted = false;
+renderer.setAnimationLoop(() => {
+  const t = calm ? 1 : clock.getElapsedTime();
+  const a = t * 0.35;
+  crane.position.set(Math.cos(a) * 3.5, 4.5 + Math.sin(t * 0.8) * 0.18, Math.sin(a) * 2.7);
+  crane.rotation.y = -a;
+  for (const { wing, s } of wings) wing.rotation.z = s * (0.25 + Math.sin(t * 4) * 0.35);
+  controls.update();
+  renderer.render(scene, camera);
+  if (!counted) {
+    counted = true;
+    let count = 0;
+    scene.traverse((o) => {
+      if (o.isMesh) count += (o.geometry.index ?? o.geometry.attributes.position).count / 3;
+    });
+    document.getElementById("info").textContent = `Kéo để xoay. ${count.toLocaleString("vi-VN")} tam giác.`;
+  }
+});
+</script>
+</body>
+</html>
