@@ -35,6 +35,7 @@ import SignInPanel from "./ui/sign-in";
 import TodayPanel from "./ui/today-panel";
 import TownDialog from "./ui/town-dialog";
 import { useAct } from "./use-act";
+import { useNearPicture } from "./use-near-picture";
 import { useQuest } from "./use-quest";
 import { useVisit } from "./use-visit";
 
@@ -79,6 +80,7 @@ export default function TownGame({
   const act = useAct(shops);
   const quest = useQuest(shops);
   useVisit();
+  useNearPicture(shops);
   const wantedItem = (!quest.done && quest.item) || undefined;
   useEffect(() => holdPictures(questPicture(wantedItem)), [wantedItem]);
 

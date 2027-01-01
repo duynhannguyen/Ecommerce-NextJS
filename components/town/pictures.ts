@@ -1,5 +1,6 @@
 import { getImageProps } from "next/image";
 import { pictureOf } from "@/lib/picture-of";
+import { stockView } from "@/lib/stock";
 import { lookOf } from "@/lib/town/product-look";
 import type { ProductCard } from "@/server/catalog/types";
 
@@ -46,6 +47,17 @@ export const shelfPictures = (products: ProductCard[]): Picture[] => [
   ),
 ];
 
+/** The variant that the panel of a product opens with: one to buy, if any. */
+export const firstVariant = ({ variants }: ProductCard) =>
+  variants.find(({ stock }) => stockView(stock).level !== "out") ?? variants[0];
+
+/** What the panel of a product opens with. */
+export const panelPicture = (product: ProductCard) =>
+  inPanel(
+    [firstVariant(product).images[0]?.url ?? pictureOf(product)],
+    PRODUCT_PICTURE,
+  );
+
 /** What the panel of the neighbour shows. */
 export const questPicture = (item: ProductCard | undefined) =>
   inPanel([pictureOf(item)], QUEST_PICTURE);
@@ -54,11 +66,14 @@ export const questPicture = (item: ProductCard | undefined) =>
  * Loads pictures before something shows them. The browser keeps them for the
  * page for as long as somebody holds them, so the caller must let go.
  */
-export function holdPictures(pictures: Picture[]): () => void {
+export function holdPictures(
+  pictures: Picture[],
+  // The 3D town itself comes first.
+  priority: "low" | "high" = "low",
+): () => void {
   let held = pictures.map(({ src, srcSet, crossOrigin }) => {
     const image = new Image();
-    // The 3D town itself comes first.
-    image.setAttribute("fetchpriority", "low");
+    image.setAttribute("fetchpriority", priority);
     if (crossOrigin) image.crossOrigin = crossOrigin;
     if (srcSet) image.srcset = srcSet;
     image.src = src;

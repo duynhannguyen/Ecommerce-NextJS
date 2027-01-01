@@ -101,6 +101,21 @@ test("bảng có tên, giá, phân loại, nút mua và link chi tiết của ph
   );
 });
 
+test("hình của món tải ngay với ưu tiên cao, kể cả khi đổi phân loại", async () => {
+  await openPanel(pen([3, 4]));
+  const picture = () =>
+    document.querySelector<HTMLImageElement>('img[alt^="Bút gel"]')!;
+  const first = () => [
+    picture().getAttribute("fetchpriority"),
+    picture().getAttribute("loading"),
+  ];
+  expect(first()).toEqual(["high", null]);
+  const second = document.querySelectorAll<HTMLInputElement>("input[type=radio]")[1];
+  await act(async () => second.click());
+  expect(picture().alt).toBe("Bút gel, Màu 2");
+  expect(first()).toEqual(["high", null]);
+});
+
 test("đổi phân loại trong bảng không đổi địa chỉ trang", async () => {
   await openPanel(pen([3, 4]));
   const before = window.location.href;
