@@ -80,41 +80,6 @@ export function ground(empty: number[]): BufferGeometry {
   const trees = empty.map((index) => TOWN.plots[index].box);
   const boxes = TOWN.boxes.filter((box) => !trees.includes(box));
 
-  const light = new Color(C.grass);
-  const deep = new Color(C.grassDeep);
-  const mixed = new Color();
-  const lawn = new PlaneGeometry(width + 8, depth + 8, 56, 62);
-  lawn.rotateX(-Math.PI / 2).translate(0, -0.012, middle);
-  m.sheet(lawn, (x, z) => {
-    // Broad patches, as the wind makes them.
-    const patch =
-      Math.sin(x * 0.55 + Math.sin(z * 0.4) * 1.6) *
-      Math.cos(z * 0.47 + x * 0.2);
-    const edge = Math.min(
-      1,
-      (width / 2 + 4 - Math.abs(x)) / 3,
-      (depth / 2 + 4 - Math.abs(z - middle)) / 3,
-    );
-    const color = mixed.lerpColors(light, deep, (0.24 + patch * 0.24) * edge);
-    return color.multiplyScalar(openness(boxes, x, z)).toArray();
-  });
-
-  const bed = (w: number, d: number, x: number, z: number, y: number) =>
-    m.group([x, y, z], FLAT, (g) => g.shape(new PlaneGeometry(w, d), C.grout));
-  bed(2 * AVENUE + 0.1, avenue.maxZ - avenue.minZ + 0.1, 0, middle, 0);
-  lanes.forEach(({ minX, maxX, minZ, maxZ }) =>
-    bed(
-      maxX - minX + 0.1,
-      maxZ - minZ + 0.1,
-      (minX + maxX) / 2,
-      (minZ + maxZ) / 2,
-      0.004,
-    ),
-  );
-  m.group([0, 0.008, 0], FLAT, (g) =>
-    g.shape(new CircleGeometry(SQUARE + 0.05, 48), C.grout),
-  );
-
   const kinds = [C.stone, C.stone, C.stoneWarm, C.stoneCool];
   const stone = (
     x: number,
@@ -198,6 +163,42 @@ export function ground(empty: number[]): BufferGeometry {
       C.butter,
     );
   }
+
+  // From the top to the bottom: what a stone covers, nobody has to paint.
+  const bed = (w: number, d: number, x: number, z: number, y: number) =>
+    m.group([x, y, z], FLAT, (g) => g.shape(new PlaneGeometry(w, d), C.grout));
+  bed(2 * AVENUE + 0.1, avenue.maxZ - avenue.minZ + 0.1, 0, middle, 0);
+  lanes.forEach(({ minX, maxX, minZ, maxZ }) =>
+    bed(
+      maxX - minX + 0.1,
+      maxZ - minZ + 0.1,
+      (minX + maxX) / 2,
+      (minZ + maxZ) / 2,
+      0.004,
+    ),
+  );
+  m.group([0, 0.008, 0], FLAT, (g) =>
+    g.shape(new CircleGeometry(SQUARE + 0.05, 48), C.grout),
+  );
+
+  const light = new Color(C.grass);
+  const deep = new Color(C.grassDeep);
+  const mixed = new Color();
+  const lawn = new PlaneGeometry(width + 8, depth + 8, 56, 62);
+  lawn.rotateX(-Math.PI / 2).translate(0, -0.012, middle);
+  m.sheet(lawn, (x, z) => {
+    // Broad patches, as the wind makes them.
+    const patch =
+      Math.sin(x * 0.55 + Math.sin(z * 0.4) * 1.6) *
+      Math.cos(z * 0.47 + x * 0.2);
+    const edge = Math.min(
+      1,
+      (width / 2 + 4 - Math.abs(x)) / 3,
+      (depth / 2 + 4 - Math.abs(z - middle)) / 3,
+    );
+    const color = mixed.lerpColors(light, deep, (0.24 + patch * 0.24) * edge);
+    return color.multiplyScalar(openness(boxes, x, z)).toArray();
+  });
   return m.build();
 }
 

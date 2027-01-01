@@ -18,6 +18,12 @@ const DOME = new SphereGeometry(200, 32, 16);
 /** Where the sun stands from the visitor. The lights use the same place. */
 export const SUN = { x: 13, y: 17, z: 11 };
 
+/**
+ * After the town. The graphics card does no work for a point of the sky that
+ * something nearer covers already.
+ */
+const LAST = 2;
+
 const VERTEX = /* glsl */ `
   varying vec3 vWay;
   void main() {
@@ -94,13 +100,23 @@ export default function Sky({ night }: { night: boolean }) {
       <mesh
         geometry={DOME}
         material={dome}
-        renderOrder={-1}
+        renderOrder={LAST + 2}
         raycast={() => null}
       />
       <group ref={drift}>
-        <mesh geometry={clouds()} material={white} raycast={() => null} />
+        <mesh
+          geometry={clouds()}
+          material={white}
+          renderOrder={LAST + 1}
+          raycast={() => null}
+        />
       </group>
-      <mesh geometry={land()} material={PAPER_MATERIAL} raycast={() => null} />
+      <mesh
+        geometry={land()}
+        material={PAPER_MATERIAL}
+        renderOrder={LAST}
+        raycast={() => null}
+      />
     </>
   );
 }

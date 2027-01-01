@@ -11,6 +11,7 @@ import { useTown } from "../store";
 import Ground from "./ground";
 import Person from "./person";
 import ProductShelf from "./product-shelf";
+import { STEADY } from "./steady";
 
 function Sign({ text, y, z }: { text: string; y: number; z: number }) {
   const texture = useMemo(
@@ -26,7 +27,7 @@ function Sign({ text, y, z }: { text: string; y: number; z: number }) {
   return (
     <mesh position={[0, y, z]}>
       <planeGeometry args={[3.4, 0.6]} />
-      <meshBasicMaterial map={texture} toneMapped={false} />
+      <meshBasicMaterial {...STEADY} map={texture} toneMapped={false} />
     </mesh>
   );
 }

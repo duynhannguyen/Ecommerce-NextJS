@@ -221,6 +221,7 @@ Danh sách đồ trang trí, giá hạc và bộ sưu tập nằm trong code, v�
 
 - Mỗi tòa nhà gộp thành một hoặc vài khối, màu lưu theo đỉnh. Mẫu thử chưa gộp, nên không được chép thẳng vào web.
 - Vật lặp lại (cây, bút chì, đá lát) dùng instancing.
+- Trên GPU yếu (đo với Intel UHD), cái tốn là tô màu từng điểm ảnh, không phải số tam giác. Vì vậy bóng đổ dùng bản đồ 2048 px và chỉ lọc kỹ ở mép bóng, và nền, đồi, trời vẽ sau cùng. Đã thử cắt cảnh thành ô để bỏ phần ngoài khung hình: không nhanh hơn.
 - Máy yếu thì tự tắt bóng đổ và giảm độ nét. Tab bị ẩn thì dừng vẽ.
 
 ### 4.6 Khi có lỗi và khả năng tiếp cận

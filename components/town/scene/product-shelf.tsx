@@ -11,6 +11,7 @@ import { PAPER_MATERIAL } from "../models/paper-model";
 import { OUT, pullOut, shelfModel, turnOnShelf } from "../models/shelf";
 import { signTexture } from "../models/sign";
 import Cover, { PLANE } from "./cover";
+import { STEADY } from "./steady";
 
 /** Takes the clicks of one place: a pen alone is hard to hit. */
 const HIT = new BoxGeometry(0.74, 0.86, 0.46).translate(0, 0.43, 0);
@@ -122,7 +123,7 @@ export default function ProductShelf({
               scale={[0.64, 0.16, 1]}
               raycast={() => null}
             >
-              <meshBasicMaterial map={soldOut()} toneMapped={false} />
+              <meshBasicMaterial {...STEADY} map={soldOut()} toneMapped={false} />
             </mesh>
           </group>
         ))}

@@ -10,6 +10,7 @@ import {
   SphereGeometry,
   Vector3,
 } from "three";
+import { quickShadow } from "./quick-shadow";
 import { shadeMesh, splitMesh, type Mesh, type Shade } from "./shade";
 
 export type Vec3 = [number, number, number];
@@ -416,6 +417,7 @@ export class PaperModel {
 
 /** One material for all paper. */
 export const PAPER_MATERIAL = new MeshLambertMaterial({ vertexColors: true });
+PAPER_MATERIAL.onBeforeCompile = quickShadow;
 
 /** Builds a model on its first use only. */
 export function once<T>(build: () => T): () => T {

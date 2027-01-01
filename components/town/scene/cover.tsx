@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo } from "react";
 import { PlaneGeometry } from "three";
 import { BOOK, BOOK_AT, BOOK_TURN } from "../models/products";
 import { labelTexture } from "../models/sign";
+import { STEADY } from "./steady";
 import { usePicture } from "./use-picture";
 
 export const PLANE = new PlaneGeometry(1, 1);
@@ -49,7 +50,7 @@ export default function Cover({
         scale={[BOOK.width, BOOK.height, 1]}
         raycast={() => null}
       >
-        <meshLambertMaterial map={map} toneMapped={false} />
+        <meshLambertMaterial {...STEADY} map={map} toneMapped={false} />
       </mesh>
     </group>
   );

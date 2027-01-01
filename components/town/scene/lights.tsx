@@ -7,6 +7,8 @@ import { SUN } from "./sky";
 
 /** How far from the visitor things still throw a shadow. */
 const VIEW = 22;
+/** 4096 looks the same, and takes 60% more time for each frame. */
+const SHADOW: [number, number] = [2048, 2048];
 
 /**
  * Day in the light theme, night in the dark one. The only shadow follows the
@@ -28,11 +30,6 @@ export default function Lights({
   const lantern = useRef<PointLight>(null);
   const target = useMemo(() => new Object3D(), []);
   const view = indoors ? 11 : VIEW;
-  // A phone has small pixels, and less power.
-  const [size] = useMemo(
-    () => (window.matchMedia("(pointer: coarse)").matches ? [2048] : [4096]),
-    [],
-  );
 
   useFrame(() => {
     // Whole steps: with each small move the edges of the shadows would shake.
@@ -68,7 +65,7 @@ export default function Lights({
         color={look.sun}
         intensity={indoors ? (night ? 1 : 1.9) : look.beam}
         castShadow={shadows}
-        shadow-mapSize={[size, size]}
+        shadow-mapSize={SHADOW}
         shadow-normalBias={0.05}
         shadow-bias={-0.0004}
         shadow-radius={3}

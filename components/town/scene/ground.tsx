@@ -16,6 +16,8 @@ export default function Ground({
       geometry={geometry}
       material={PAPER_MATERIAL}
       receiveShadow
+      // After what stands on it: the covered part costs nothing then.
+      renderOrder={1}
       onClick={(event) => {
         if (isClick(event)) goTo({ x: event.point.x, z: event.point.z });
       }}

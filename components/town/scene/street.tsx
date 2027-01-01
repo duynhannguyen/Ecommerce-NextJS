@@ -23,6 +23,7 @@ import Ground from "./ground";
 import Halos from "./halos";
 import Person from "./person";
 import ProductShelf, { isClick } from "./product-shelf";
+import { STEADY } from "./steady";
 import { usePicture } from "./use-picture";
 
 type GoTo = (at: Vec2, then?: Interaction) => void;
@@ -74,13 +75,13 @@ function Banner({
       {texture && (
         <mesh position={[0, whole || !title ? 0 : 0.25, 0.01]}>
           <planeGeometry args={[Math.min(2.8, height * ratio), height]} />
-          <meshBasicMaterial map={texture} toneMapped={false} />
+          <meshBasicMaterial {...STEADY} map={texture} toneMapped={false} />
         </mesh>
       )}
       {text && !whole && (
         <mesh position={[0, texture ? -0.5 : 0, 0.012]}>
           <planeGeometry args={[2.8, 0.5]} />
-          <meshBasicMaterial map={text} toneMapped={false} />
+          <meshBasicMaterial {...STEADY} map={text} toneMapped={false} />
         </mesh>
       )}
     </group>
@@ -220,7 +221,7 @@ function NewSign() {
   return (
     <mesh position={[x, 2.95, z + 0.1]}>
       <planeGeometry args={[2.2, 0.42]} />
-      <meshBasicMaterial map={texture} toneMapped={false} />
+      <meshBasicMaterial {...STEADY} map={texture} toneMapped={false} />
     </mesh>
   );
 }

@@ -9,6 +9,7 @@ import type { FacadeModel } from "../models/facades";
 import { PAPER_MATERIAL } from "../models/paper-model";
 import { signTexture } from "../models/sign";
 import { isClick } from "./product-shelf";
+import { STEADY } from "./steady";
 
 const FADED = new MeshLambertMaterial({
   vertexColors: true,
@@ -83,7 +84,7 @@ export default function Building({
       />
       <mesh ref={board} position={model.signAt}>
         <planeGeometry args={model.signSize} />
-        <meshBasicMaterial map={texture} toneMapped={false} />
+        <meshBasicMaterial {...STEADY} map={texture} toneMapped={false} />
       </mesh>
     </group>
   );
