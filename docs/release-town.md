@@ -8,7 +8,7 @@ Làm đúng thứ tự. Không ghi mật khẩu, khóa hay URL database vào fil
 |---|---|---|
 | `0020_town_visit` | Đếm lượt vào phố | Chỉ phần thống kê lỗi |
 | `0021_town_room` | Hạc, nhiệm vụ, đồ trang trí, phòng | Khách đăng nhập không lưu được gì trong phố |
-| `0022_town_reward` | Mã thưởng, thêm 2 cột vào `discountCode` | **Trang sản phẩm và mã giảm giá ở trang thanh toán bị lỗi** |
+| `0022_town_reward` | Mã thưởng, thêm 2 cột vào `discountCode` | **Build trên Vercel lỗi** (trang sản phẩm đọc cột mới lúc build), nên cả bản preview cũng không deploy được |
 
 Cả ba chỉ thêm bảng và cột. Code cũ vẫn chạy bình thường với database mới, nên chạy migration trước là an toàn.
 
