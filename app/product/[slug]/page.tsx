@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import ProductGrid from "@/components/catalog/product-grid";
-import Price from "@/components/product/price";
+import SalePrice from "@/components/flash-sale/sale-price";
 import ProductFacts from "@/components/product/product-facts";
 import ProductView from "@/components/product/product-view";
 import Reviews from "@/components/reviews/review";
@@ -55,7 +55,14 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <div className="py-4">
-      <JsonLd data={productJsonLd(product, siteUrl)} />
+      <JsonLd
+        data={productJsonLd(
+          product,
+          siteUrl,
+          // The time of the cached read.
+          new Date(product.asOf ?? product.updatedAt),
+        )}
+      />
       <JsonLd data={breadcrumbJsonLd(breadcrumb, siteUrl)} />
       <nav aria-label="Đường dẫn" className="mb-4 text-sm">
         <ol className="flex flex-wrap gap-2 text-muted-foreground">
@@ -86,6 +93,8 @@ export default async function ProductPage({ params }: Props) {
       <ProductView
         title={product.title}
         price={product.price}
+        offers={product.offers}
+        asOf={product.asOf}
         category={category}
         variants={product.variants}
         coupons={product.coupons}
@@ -97,7 +106,13 @@ export default async function ProductPage({ params }: Props) {
             {rating && (
               <Stars rating={rating.average} totalReviews={rating.count} />
             )}
-            <Price value={product.price} size="lg" />
+            <SalePrice
+              price={product.price}
+              offers={product.offers}
+              asOf={product.asOf}
+              size="lg"
+              detail
+            />
           </div>
         }
       />

@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   Product,
+  flashSale,
+  flashSaleItem,
   discountCode,
   discountCodeOrder,
   discountCodeProduct,
@@ -372,4 +374,82 @@ test("cho giỏ biết sản phẩm chỉ có một phân loại đang bán", as
     .set({ hidden: true })
     .where(eq(productVariants.id, shop.variants.soUntracked));
   expect(await flags()).toEqual([true, true]);
+});
+
+/** Sổ (26000) is on sale for 20000 from 09:00 to 11:00 with 2 slots. */
+async function saleOnSo(slots: number | null = 2, taken = 0) {
+  const [row] = await t.db
+    .insert(flashSale)
+    .values({
+      name: "Giáng sinh",
+      startsAt: new Date("2026-12-22T09:00:00Z"),
+      endsAt: new Date("2026-12-22T11:00:00Z"),
+    })
+    .returning();
+  const [item] = await t.db
+    .insert(flashSaleItem)
+    .values({
+      saleId: row.id,
+      productId: shop.products.so,
+      salePrice: 20000,
+      slots,
+      taken,
+    })
+    .returning();
+  return item;
+}
+const soLine = (quantity: number) => [
+  { variantId: shop.variants.soLimited, quantity },
+];
+
+test("flash sale đang chạy thì lấy giá sale từ database", async () => {
+  const item = await saleOnSo();
+  const { lines, total } = await quote({ lines: soLine(2) });
+  expect(lines[0]).toMatchObject({
+    unitPrice: 20000,
+    listPrice: 26000,
+    sale: { itemId: item.id },
+  });
+  expect(total).toBe(40000);
+});
+
+test("đợt đã tắt hoặc đã qua giờ thì giá gốc", async () => {
+  const item = await saleOnSo();
+  await t.db.update(flashSale).set({ active: false });
+  expect((await quote({ lines: soLine(1) })).lines[0].unitPrice).toBe(26000);
+  await t.db.update(flashSale).set({ active: true });
+  const later = new Date("2026-12-22T11:00:00Z");
+  expect(
+    (await quote({ lines: soLine(1), now: later })).lines[0].unitPrice
+  ).toBe(26000);
+  expect(item.id).toBeGreaterThan(0);
+});
+
+test("hết suất thì về giá gốc, còn 1 suất mà mua 2 thì báo thiếu suất", async () => {
+  await saleOnSo(2, 2);
+  expect((await quote({ lines: soLine(1) })).lines[0].unitPrice).toBe(26000);
+  await t.db.update(flashSaleItem).set({ taken: 1 });
+  const { lines } = await quote({ lines: soLine(2) });
+  expect(lines[0]).toMatchObject({ error: "NOT_ENOUGH_SLOTS", maxQuantity: 1 });
+});
+
+test("suất khách tự giữ trong đơn chờ được tính là còn", async () => {
+  const item = await saleOnSo(2, 2);
+  const [order] = await t.db
+    .insert(orders)
+    .values({ userId: "u1", status: "awaiting_payment", total: 40000 })
+    .returning();
+  await t.db.insert(orderProduct).values({
+    orderId: order.id,
+    productId: shop.products.so,
+    productVariantId: shop.variants.soLimited,
+    quantity: 2,
+    reservedQuantity: 2,
+    flashSaleItemId: item.id,
+    flashReserved: 2,
+  });
+  const own = await quote({ lines: soLine(2), userId: "u1" });
+  expect(own.lines[0]).toMatchObject({ unitPrice: 20000, error: null });
+  const other = await quote({ lines: soLine(1), userId: "u2" });
+  expect(other.lines[0].unitPrice).toBe(26000);
 });

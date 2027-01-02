@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useRef, useState, type ReactNode } from "react";
+import type { SaleOffer } from "@/lib/flash-sale";
 import { pickVariant } from "@/lib/variant-param";
 import type { CategoryRef, VariantView } from "@/server/catalog/types";
 import BuyBox from "./buy-box";
@@ -10,6 +11,8 @@ import VariantPicker, { VariantFromUrl } from "./variant-picker";
 type ProductViewProps = {
   title: string;
   price: number;
+  offers?: SaleOffer[];
+  asOf?: string;
   category: CategoryRef | null;
   variants: VariantView[];
   coupons: { code: string; label: string; expiresAt: string | null }[];
@@ -21,6 +24,8 @@ type ProductViewProps = {
 export default function ProductView({
   title,
   price,
+  offers,
+  asOf,
   category,
   variants,
   coupons,
@@ -60,6 +65,8 @@ export default function ProductView({
           initialStock={selected.stock}
           name={`${title} ${selected.label}`}
           price={price}
+          offers={offers}
+          asOf={asOf}
           coupons={coupons}
           picture={picture}
         />

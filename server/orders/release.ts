@@ -4,6 +4,7 @@ import type { Db } from "../db-types";
 import {
   discountCode,
   discountCodeOrder,
+  flashSaleItem,
   orderProduct,
   orders,
   productVariants,
@@ -25,24 +26,48 @@ export async function returnHold(tx: Db, orderId: number): Promise<number[]> {
     .where(eq(orderProduct.orderId, orderId))
     .orderBy(asc(orderProduct.productVariantId));
   const restocked = new Set<number>();
+  // Flash sale slots to give back, by sale item.
+  const slots = new Map<number, number>();
   for (const item of items) {
-    if (item.reservedQuantity === 0) continue;
-    restocked.add(item.productId);
+    if (item.flashReserved > 0) {
+      restocked.add(item.productId);
+      // A deleted sale item left null: there is no count to correct.
+      if (item.flashSaleItemId !== null) {
+        slots.set(
+          item.flashSaleItemId,
+          (slots.get(item.flashSaleItemId) ?? 0) + item.flashReserved
+        );
+      }
+    }
+    if (item.reservedQuantity > 0) {
+      restocked.add(item.productId);
+      await tx
+        .update(productVariants)
+        .set({
+          stock: sql`${productVariants.stock} + ${item.reservedQuantity}`,
+        })
+        .where(
+          and(
+            eq(productVariants.id, item.productVariantId),
+            isNotNull(productVariants.stock)
+          )
+        );
+    }
+    if (item.reservedQuantity > 0 || item.flashReserved > 0) {
+      await tx
+        .update(orderProduct)
+        .set({ reservedQuantity: 0, flashReserved: 0 })
+        .where(eq(orderProduct.id, item.id));
+    }
+  }
+  // After the stock rows and in item order, like placeOrder.
+  for (const [itemId, quantity] of Array.from(slots).sort(
+    ([a], [b]) => a - b
+  )) {
     await tx
-      .update(productVariants)
-      .set({
-        stock: sql`${productVariants.stock} + ${item.reservedQuantity}`,
-      })
-      .where(
-        and(
-          eq(productVariants.id, item.productVariantId),
-          isNotNull(productVariants.stock)
-        )
-      );
-    await tx
-      .update(orderProduct)
-      .set({ reservedQuantity: 0 })
-      .where(eq(orderProduct.id, item.id));
+      .update(flashSaleItem)
+      .set({ taken: sql`greatest(${flashSaleItem.taken} - ${quantity}, 0)` })
+      .where(eq(flashSaleItem.id, itemId));
   }
 
   const released = await tx

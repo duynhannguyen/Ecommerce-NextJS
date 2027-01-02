@@ -14,6 +14,7 @@ const ADMIN_LINKS: DashboardLink[] = [
   },
   { label: "Danh mục", path: "/dashboard/categories" },
   { label: "Banner", path: "/dashboard/banners" },
+  { label: "Flash sale", path: "/dashboard/flash-sales" },
   {
     label: "Mã giảm giá",
     path: "/dashboard/coupon",
@@ -34,5 +35,9 @@ export const dashboardLinks = (role: string | undefined) =>
 
 export const activeLink = (links: DashboardLink[], pathname: string) =>
   links.find(
-    ({ path, also }) => path === pathname || also?.includes(pathname),
+    ({ path, also }) =>
+      path === pathname ||
+      also?.includes(pathname) ||
+      // A page under it, for example the edit page of one row.
+      pathname.startsWith(`${path}/`),
   );

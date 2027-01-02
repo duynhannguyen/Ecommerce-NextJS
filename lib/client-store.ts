@@ -1,9 +1,22 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { MAX_QUANTITY, type CartLineInput } from "./pricing/quote";
+import {
+  diffPrices,
+  mergeChanges,
+  type PriceChange,
+} from "./price-changes";
+import { MAX_QUANTITY, type CartLineInput, type Quote } from "./pricing/quote";
 
 /** The most lines that CartLinesSchema accepts. */
 export const MAX_LINES = 50;
+
+export type CachedQuote = {
+  /** The serialized request (lines + couponCode) this quote answers. */
+  key: string;
+  quote: Quote;
+  /** Timestamp (ms) when this quote was fetched from the server. */
+  fetchedAt: number;
+};
 
 export type CartState = {
   lines: CartLineInput[];
@@ -12,6 +25,14 @@ export type CartState = {
   /** A payment is running, so the cart must not change. Not saved. */
   paying: boolean;
   setPaying(value: boolean): void;
+  /** Last loaded quote kept in memory only. Not saved. */
+  quoteCache: CachedQuote | null;
+  /** Also notes the lines whose price differs from the quote it replaces. */
+  setQuoteCache(entry: CachedQuote | null): void;
+  /** Price changes that the customer has not seen yet. Not saved. */
+  priceChanges: PriceChange[];
+  /** The customer saw the change of one line, or of all lines. */
+  dismissPriceChanges(variantId?: number): void;
   add(variantId: number, quantity: number): void;
   /** 0 removes the line. */
   setQuantity(variantId: number, quantity: number): void;
@@ -71,6 +92,28 @@ export const useCartStore = create<CartState>()(
       setCartOpen: (value) => set({ cartOpen: value }),
       paying: false,
       setPaying: (value) => set({ paying: value }),
+      quoteCache: null,
+      setQuoteCache: (entry) =>
+        set((state) => ({
+          quoteCache: entry,
+          priceChanges:
+            entry && state.quoteCache
+              ? mergeChanges(
+                  state.priceChanges,
+                  diffPrices(state.quoteCache.quote, entry.quote)
+                )
+              : state.priceChanges,
+        })),
+      priceChanges: [],
+      dismissPriceChanges: (variantId) =>
+        set((state) => ({
+          priceChanges:
+            variantId === undefined
+              ? []
+              : state.priceChanges.filter(
+                  (change) => change.variantId !== variantId
+                ),
+        })),
       add: (variantId, quantity) =>
         set((state) => ({
           lines: cleanLines([...state.lines, { variantId, quantity }]),
@@ -82,10 +125,16 @@ export const useCartStore = create<CartState>()(
               line.variantId === variantId ? { variantId, quantity } : line
             )
           ),
+          priceChanges: state.priceChanges.filter(
+            (change) => change.variantId !== variantId
+          ),
         })),
       remove: (variantId) =>
         set((state) => ({
           lines: state.lines.filter((line) => line.variantId !== variantId),
+          priceChanges: state.priceChanges.filter(
+            (change) => change.variantId !== variantId
+          ),
         })),
       restore: (line, index) =>
         set((state) => {
@@ -102,8 +151,16 @@ export const useCartStore = create<CartState>()(
         set((state) => ({
           lines: cleanLines(lines),
           resets: state.resets + 1,
+          quoteCache: null,
+          priceChanges: [],
         })),
-      clear: () => set((state) => ({ lines: [], resets: state.resets + 1 })),
+      clear: () =>
+        set((state) => ({
+          lines: [],
+          resets: state.resets + 1,
+          quoteCache: null,
+          priceChanges: [],
+        })),
     }),
     {
       name: "cart-storage",

@@ -69,7 +69,11 @@ function PaymentForm({
   const busy = useCartStore((state) => state.paying);
   const setBusy = useCartStore((state) => state.setPaying);
   const [error, setError] = useState<Problem | null>(null);
-  const ready = current && quote.canCheckout;
+  // A price that went up must be seen before the customer pays it.
+  const priceUp = useCartStore((state) =>
+    state.priceChanges.some((change) => change.to > change.from)
+  );
+  const ready = current && quote.canCheckout && !priceUp;
   const free = isFreeQuote(quote);
 
   /** Returns what to show, or nothing when the page is left. */
@@ -215,6 +219,12 @@ function PaymentForm({
       {current && quote.blockReason && (
         <p className="text-sm text-destructive">{quote.blockReason}</p>
       )}
+      {priceUp && (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          Giá một món vừa tăng. Bạn xem lại giá và bấm &quot;Đã hiểu&quot;
+          ở món đó để tiếp tục.
+        </p>
+      )}
       <Button
         type="submit"
         className="w-full aria-disabled:opacity-50"
@@ -247,7 +257,9 @@ export default function CheckoutForm({
   const [coupon, setCoupon] = useState("");
   const busy = useCartStore((state) => state.paying);
   const setBusy = useCartStore((state) => state.setPaying);
-  const { quote, loading, failed, retry } = useCartQuote(coupon);
+  const { quote, loading, failed, retry } = useCartQuote(coupon, {
+    fresh: true,
+  });
   const appearance = useStripeAppearance();
   const [stripeFailed, setStripeFailed] = useState(false);
   const lastQuote = useRef<Quote | null>(null);

@@ -36,6 +36,8 @@ const ALLOWED = new Set([
   "Email:",
   // Loan words that Vietnamese shops use, and a color name without marks.
   "Banner",
+  "Flash sale",
+  "flash sale",
   "trong",
   "Link",
   "Xanh",

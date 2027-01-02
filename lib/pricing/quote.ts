@@ -1,4 +1,5 @@
 import { formatPrice } from "../format-price";
+import type { SaleOffer } from "../flash-sale";
 
 export const MIN_ORDER = 15000;
 export const MAX_QUANTITY = 99;
@@ -23,6 +24,8 @@ export type QuoteVariant = {
   price: number;
   stock: number | null;
   hidden: boolean;
+  /** The flash sale price that may apply now. Slots left are in `remaining`. */
+  offer?: SaleOffer | null;
 };
 
 export type QuoteCoupon = {
@@ -39,7 +42,8 @@ export type QuoteCoupon = {
 export type QuoteLineError =
   | "NOT_FOUND"
   | "OUT_OF_STOCK"
-  | "NOT_ENOUGH_STOCK";
+  | "NOT_ENOUGH_STOCK"
+  | "NOT_ENOUGH_SLOTS";
 
 export type QuoteLine = {
   variantId: number;
@@ -57,6 +61,8 @@ export type QuoteLine = {
   lineTotal: number;
   discount: number;
   error: QuoteLineError | null;
+  /** Set when `unitPrice` is a flash sale price. Such a line gets no coupon. */
+  sale: { itemId: number; endsAt: string } | null;
 };
 
 export type Quote = {
@@ -80,10 +86,34 @@ function mergeLines(lines: CartLineInput[]): Map<number, number> {
   return merged;
 }
 
+/** The offer that sets the price, or null. Without `now` the time is not checked. */
+function currentOffer(
+  variant: QuoteVariant,
+  price: number,
+  now: Date | undefined
+): SaleOffer | null {
+  const offer = variant.offer ?? null;
+  if (!offer) return null;
+  if (offer.salePrice <= 0 || offer.salePrice >= price) return null;
+  if (offer.remaining !== null && offer.remaining <= 0) return null;
+  if (now) {
+    const time = now.getTime();
+    if (time < Date.parse(offer.startsAt) || time >= Date.parse(offer.endsAt)) {
+      return null;
+    }
+  }
+  return offer;
+}
+
+/** The slots left per sale item. Variants of one product share them. */
+type SlotsLeft = Map<number, number>;
+
 function priceLine(
   variantId: number,
   quantity: number,
-  variant: QuoteVariant | undefined
+  variant: QuoteVariant | undefined,
+  now: Date | undefined,
+  slotsLeft: SlotsLeft
 ): QuoteLine {
   // A hidden item looks like an unknown one: a guest must not learn about it.
   if (!variant || variant.hidden) {
@@ -101,14 +131,26 @@ function priceLine(
       lineTotal: 0,
       discount: 0,
       error: "NOT_FOUND",
+      sale: null,
     };
   }
 
   const price = Math.round(variant.price);
-  const maxQuantity = Math.min(variant.stock ?? MAX_QUANTITY, MAX_QUANTITY);
+  const stockCap = Math.min(variant.stock ?? MAX_QUANTITY, MAX_QUANTITY);
   let error: QuoteLineError | null = null;
-  if (maxQuantity <= 0) error = "OUT_OF_STOCK";
-  else if (quantity > maxQuantity) error = "NOT_ENOUGH_STOCK";
+  if (stockCap <= 0) error = "OUT_OF_STOCK";
+  else if (quantity > stockCap) error = "NOT_ENOUGH_STOCK";
+
+  const offer = currentOffer(variant, price, now);
+  let maxQuantity = stockCap;
+  if (offer && offer.remaining !== null) {
+    const left = slotsLeft.get(offer.itemId) ?? offer.remaining;
+    maxQuantity = Math.min(stockCap, left);
+    if (!error && quantity > left) error = "NOT_ENOUGH_SLOTS";
+    // Only a line that can be bought takes slots from the lines after it.
+    if (!error) slotsLeft.set(offer.itemId, left - quantity);
+  }
+  const unitPrice = offer ? offer.salePrice : price;
 
   return {
     variantId,
@@ -119,12 +161,13 @@ function priceLine(
     image: variant.image,
     color: variant.color,
     quantity,
-    unitPrice: price,
+    unitPrice,
     listPrice: price,
     maxQuantity,
-    lineTotal: price * quantity,
+    lineTotal: unitPrice * quantity,
     discount: 0,
     error,
+    sale: offer ? { itemId: offer.itemId, endsAt: offer.endsAt } : null,
   };
 }
 
@@ -143,10 +186,13 @@ export function computeQuote(input: {
   variants: QuoteVariant[];
   coupon: QuoteCoupon | null;
   couponError?: string | null;
+  /** The time that decides which flash sale runs. Without it none is checked. */
+  now?: Date;
 }): Quote {
   const variants = new Map(input.variants.map((v) => [v.variantId, v]));
+  const slotsLeft: SlotsLeft = new Map();
   const lines = Array.from(mergeLines(input.lines), ([variantId, quantity]) =>
-    priceLine(variantId, quantity, variants.get(variantId))
+    priceLine(variantId, quantity, variants.get(variantId), input.now, slotsLeft)
   );
 
   const valid = lines.filter((line) => !line.error);
@@ -158,21 +204,29 @@ export function computeQuote(input: {
   if (input.coupon) {
     const { id, code, type, amount, allProducts, productIds } = input.coupon;
     const minOrder = input.coupon.minOrder ?? 0;
-    const applies = (line: QuoteLine) =>
+    const matches = (line: QuoteLine) =>
       allProducts || productIds.includes(line.productId);
+    // A flash sale line never gets a coupon.
+    const applies = (line: QuoteLine) => matches(line) && !line.sale;
     // A line short of stock still matches the code. It only gets no discount.
-    if (!lines.some((line) => line.error !== "NOT_FOUND" && applies(line))) {
-      couponError = "Mã này không áp dụng cho món nào trong giỏ";
+    const found = lines.filter((line) => line.error !== "NOT_FOUND" && matches(line));
+    if (!found.some(applies)) {
+      couponError =
+        found.length > 0
+          ? "Mã này không áp dụng cho món đang flash sale"
+          : "Mã này không áp dụng cho món nào trong giỏ";
     } else if (subtotal < minOrder) {
       couponError = `Mã này dùng cho đơn từ ${formatPrice(minOrder)}`;
     } else {
       coupon = { id, code };
+      let regular = 0;
       for (const line of valid.filter(applies)) {
         line.discount = lineDiscount(line, input.coupon);
         discount += line.discount;
+        regular += line.lineTotal;
       }
       if (type === "Fixed" && allProducts) {
-        discount = Math.min(amount, subtotal);
+        discount = Math.min(amount, regular);
       }
     }
   }

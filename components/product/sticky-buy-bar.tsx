@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
-import Price from "./price";
+import SalePrice from "@/components/flash-sale/sale-price";
+import type { SaleOffer } from "@/lib/flash-sale";
 
 /**
  * On a phone: the buy button again, at the bottom, while the main one is off the
@@ -13,14 +14,18 @@ export default function StickyBuyBar({
   target,
   name,
   price,
+  offers,
+  asOf,
   label,
   disabled,
   onAdd,
 }: {
   /** The main buy button. */
-  target: RefObject<HTMLElement>;
+  target: RefObject<HTMLElement | null>;
   name: string;
   price: number;
+  offers?: SaleOffer[];
+  asOf?: string;
   label: string;
   disabled: boolean;
   onAdd(): void;
@@ -63,7 +68,7 @@ export default function StickyBuyBar({
     >
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs text-muted-foreground">{name}</p>
-        <Price value={price} />
+        <SalePrice price={price} offers={offers} asOf={asOf} />
       </div>
       <Button
         type="button"

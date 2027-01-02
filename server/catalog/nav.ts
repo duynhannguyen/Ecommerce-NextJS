@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { headerDb } from "..";
 import { errorKind } from "../orders/log-failure";
+import { loadSaleWindows } from "../flash-sale/windows";
 import { listNavCategories, listProducts } from "./queries";
 
 /**
@@ -27,5 +28,18 @@ export const getNewestProducts = cache(async () => {
   } catch (error) {
     console.error("Could not read the newest products", errorKind(error));
     return [];
+  }
+});
+
+/**
+ * When the sales run, for the link "Flash sale" in the header. The browser
+ * shows the link only in the time that fits. It never throws.
+ */
+export const getSaleWindows = cache(async () => {
+  try {
+    return await loadSaleWindows(headerDb, new Date());
+  } catch (error) {
+    console.error("Could not read the flash sales of the header", errorKind(error));
+    return { windows: [], asOf: new Date(0).toISOString() };
   }
 });

@@ -9,6 +9,7 @@ test("admin thấy menu theo đúng thứ tự", () => {
     "Sản phẩm",
     "Danh mục",
     "Banner",
+    "Flash sale",
     "Mã giảm giá",
     "Thống kê",
     "Phố 3D",
@@ -27,6 +28,9 @@ test.each([
   ["/dashboard/coupon/create-coupon", "Mã giảm giá"],
   ["/dashboard/orders", "Đơn của tôi"],
   ["/dashboard/manage-orders", "Đơn hàng"],
+  ["/dashboard/flash-sales", "Flash sale"],
+  ["/dashboard/flash-sales/new", "Flash sale"],
+  ["/dashboard/flash-sales/12", "Flash sale"],
 ])("trang %s đánh dấu mục %s", (path, label) => {
   expect(activeLink(dashboardLinks("admin"), path)?.label).toBe(label);
 });

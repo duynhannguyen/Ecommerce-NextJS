@@ -18,9 +18,11 @@ import {
   type QuoteCoupon,
   type QuoteVariant,
 } from "@/lib/pricing/quote";
+import { activeOffer } from "@/lib/flash-sale";
 import { isCouponUsable } from "@/lib/pricing/coupon";
 import { variantLabel } from "@/lib/variant-label";
 import type { Db } from "../db-types";
+import { loadOffers } from "../flash-sale/offers";
 import {
   discountCode,
   discountCodeOrder,
@@ -35,13 +37,22 @@ const COUPON_NOT_USABLE = "Mã không dùng được hoặc đã hết hạn";
 const FREE_ORDER_USED = "Bạn đã dùng mã này cho một đơn 0 ₫ rồi.";
 
 /** What the customer's unpaid order already took out of stock and coupon uses. */
-type OwnHold = { stock: Map<number, number>; couponIds: Set<string> };
+type OwnHold = {
+  stock: Map<number, number>;
+  /** Flash sale slots by sale item. */
+  slots: Map<number, number>;
+  couponIds: Set<string>;
+};
 
 async function loadOwnHold(
   db: Db,
   userId: string | null | undefined
 ): Promise<OwnHold> {
-  const hold: OwnHold = { stock: new Map(), couponIds: new Set() };
+  const hold: OwnHold = {
+    stock: new Map(),
+    slots: new Map(),
+    couponIds: new Set(),
+  };
   if (!userId) return hold;
 
   // The raw status: old "pending" orders never held anything. A hold past
@@ -54,12 +65,20 @@ async function loadOwnHold(
     .select({
       variantId: orderProduct.productVariantId,
       reserved: orderProduct.reservedQuantity,
+      saleItemId: orderProduct.flashSaleItemId,
+      saleReserved: orderProduct.flashReserved,
     })
     .from(orderProduct)
     .innerJoin(orders, eq(orders.id, orderProduct.orderId))
     .where(waiting);
-  for (const { variantId, reserved } of items) {
+  for (const { variantId, reserved, saleItemId, saleReserved } of items) {
     hold.stock.set(variantId, (hold.stock.get(variantId) ?? 0) + reserved);
+    if (saleItemId !== null && saleReserved > 0) {
+      hold.slots.set(
+        saleItemId,
+        (hold.slots.get(saleItemId) ?? 0) + saleReserved
+      );
+    }
   }
 
   const held = await db
@@ -75,7 +94,8 @@ async function loadOwnHold(
 async function loadVariants(
   db: Db,
   lines: CartLineInput[],
-  hold: OwnHold
+  hold: OwnHold,
+  now: Date
 ): Promise<QuoteVariant[]> {
   if (lines.length === 0) return [];
   const rows = await db.query.productVariants.findMany({
@@ -95,6 +115,12 @@ async function loadVariants(
       variantsImages: { orderBy: asc(variantsImages.order), limit: 1 },
     },
   });
+  const offers = await loadOffers(
+    db,
+    Array.from(new Set(rows.map((row) => row.productId))),
+    now,
+    hold.slots
+  );
   return rows.map((row) => ({
     variantId: row.id,
     productId: row.productId,
@@ -107,6 +133,11 @@ async function loadVariants(
     stock:
       row.stock === null ? null : row.stock + (hold.stock.get(row.id) ?? 0),
     hidden: row.hidden || row.product.hidden,
+    offer: activeOffer(
+      offers.get(row.productId) ?? [],
+      Math.round(row.product.price),
+      now
+    ),
   }));
 }
 
@@ -204,7 +235,7 @@ export async function loadQuote(
 ): Promise<Quote> {
   const { lines, couponCode, userId, now } = input;
   const hold = await loadOwnHold(db, userId);
-  const variants = await loadVariants(db, lines, hold);
+  const variants = await loadVariants(db, lines, hold, now);
   const wantsCoupon = Boolean(couponCode?.trim());
   const coupon = wantsCoupon
     ? await loadCoupon(db, couponCode!, userId, hold, now)
@@ -215,6 +246,7 @@ export async function loadQuote(
     variants,
     coupon,
     couponError: wantsCoupon && !coupon ? COUPON_NOT_USABLE : null,
+    now,
   });
   if (
     userId &&

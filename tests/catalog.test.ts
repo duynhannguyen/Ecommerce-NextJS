@@ -172,6 +172,8 @@ describe("listProducts", () => {
       price: 26000,
       category: { id: 1, name: "Sổ", slug: "so", color: "mint" },
       createdAt: day(1).toISOString(),
+      offers: [],
+      asOf: expect.any(String),
       tags: ["B5", "Kẻ ngang"],
       variants: [
         {

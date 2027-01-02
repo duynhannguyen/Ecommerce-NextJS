@@ -1,5 +1,6 @@
 // schema.org data. Every value is the one that the page shows. A fact that the
 // shop does not have gets no key.
+import { activeOffer } from "@/lib/flash-sale";
 import { excerpt } from "@/lib/plain-text";
 import { SITE } from "@/lib/site";
 import type { ProductDetail, VariantView } from "@/server/catalog/types";
@@ -11,7 +12,12 @@ const COLOR_LABEL = /^(màu|mực)\s+/i;
 
 const colorOf = (label: string) => label.normalize("NFC").replace(COLOR_LABEL, "");
 
-export function productJsonLd(p: ProductDetail, siteUrl: string): object {
+/** `now` decides if a flash sale price is the price of the product. */
+export function productJsonLd(
+  p: ProductDetail,
+  siteUrl: string,
+  now: Date = new Date(),
+): object {
   const url = `${siteUrl}/product/${p.slug}`;
   const isBook = Boolean(p.author || p.publisher);
   const imagesOf = (variants: VariantView[]) => [
@@ -39,11 +45,21 @@ export function productJsonLd(p: ProductDetail, siteUrl: string): object {
     },
   };
   const productType = isBook ? ["Product", "Book"] : "Product";
+  const sale = activeOffer(p.offers ?? [], p.price, now);
   const offer = (variant: VariantView, offerUrl: string) => ({
     "@type": "Offer",
     url: offerUrl,
-    price: p.price,
+    price: sale ? sale.salePrice : p.price,
     priceCurrency: "VND",
+    ...(sale && {
+      priceValidUntil: sale.endsAt,
+      priceSpecification: {
+        "@type": "UnitPriceSpecification",
+        priceType: `${CONTEXT}/StrikethroughPrice`,
+        price: p.price,
+        priceCurrency: "VND",
+      },
+    }),
     availability:
       variant.stock !== null && variant.stock <= 0
         ? `${CONTEXT}/OutOfStock`

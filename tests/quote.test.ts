@@ -1,4 +1,5 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
+import type { SaleOffer } from "@/lib/flash-sale";
 import {
   MAX_QUANTITY,
   MIN_ORDER,
@@ -81,6 +82,7 @@ test("tổng thường", () => {
     lineTotal: 52000,
     discount: 0,
     error: null,
+    sale: null,
   });
 });
 
@@ -315,5 +317,107 @@ test("đơn trên 99.999.999 ₫ thì không thanh toán được", () => {
   expect(q([[limit, 1], [so, 1]])).toMatchObject({
     canCheckout: false,
     blockReason: "Đơn tối đa là 99.999.999 ₫. Bạn chia thành nhiều đơn nhé.",
+  });
+});
+
+describe("flash sale", () => {
+  const T0 = new Date("2026-12-24T12:00:00Z");
+  const offer = (extra: Partial<SaleOffer> = {}): SaleOffer => ({
+    itemId: 7,
+    saleId: 1,
+    salePrice: 12000,
+    slots: 5,
+    remaining: 5,
+    startsAt: "2026-12-24T10:00:00.000Z",
+    endsAt: "2026-12-24T14:00:00.000Z",
+    ...extra,
+  });
+  const onSale = (id: number, price: number, extra: Partial<SaleOffer> = {}) =>
+    variant(id, price, { productId: 100, offer: offer(extra) });
+  const run = (
+    items: [QuoteVariant, number][],
+    coupon: QuoteCoupon | null = null,
+    now: Date = T0
+  ) =>
+    computeQuote({
+      lines: items.map(([v, quantity]) => ({ variantId: v.variantId, quantity })),
+      variants: items.map(([v]) => v),
+      coupon,
+      now,
+    });
+
+  const sale = onSale(5, 16000);
+
+  test("dòng sale dùng giá sale và giữ giá gốc", () => {
+    const { lines, total } = run([[sale, 1]]);
+    expect(lines[0]).toMatchObject({
+      unitPrice: 12000,
+      listPrice: 16000,
+      sale: { itemId: 7, endsAt: "2026-12-24T14:00:00.000Z" },
+    });
+    expect(total).toBe(12000);
+  });
+
+  test("coupon 10% mọi sản phẩm bỏ qua dòng sale", () => {
+    const result = run([[sale, 1], [but, 2]], code("Percented", 10));
+    expect(result.discount).toBe(1700);
+    expect(result.total).toBe(27300);
+  });
+
+  test("coupon cố định mọi sản phẩm chỉ trừ tới tổng dòng thường", () => {
+    const result = run([[sale, 1], [but, 2]], code("Fixed", 20000));
+    expect(result.discount).toBe(17000);
+    expect(result.total).toBe(12000);
+    expect(result.canCheckout).toBe(false);
+  });
+
+  test("giỏ chỉ có dòng sale thì coupon báo lỗi riêng", () => {
+    const result = run([[sale, 2]], code("Percented", 10));
+    expect(result.coupon).toBeNull();
+    expect(result.couponError).toContain("flash sale");
+    expect(result.discount).toBe(0);
+  });
+
+  test("hai phân loại chung suất: còn 2, mua 2 và 1", () => {
+    const a = onSale(5, 16000, { remaining: 2 });
+    const b = onSale(6, 16000, { remaining: 2 });
+    const { lines, canCheckout } = run([[a, 2], [b, 1]]);
+    expect(lines[0].error).toBeNull();
+    expect(lines[1]).toMatchObject({ error: "NOT_ENOUGH_SLOTS", maxQuantity: 0 });
+    expect(canCheckout).toBe(false);
+  });
+
+  test("còn 2 suất, mua 3 một dòng: NOT_ENOUGH_SLOTS, maxQuantity 2", () => {
+    const { lines } = run([[onSale(5, 16000, { remaining: 2 }), 3]]);
+    expect(lines[0]).toMatchObject({ error: "NOT_ENOUGH_SLOTS", maxQuantity: 2 });
+  });
+
+  test("maxQuantity là số nhỏ hơn giữa tồn kho và suất", () => {
+    const v = variant(5, 16000, {
+      productId: 100,
+      stock: 1,
+      offer: offer({ remaining: 4 }),
+    });
+    expect(run([[v, 1]]).lines[0].maxQuantity).toBe(1);
+  });
+
+  test("hết suất thì về giá gốc, không lỗi", () => {
+    const { lines } = run([[onSale(5, 16000, { remaining: 0 }), 1]]);
+    expect(lines[0]).toMatchObject({ unitPrice: 16000, sale: null, error: null });
+  });
+
+  test("không giới hạn suất thì không bao giờ hết", () => {
+    const { lines } = run([[onSale(5, 16000, { slots: null, remaining: null }), 50]]);
+    expect(lines[0]).toMatchObject({ unitPrice: 12000, error: null });
+  });
+
+  test("sale chưa bắt đầu hoặc đã kết thúc thì giá gốc", () => {
+    expect(run([[sale, 1]], null, new Date("2026-12-24T09:59:59Z")).lines[0].unitPrice).toBe(16000);
+    expect(run([[sale, 1]], null, new Date("2026-12-24T14:00:00Z")).lines[0].unitPrice).toBe(16000);
+  });
+
+  test("giá gốc thấp hơn giá sale thì trả giá gốc, sale null", () => {
+    const { lines } = run([[onSale(5, 11000), 1]]);
+    expect(lines[0]).toMatchObject({ unitPrice: 11000, listPrice: 11000, sale: null });
   });
 });

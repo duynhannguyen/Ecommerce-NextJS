@@ -12,7 +12,7 @@ import { raceLastItem, readRaceConfig } from "./lib/race-last-item";
 
 async function main() {
   const envFile = existsSync(".env") ? readFileSync(".env", "utf8") : null;
-  const { url, host } = readRaceConfig(
+  const { url, host, slots } = readRaceConfig(
     process.argv.slice(2),
     process.env,
     envFile,
@@ -26,7 +26,7 @@ async function main() {
       stripe: fakeStripe(),
       now: () => new Date(),
     },
-    { runId: randomUUID().slice(0, 8), print: console.log },
+    { runId: randomUUID().slice(0, 8), print: console.log, slots },
   );
   if (!passed) process.exitCode = 1;
 }

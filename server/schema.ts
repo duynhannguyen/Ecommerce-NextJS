@@ -365,6 +365,15 @@ export const orderProduct = pgTable("orderProduct", {
   variantName: text("variantName"),
   image: text("image"),
   reservedQuantity: integer("reservedQuantity").notNull().default(0),
+  // Set when the line was sold at a flash sale price. Old rows have none.
+  flashSaleItemId: integer("flashSaleItemId").references(
+    () => flashSaleItem.id,
+    { onDelete: "set null" }
+  ),
+  // The list price at the time of the order. Old rows have none.
+  listPrice: integer("listPrice"),
+  // The flash sale slots that this line holds. Returned with the stock.
+  flashReserved: integer("flashReserved").notNull().default(0),
 });
 
 export const orderProductRelations = relations(orderProduct, ({ one }) => ({
@@ -630,3 +639,69 @@ export const rewardClaims = pgTable(
     ),
   })
 );
+
+export const flashSale = pgTable(
+  "flashSale",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    startsAt: timestamp("startsAt", { withTimezone: true }).notNull(),
+    endsAt: timestamp("endsAt", { withTimezone: true }).notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("createdAt", { withTimezone: true }).defaultNow(),
+  },
+  (table) => ({
+    rangeCheck: check(
+      "flash_sale_range_check",
+      sql`${table.endsAt} > ${table.startsAt}`
+    ),
+  })
+);
+
+export const flashSaleItem = pgTable(
+  "flashSaleItem",
+  {
+    id: serial("id").primaryKey(),
+    saleId: integer("saleId")
+      .notNull()
+      .references(() => flashSale.id, { onDelete: "cascade" }),
+    productId: integer("productId")
+      .notNull()
+      .references(() => Product.id, { onDelete: "restrict" }),
+    salePrice: integer("salePrice").notNull(),
+    // null: no limit on the slots.
+    slots: integer("slots"),
+    // The units that unpaid and paid orders hold.
+    taken: integer("taken").notNull().default(0),
+  },
+  (table) => ({
+    saleProduct: uniqueIndex("flash_sale_item_sale_product").on(
+      table.saleId,
+      table.productId
+    ),
+    productIdx: index("flash_sale_item_product_idx").on(table.productId),
+    priceCheck: check(
+      "flash_sale_item_price_check",
+      sql`${table.salePrice} > 0`
+    ),
+    takenCheck: check(
+      "flash_sale_item_taken_check",
+      sql`${table.taken} >= 0 AND (${table.slots} IS NULL OR ${table.taken} <= ${table.slots})`
+    ),
+  })
+);
+
+export const flashSaleRelations = relations(flashSale, ({ many }) => ({
+  items: many(flashSaleItem),
+}));
+
+export const flashSaleItemRelations = relations(flashSaleItem, ({ one }) => ({
+  sale: one(flashSale, {
+    fields: [flashSaleItem.saleId],
+    references: [flashSale.id],
+  }),
+  product: one(Product, {
+    fields: [flashSaleItem.productId],
+    references: [Product.id],
+  }),
+}));

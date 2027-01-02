@@ -3,7 +3,7 @@
 import { adminAction } from "../safe-action";
 import z from "zod";
 import { db } from "..";
-import { Product } from "../schema";
+import { Product, flashSaleItem } from "../schema";
 import { eq } from "drizzle-orm";
 import {
   HAS_ORDERS_ERROR,
@@ -22,6 +22,17 @@ const deleteProduct = adminAction
     try {
       if (await hasOrders(db, { productId: id })) {
         return { error: HAS_ORDERS_ERROR };
+      }
+      const [inSale] = await db
+        .select({ id: flashSaleItem.id })
+        .from(flashSaleItem)
+        .where(eq(flashSaleItem.productId, id))
+        .limit(1);
+      if (inSale) {
+        return {
+          error:
+            "Sản phẩm này nằm trong một đợt flash sale. Bạn bỏ nó khỏi đợt trước nhé.",
+        };
       }
       const pages = await productPages(db, id);
       const data = await db
