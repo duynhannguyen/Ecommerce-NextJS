@@ -15,6 +15,11 @@ const COLLAPSE = 300;
 function lineErrorText({ error, maxQuantity }: QuoteLine) {
   if (error === "OUT_OF_STOCK") return "Hết hàng";
   if (error === "NOT_ENOUGH_STOCK") return `Chỉ còn ${maxQuantity}`;
+  if (error === "NOT_ENOUGH_SLOTS") {
+    return maxQuantity > 0
+      ? `Chỉ còn ${maxQuantity} suất giá sale`
+      : "Đã hết suất giá sale";
+  }
   return null;
 }
 
@@ -40,6 +45,12 @@ export default function CartLine({
   line: QuoteLine | undefined;
 }) {
   const setQuantity = useCartStore((state) => state.setQuantity);
+  const change = useCartStore((state) =>
+    state.priceChanges.find((item) => item.variantId === variantId)
+  );
+  const dismissPriceChanges = useCartStore(
+    (state) => state.dismissPriceChanges
+  );
   const row = useRef<HTMLLIElement>(null);
   // A quote has no title or image for a product that is not for sale.
   const gone = line?.error === "NOT_FOUND";
@@ -111,8 +122,36 @@ export default function CartLine({
             {formatPrice(line.unitPrice)}
           </p>
         )}
+        {line && !gone && line.sale && (
+          <p className="text-xs text-muted-foreground">
+            Giá flash sale, giá gốc{" "}
+            <s>
+              <span className="sr-only">Giá gốc </span>
+              {formatPrice(line.listPrice)}
+            </s>
+          </p>
+        )}
         {error && (
           <p className="text-sm font-medium text-destructive">{error}</p>
+        )}
+        {change && !gone && (
+          <div
+            role="status"
+            className="mt-1 flex flex-wrap items-center gap-2 text-sm font-medium"
+          >
+            <span>
+              Giá vừa đổi từ {formatPrice(change.from)} thành{" "}
+              {formatPrice(change.to)}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => dismissPriceChanges(variantId)}
+            >
+              Đã hiểu
+            </Button>
+          </div>
         )}
         <div className="mt-1 flex items-center gap-1">
           {!gone && (

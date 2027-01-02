@@ -16,6 +16,10 @@ const SEED: Writer = {
 };
 
 const RACE: Writer = { reason: "Runs only on a test database." };
+const IMPORT: Writer = {
+  reason:
+    "Run by hand, outside Next. Lists refresh after 60 s; new slugs are not cached.",
+};
 
 const WRITERS: Record<string, Writer> = {
   "scripts/lib/race-last-item.ts delete Product x1": RACE,

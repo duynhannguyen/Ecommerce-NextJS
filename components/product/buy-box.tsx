@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cartIsFull, MAX_LINES, useCartStore } from "@/lib/client-store";
 import { openCoupons } from "@/lib/coupon-list";
+import type { SaleOffer } from "@/lib/flash-sale";
 import { flyToCart } from "@/lib/motion/fly-to-cart";
 import { MAX_QUANTITY } from "@/lib/pricing/quote";
 import { maxToAdd, stockView } from "@/lib/stock";
@@ -23,8 +24,10 @@ type BuyBoxProps = {
   initialStock: number | null;
   name: string;
   price: number;
+  offers?: SaleOffer[];
+  asOf?: string;
   /** The picture that flies into the cart. */
-  picture?: RefObject<HTMLElement>;
+  picture?: RefObject<HTMLElement | null>;
   coupons: { code: string; label: string; expiresAt: string | null }[];
   /** The second buy button of a phone. Not in a dialog, which has no scroll. */
   sticky?: boolean;
@@ -36,6 +39,8 @@ export default function BuyBox({
   initialStock,
   name,
   price,
+  offers,
+  asOf,
   picture,
   coupons,
   sticky = true,
@@ -158,6 +163,8 @@ export default function BuyBox({
           target={button}
           name={name}
           price={price}
+          offers={offers}
+          asOf={asOf}
           label={label}
           disabled={blocked}
           onAdd={addToCart}

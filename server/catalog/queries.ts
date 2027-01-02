@@ -18,6 +18,7 @@ import { getReviewAvarage } from "@/lib/review-avarage";
 import { isCouponUsable } from "@/lib/pricing/coupon";
 import { variantLabel } from "@/lib/variant-label";
 import type { Db } from "../db-types";
+import { loadOffers } from "../flash-sale/offers";
 import {
   category,
   discountCode,
@@ -84,39 +85,46 @@ async function loadProducts(db: Db, where?: SQL) {
     },
   });
 
-  return rows
-    .filter((row) =>
-      row.productVariants.some((v) => v.variantsImages.length > 0),
-    )
-    .map((row): ProductCard => {
-      const variants: VariantView[] = row.productVariants.map((variant) => {
-        const label = variantLabel(variant);
-        return {
-          id: variant.id,
-          label,
-          color: variant.color,
-          stock: variant.stock,
-          images: variant.variantsImages.map(({ url }) => ({
-            url,
-            alt: `${row.title}, ${label}`,
-          })),
-        };
-      });
+  const shown = rows.filter((row) =>
+    row.productVariants.some((v) => v.variantsImages.length > 0),
+  );
+  const asOf = new Date();
+  const offers = await loadOffers(
+    db,
+    shown.map((row) => row.id),
+    asOf,
+  );
+  return shown.map((row): ProductCard => {
+    const variants: VariantView[] = row.productVariants.map((variant) => {
+      const label = variantLabel(variant);
       return {
-        id: row.id,
-        slug: row.slug!,
-        title: row.title,
-        price: Math.round(row.price),
-        category: row.category,
-        variants,
-        tags: uniqueTags(
-          row.productVariants.flatMap((v) =>
-            v.variantsTags.map(({ tag }) => tag),
-          ),
-        ),
-        createdAt: (row.created ?? new Date(0)).toISOString(),
+        id: variant.id,
+        label,
+        color: variant.color,
+        stock: variant.stock,
+        images: variant.variantsImages.map(({ url }) => ({
+          url,
+          alt: `${row.title}, ${label}`,
+        })),
       };
     });
+    return {
+      id: row.id,
+      slug: row.slug!,
+      title: row.title,
+      price: Math.round(row.price),
+      category: row.category,
+      variants,
+      tags: uniqueTags(
+        row.productVariants.flatMap((v) =>
+          v.variantsTags.map(({ tag }) => tag),
+        ),
+      ),
+      createdAt: (row.created ?? new Date(0)).toISOString(),
+      offers: offers.get(row.id) ?? [],
+      asOf: asOf.toISOString(),
+    };
+  });
 }
 
 const firstImageOnly = (card: ProductCard): ProductCard => ({
@@ -361,6 +369,7 @@ export async function listSitemapPages(
 
   return [
     { path: "/", updatedAt: newest(products) },
+    { path: "/flash-sale" },
     { path: "/town", updatedAt: newest(products) },
     ...categories.flatMap(({ slug }) => {
       const inside = products.filter((p) => p.category?.slug === slug);

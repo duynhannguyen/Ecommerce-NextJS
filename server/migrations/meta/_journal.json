@@ -162,6 +162,13 @@
       "when": 1798743039092,
       "tag": "0022_town_reward",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798873018437,
+      "tag": "0023_flash_sale",
+      "breakpoints": true
     }
   ]
 }

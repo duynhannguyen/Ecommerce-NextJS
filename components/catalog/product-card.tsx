@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useId } from "react";
-import Price from "@/components/product/price";
+import SalePrice from "@/components/flash-sale/sale-price";
 import type { ProductCard as Card } from "@/server/catalog/types";
 import {
   CardButton,
@@ -53,7 +53,11 @@ export default function ProductCard({
         <CardVariants />
         {/* At the bottom, also when the dots of a neighbor take two rows. */}
         <div className="mt-auto">
-          <Price value={product.price} />
+          <SalePrice
+            price={product.price}
+            offers={product.offers}
+            asOf={product.asOf}
+          />
           <CardButton />
         </div>
       </CardChoice>

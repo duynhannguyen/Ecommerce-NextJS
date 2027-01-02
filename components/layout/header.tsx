@@ -3,7 +3,7 @@ import CartDrawer from "@/components/cart/cart-drawer";
 import AccountMenu from "@/components/navigation/account-menu";
 import Logo from "@/components/navigation/logo";
 import { SITE } from "@/lib/site";
-import { getNavCategories } from "@/server/catalog/nav";
+import { getNavCategories, getSaleWindows } from "@/server/catalog/nav";
 import CategoryNav from "./category-nav";
 import HeaderSearch from "./header-search";
 import ThemeToggle from "./theme-toggle";
@@ -14,6 +14,7 @@ import ThemeToggle from "./theme-toggle";
  */
 export default async function Header() {
   const categories = await getNavCategories();
+  const sales = await getSaleWindows();
   return (
     // Not sticky on a short screen (a phone on its side), where it would cover
     // too much of the page.
@@ -37,7 +38,11 @@ export default async function Header() {
             <CartDrawer />
           </div>
         </div>
-        <CategoryNav categories={categories} />
+        <CategoryNav
+          categories={categories}
+          sales={sales.windows}
+          asOf={sales.asOf}
+        />
       </div>
     </header>
   );

@@ -1,11 +1,25 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { and, eq, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { CartLineInput, Quote } from "@/lib/pricing/quote";
 import type { Db } from "../db-types";
 import {
   discountCode,
   discountCodeOrder,
+  flashSale,
+  flashSaleItem,
   orderProduct,
   orders,
   productVariants,
@@ -50,6 +64,8 @@ type WaitingOrder = typeof orders.$inferSelect;
 const PAYMENT_UNREACHABLE =
   "Chưa kết nối được cổng thanh toán. Bạn thử lại nhé.";
 
+const PRICE_CHANGED = "Giá vừa thay đổi. Bạn xem lại giỏ nhé.";
+
 const failed = (message: string, quote: Quote | null = null): PlaceResult => ({
   ok: false,
   message,
@@ -71,7 +87,7 @@ const idempotencyKeyOf = (orderId: number, expiresAt: Date) =>
 
 /** Thrown inside the order transaction to roll everything back. */
 class HoldFailed extends Error {
-  constructor(readonly reason: "stock" | "coupon") {
+  constructor(readonly reason: "stock" | "coupon" | "slots") {
     super(`Could not hold the ${reason}`);
   }
 }
@@ -138,6 +154,9 @@ function createHeldOrder(
       .returning({ id: orders.id });
 
     const takenFrom: number[] = [];
+    // Slots to take per sale item, and the product that each one belongs to.
+    const slots = new Map<number, { quantity: number; price: number }>();
+    const slotProducts = new Set<number>();
     const lines = [...quote.lines].sort((a, b) => a.variantId - b.variantId);
     for (const line of lines) {
       // An untracked (null) stock stays null: null minus a number is null.
@@ -165,10 +184,56 @@ function createHeldOrder(
         quantity: line.quantity,
         reservedQuantity: taken.stock === null ? 0 : line.quantity,
         unitPrice: line.unitPrice,
+        listPrice: line.listPrice,
+        flashSaleItemId: line.sale?.itemId ?? null,
+        flashReserved: line.sale ? line.quantity : 0,
         title: line.title,
         variantName: line.variantName,
         image: line.image,
       });
+      if (line.sale) {
+        const sum = slots.get(line.sale.itemId);
+        slots.set(line.sale.itemId, {
+          quantity: (sum?.quantity ?? 0) + line.quantity,
+          price: line.unitPrice,
+        });
+        slotProducts.add(line.productId);
+      }
+    }
+
+    // After all stock rows and in item order: no two orders wait for each other.
+    const running = tx
+      .select({ id: flashSale.id })
+      .from(flashSale)
+      .where(
+        and(
+          eq(flashSale.active, true),
+          lte(flashSale.startsAt, now),
+          gt(flashSale.endsAt, now)
+        )
+      );
+    for (const [itemId, { quantity, price }] of Array.from(slots).sort(
+      ([a], [b]) => a - b
+    )) {
+      const held = await tx
+        .update(flashSaleItem)
+        .set({ taken: sql`${flashSaleItem.taken} + ${quantity}` })
+        .where(
+          and(
+            eq(flashSaleItem.id, itemId),
+            eq(flashSaleItem.salePrice, price),
+            inArray(flashSaleItem.saleId, running),
+            or(
+              isNull(flashSaleItem.slots),
+              sql`${flashSaleItem.taken} + ${quantity} <= ${flashSaleItem.slots}`
+            )
+          )
+        )
+        .returning({ id: flashSaleItem.id });
+      if (held.length === 0) throw new HoldFailed("slots");
+    }
+    for (const productId of slotProducts) {
+      if (!takenFrom.includes(productId)) takenFrom.push(productId);
     }
 
     if (quote.coupon) {
@@ -431,7 +496,7 @@ async function attempt(
     return failed(quote.blockReason ?? "Một số món vừa hết hàng", quote);
   }
   if (quote.total > expectedTotal) {
-    return failed("Giá vừa thay đổi. Bạn xem lại giỏ nhé.", quote);
+    return failed(PRICE_CHANGED, quote);
   }
 
   if (waiting) {
@@ -448,7 +513,9 @@ async function attempt(
       const message =
         error.reason === "stock"
           ? (fresh.blockReason ?? "Một số món vừa hết hàng")
-          : (fresh.couponError ?? "Mã không dùng được hoặc đã hết hạn");
+          : error.reason === "slots"
+            ? (fresh.blockReason ?? PRICE_CHANGED)
+            : (fresh.couponError ?? "Mã không dùng được hoặc đã hết hạn");
       return failed(message, fresh);
     }
     if (error instanceof PaidTwice) return alreadyPaid(error.orderId, true);

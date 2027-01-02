@@ -205,3 +205,50 @@ test("chặn thoát thẻ script", () => {
   expect(text).not.toMatch(/[<>&\u2028\u2029]/);
   expect(JSON.parse(text)).toEqual({ a: value });
 });
+
+describe("flash sale", () => {
+  const offer = {
+    itemId: 1,
+    saleId: 1,
+    salePrice: 149000,
+    slots: 20,
+    remaining: 6,
+    startsAt: "2026-12-24T10:00:00.000Z",
+    endsAt: "2026-12-24T13:00:00.000Z",
+  };
+  const book = product({ price: 190000, offers: [offer] });
+  const read = (now: string) =>
+    JSON.parse(JSON.stringify(productJsonLd(book, SITE_URL, new Date(now))));
+
+  test("đợt đang chạy: giá sale, hạn giá và giá gạch ngang", () => {
+    const { offers } = read("2026-12-24T11:00:00Z");
+    expect(offers).toMatchObject({
+      price: 149000,
+      priceValidUntil: "2026-12-24T13:00:00.000Z",
+      priceSpecification: {
+        priceType: "https://schema.org/StrikethroughPrice",
+        price: 190000,
+      },
+    });
+  });
+
+  test("đợt chưa chạy hoặc đã hết: giá gốc, không có hạn giá", () => {
+    for (const now of ["2026-12-24T09:00:00Z", "2026-12-24T13:00:00Z"]) {
+      const { offers } = read(now);
+      expect(offers.price).toBe(190000);
+      expect(offers).not.toHaveProperty("priceValidUntil");
+      expect(offers).not.toHaveProperty("priceSpecification");
+    }
+  });
+
+  test("hết suất thì giá gốc", () => {
+    const empty = product({
+      price: 190000,
+      offers: [{ ...offer, remaining: 0 }],
+    });
+    const { offers } = JSON.parse(
+      JSON.stringify(productJsonLd(empty, SITE_URL, new Date("2026-12-24T11:00:00Z"))),
+    );
+    expect(offers.price).toBe(190000);
+  });
+});

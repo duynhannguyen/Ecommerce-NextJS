@@ -100,3 +100,12 @@ export function revalidateBanners() {
   revalidatePath("/town");
   revalidatePath("/dashboard/banners");
 }
+
+/** Flash sale prices are on the cards, the product pages and the sale page. */
+export function revalidateFlashSales() {
+  revalidateCatalog();
+  // The header has a link "Flash sale" while a sale runs.
+  revalidateNavigation();
+  revalidatePath("/flash-sale");
+  revalidatePath("/dashboard/flash-sales");
+}

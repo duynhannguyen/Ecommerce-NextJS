@@ -10,7 +10,11 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-22-shop-redesign-design.md` (mục 5.3, 7.2, 8)
 
-**Cần xong trước:** giai đoạn 1, 2, 3.
+**Cần xong trước:** giai đoạn 1, 2, 3 (đã merge, PR #2).
+
+**Cập nhật 2026-12-28:** Tên route theo bản đổi tên tiếng Anh (commit `6d8590a`): `/product/[slug]`, `/categories/[slug]`, `/checkout`, `/search`, `/dashboard/flash-sales/new`. Migration kế tiếp là `0020` (cuối cùng hiện có là `0019_banner`). Hàm trả kho nằm ở `returnHold` trong `server/orders/release.ts`; `transition.ts` gọi hàm đó khi hủy đơn nên không cần sửa riêng.
+
+**Tiến độ 2026-12-29:** Task 1 đến 5 đã viết xong code và test (`npm test`: 1408 test qua). Task 6 chưa làm: cần database `dev`, Stripe test và trình duyệt. Chưa chạy `npm run build`: database hiện tại chưa có migration `0020`, nên cần migrate trước. Khác kế hoạch: `useServerNow(initial)` nhận giờ của trang cache, không nhận `tickMs`; `ProductCard.offers` và `asOf` là tùy chọn.
 
 ## Global Constraints
 
@@ -171,7 +175,7 @@ export type SaleView = { id: number; name: string; startsAt: string; endsAt: str
 **Files:** Create: `app/dashboard/flash-sales/{page,sale-list}.tsx`, `app/dashboard/flash-sales/[id]/page.tsx`, `app/dashboard/flash-sales/sale-form.tsx`; Modify: `app/dashboard/layout.tsx`, `server/actions/create-product.ts`
 
 - [ ] **Step 1:** Danh sách: tên, giờ, trạng thái (`Sắp chạy`, `Đang chạy`, `Đã kết thúc`, `Đã tắt`), số sản phẩm, suất đã giữ trên tổng.
-- [ ] **Step 2:** Form (`/dashboard/flash-sales/moi` khi tạo): tên, giờ bắt đầu và kết thúc ghi rõ `Giờ Việt Nam`, chọn sản phẩm có tìm kiếm, và bảng gồm giá gốc, giá sale, `% giảm` tự tính, số suất, đã giữ, tổng tồn kho. Số suất lớn hơn tồn kho thì cảnh báo, vẫn cho lưu.
+- [ ] **Step 2:** Form (`/dashboard/flash-sales/new` khi tạo): tên, giờ bắt đầu và kết thúc ghi rõ `Giờ Việt Nam`, chọn sản phẩm có tìm kiếm, và bảng gồm giá gốc, giá sale, `% giảm` tự tính, số suất, đã giữ, tổng tồn kho. Số suất lớn hơn tồn kho thì cảnh báo, vẫn cho lưu.
 - [ ] **Step 3:** Đợt đang chạy: khóa đúng các ô mà Task 1 từ chối và nói lý do. Lỗi trùng giờ hiện cạnh sản phẩm bị trùng. Dữ liệu đã nhập không mất khi lưu lỗi.
 - [ ] **Step 4:** Form sản phẩm cảnh báo khi giá gốc mới thấp hơn hoặc bằng giá sale của đợt đang hoặc sắp chạy: `Sản phẩm này đang có giá sale 12.000 ₫. Khách sẽ trả giá thấp hơn.`
 - [ ] **Step 5:** Dùng được ở 390px và bằng bàn phím. `npm test`. Commit `feat: flash sale dashboard`.

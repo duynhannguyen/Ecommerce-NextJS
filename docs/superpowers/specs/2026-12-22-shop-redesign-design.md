@@ -184,14 +184,14 @@ Tác giả và nhà xuất bản hiện nằm lẫn trong tag, ví dụ "Rosie N
 
 | Trang | URL |
 |---|---|
-| Sản phẩm | `/san-pham/[slug]` |
-| Phân loại đang chọn | `/san-pham/[slug]?phan-loai=[variantId]` |
+| Sản phẩm | `/product/[slug]` |
+| Phân loại đang chọn | `/product/[slug]?variant=[variantId]` |
 | Danh mục | `/danh-muc/[slug]` |
 | Tìm kiếm | `/tim-kiem?q=` |
 | Flash sale (giai đoạn 4) | `/flash-sale` |
 
 - `/products/[variantId]` chuyển hướng vĩnh viễn (308) tới sản phẩm và phân loại đúng. Không tìm thấy thì 404.
-- Canonical của mọi phân loại là `/san-pham/[slug]`.
+- Canonical của mọi phân loại là `/product/[slug]`.
 - Khi chọn phân loại, ảnh, tên, tồn kho và URL đổi tại chỗ. Không tải lại trang.
 - Sản phẩm ẩn trả về 404 và ra khỏi sitemap.
 
@@ -268,7 +268,7 @@ Toàn bộ chữ trên trang bán hàng, đăng nhập, email và dashboard là 
 ```
 Kiểu:      (●) Chữ và ảnh sản phẩm    ( ) Ảnh thiết kế sẵn
 Tiêu đề:   [ Sổ Capybara đã lên kệ        ]  tối đa 40 ký tự
-Nút:       [ Chọn mẫu ]   Link: [ /san-pham/so-lo-xo-capybara… ]
+Nút:       [ Chọn mẫu ]   Link: [ /product/so-lo-xo-capybara… ]
 Ảnh:       [ Tải lên ]    Màu nền: ● ● ● ● ●
 Chạy từ:   [ trống = ngay ]  đến: [ trống = không hết hạn ]
 [ xem trước desktop ]  [ xem trước mobile ]            [ Lưu ]

@@ -4,6 +4,9 @@ import { expect, test, vi } from "vitest";
 import Home from "@/app/page";
 import { cat, many } from "./helpers/town";
 
+vi.mock("@/server/flash-sale/queries", () => ({
+  listSales: async () => ({ running: [], upcoming: [], asOf: "" }),
+}));
 vi.mock("@/server", () => ({ pageDb: {} }));
 vi.mock("@/server/banner/queries", () => ({ listLiveBanners: async () => [] }));
 vi.mock("@/server/catalog/queries", () => ({

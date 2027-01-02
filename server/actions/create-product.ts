@@ -11,6 +11,7 @@ import {
   revalidateCatalog,
 } from "../catalog/revalidate";
 import { withFreeSlug } from "../catalog/slugs";
+import { salePriceWarning } from "../flash-sale/warn";
 import { adminAction } from "../safe-action";
 import { Product } from "../schema";
 
@@ -67,7 +68,12 @@ const createProduct = adminAction
           }
           revalidateCatalog(before);
           await revalidateProduct(db, id);
-          return { success: `Đã lưu sản phẩm ${values.title}.` };
+          const warning = await salePriceWarning(db, id, amount, new Date());
+          return {
+            success: [`Đã lưu sản phẩm ${values.title}.`, warning]
+              .filter(Boolean)
+              .join(" "),
+          };
         }
 
         const [created] = await withFreeSlug(

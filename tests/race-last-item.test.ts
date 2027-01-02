@@ -3,6 +3,8 @@ import { raceLastItem, readRaceConfig } from "@/scripts/lib/race-last-item";
 import type { Db } from "@/server/db-types";
 import type { OrderDeps } from "@/server/orders/deps";
 import {
+  flashSale,
+  flashSaleItem,
   orderProduct,
   orders,
   Product,
@@ -60,6 +62,24 @@ test("10 người mua món cuối: 1 thành công, 9 hết hàng, rồi dọn s�
   expect(lines).toContain("1 thành công, 9 hết hàng, tồn 0");
   expect(stripe.intents.size).toBe(1);
   expect(await everything()).toEqual(before);
+});
+
+test("--slots: 10 người mua 3 suất: đúng 3 thành công, rồi dọn sạch", async () => {
+  await waitingOrder(new Date(now.getTime() + 60_000));
+  const before = await everything();
+
+  expect(
+    await raceLastItem(d, {
+      runId: "r1",
+      print: (line) => lines.push(line),
+      slots: true,
+    }),
+  ).toBe(true);
+
+  expect(lines).toContain("3 thành công, 7 hết suất, đã giữ 3, tồn 7");
+  expect(await everything()).toEqual(before);
+  expect(await t.db.select().from(flashSale)).toHaveLength(0);
+  expect(await t.db.select().from(flashSaleItem)).toHaveLength(0);
 });
 
 test("còn đơn chờ đã hết hạn thì không chạy và không ghi gì", async () => {
@@ -120,7 +140,12 @@ describe("cấu hình", () => {
     expect(readRaceConfig([], env, dotenv)).toEqual({
       url: env.POSTGRES_URL,
       host: "ep-dev.ap.aws.neon.tech",
+      slots: false,
     });
+  });
+
+  test("--slots bật chế độ tranh suất", () => {
+    expect(readRaceConfig(["--slots"], env, dotenv).slots).toBe(true);
   });
 
   test.each([
